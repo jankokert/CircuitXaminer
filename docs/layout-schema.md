@@ -3,10 +3,10 @@
 Status: **[R]** Referenz. Erzeugt von
 [`capabilities/layout/build_layout.py`](../capabilities/layout/build_layout.py) nach
 `import_L1/<Projekt>_layout.json`; quellneutral, damit weitere CAD-Formate dieselbe Form
-füllen. Heute gefüllt aus Pulsonix-`.pcb` (`layout_type: pulsonix`), Altium-`.PcbDoc`
-(`layout_type: altium`,
+füllen. Heute gefüllt aus Pulsonix-`.pcb` (`cad_type: pulsonix`), Altium-`.PcbDoc`
+(`cad_type: altium`,
 [`altium_pcbdoc.py`](../capabilities/layout/altium_pcbdoc.py)) und KiCad-`.kicad_pcb`
-(`layout_type: kicad`, [`kicad_pcb.py`](../capabilities/layout/kicad_pcb.py)).
+(`cad_type: kicad`, [`kicad_pcb.py`](../capabilities/layout/kicad_pcb.py)).
 
 Längen in mm, bezogen auf den Koordinatenursprung des Layouts (derselbe wie im
 Pick-and-Place-Report), y nach oben, Winkel in Grad gegen den Uhrzeigersinn.
@@ -38,6 +38,7 @@ Pick-and-Place-Report), y nach oben, Winkel in Grad gegen den Uhrzeigersinn.
 | `texts` (Bauteil) | weitere Anzeigen und Texte auf den beiden Seitenlagen (z.B. Pinnummern) |
 | `pins` | Pad-Nummer und Lage |
 | `side` | `bottom` = auf die Unterseite gespiegelt platziert |
+| `kind` | `testpoint` = Testpunkt (Pulsonix: freies Symbol, dessen Pad einen Testpunkt TP<n> trägt; Seite aus der Lage des Pads). Ohne Bestückungsumriss ist `outline` die Pad-Form; `label` ist `null`. Fehlt bei gewöhnlichen Bauteilen |
 | `silk_outlines` | `true` (fehlt = `true`): der Bestückungsdruck zeigt zusätzlich Umrisse und RefDes der Bauteile (Pulsonix). `false`: `surface.*.silk`/`silk_texts` sind schon der vollständige Druck (Altium, KiCad) |
 
 ### Quelle je Layout-Typ

@@ -1,34 +1,8 @@
-# CircuitXaminer – Factsheet: TMUX1119 (2:1-Präzisionsschalter, SPDT)
-# ---------------------------------------------------------------------------
-# Eigenständiger Factsheet (kein extends). Sechs Pins, ein Logikeingang, keine
-# Strap-Modi: der Schwerpunkt liegt auf (a) der Entkopplung an VDD, (b) der
-# Pflicht-Beschaltung des Logikeingangs SEL und (c) den Signalklassen, damit der
-# mcu_pin_multiplexing_check die Netze an S1/S2/D als ANALOG erkennt, ohne den
-# Netznamen zu interpretieren.
-#
-# Wichtig zum Verständnis der Topologie: der Schalter ist BIDIREKTIONAL und
-# break-before-make. „Drain“/„Source“ sind reine Namen, keine Richtungsangabe —
-# D kann genauso gut der Eingang sein. Ein Checker darf daraus keine Richtung
-# ableiten.
-# Werte aus dem Datenblatt SCDS401C (Rev. C, Februar 2024).
-# ---------------------------------------------------------------------------
-part_number: "TMUX1119<package>[<packing>][<material>]"
-part_options:                      # Package Option Addendum S. 26
-  package:
-    values_from: ti.package        # knowledge/manufacturers/ti.yaml
-    values:
-      "DCK": "SC70-6"
-      "DBV": "SOT-23-6"
-    specs:                       # Gehäuse-Kennwerte je Code (package_check)
-      "DCK": {pins: 6}
-      "DBV": {pins: 6}
-    sources: [{cite: TMUX1119_datasheet, at: {section: "Package Option Addendum", page: 26}}]
-  packing:
-    values_from: ti.packing
-    only: ["R"]
-    values: {"R": "Rolle, 3000 Stück"}
-  material:
-    values_from: ti.material
+# TMUX1119 — 2:1-Präzisionsschalter (SPDT), bidirektional, break-before-make
+# Datenblatt SCDS401C (Rev. C). „Drain“/„Source“ sind nur Namen: D kann Eingang oder
+# Ausgang sein. Der Schalterzustand wird zur Laufzeit gesetzt (SEL), kein Modus.
+
+# --- Kopfdaten ----------------------------------------------------------------------
 manufacturer: "Texas Instruments"
 category: "Analogschalter / Multiplexer (SPDT, 2:1, bidirektional)"
 package: "DCK (SC70-6) | DBV (SOT-23-6)"
@@ -39,127 +13,58 @@ short_description: >
   Ladungsinjektion −6 pC. Signalpfad bidirektional und rail-to-rail (GND…VDD),
   break-before-make. Logikschwellen 1,8-V-kompatibel, Fail-Safe-Logik: an SEL darf
   Spannung VOR der Versorgung anliegen.
-factsheet_status: "KI-recherchiert, ungeprüft"
+factsheet_status: "aus dem Datenblatt erfasst (SCDS401C), ungeprüft"
 scope: >
   Versorgungsentkopplung, Pflichtbeschaltung SEL, Signalklassen S1/S2/D für die
   Netzklassifikation. KEINE analoge Konfiguration (es gibt kein wertsetzendes Passiv).
 
-# --- Betriebsmodi ----------------------------------------------------------
-# Der Schalterzustand wird zur LAUFZEIT gesetzt (SEL von einem Controller), nicht
-# durch Bestückung. Das ist deshalb KEIN Modus im Sinne des Schemas — ein Modus
-# wählt eine Beschaltungsvariante, hier bleibt die Beschaltung identisch.
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "TMUX1119<package>[<packing>][<material>]"
+part_options:                      # Package Option Addendum S. 26
+  package:
+    values_from: ti.package        # knowledge/manufacturers/ti.yaml
+    values:
+      "DCK": "SC70-6"
+      "DBV": "SOT-23-6"
+    specs:                       # Gehäuse-Kennwerte je Code
+      "DCK": {pins: 6}
+      "DBV": {pins: 6}
+    sources: [{cite: TMUX1119_datasheet, at: {section: "Package Option Addendum", page: 26}}]
+  packing:
+    values_from: ti.packing
+    only: ["R"]
+    values: {"R": "Rolle, 3000 Stück"}
+  material:
+    values_from: ti.material
+
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: TMUX1119_datasheet, at: {table: "4-1", page: 2}}
+pins:
+  - {name: "SEL", pin_type: "I", signal: "digital", function: "Logikeingang; kein interner Pull, Fail-Safe (darf VDD überschreiten); V_IH ≥ 1,35 V, V_IL ≤ 0,8 V bei 3,3 V", pin_numbers: ["1"]}
+  - {name: "VDD", pin_type: "PWR", function: "Versorgung", pin_numbers: ["2"]}
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: ["3"]}
+  - {name: "S1", pin_type: "B", signal: "analog", function: "Quelle 1, bidirektional; bei SEL low mit D verbunden, sonst hochohmig; unbenutzt offen", pin_numbers: ["4"]}
+  - {name: "D", pin_type: "B", signal: "analog", function: "Gemeinsamer Anschluss, bidirektional (keine Vorzugsrichtung); bis 150 mA bei 25 °C", pin_numbers: ["5"]}
+  - {name: "S2", pin_type: "B", signal: "analog", function: "Quelle 2, bidirektional; bei SEL high mit D verbunden, sonst hochohmig; unbenutzt offen", pin_numbers: ["6"]}
+
+# --- Betriebsmodi -------------------------------------------------------------------
 modes: []
 
-# --- Spannungsversorgung ---------------------------------------------------
-power_rails:
-  - rail_id: "VDD"
-    nominal_voltage: "1,08 V … 5,5 V"
-    tolerance: "Betriebsbereich, kein fester Nennwert"
-    sequencing_note: >
-      Keine Reihenfolgevorgabe: Fail-Safe-Logik erlaubt Spannung an SEL vor VDD
-      (Abschnitt 3 „Description“). Am Signalpfad gilt das NICHT — V_S/V_D dürfen
-      laut Abs. Max. Ratings nur bis VDD+0,5 V gehen.
-    bypass_recommendation:
-      value: "100nF … 10uF"
-      criticality: "RANGE"
-      justification: >
-        Tab. 4-1 (Pin VDD): „connect a decoupling capacitor ranging from 0.1µF to 10µF
-        between VDD and GND“. Das Datenblatt nennt ausdrücklich einen Bereich, nicht
-        einen Festwert — deshalb RANGE.
-      quantity_per_pin: 1
-
-# --- Pin-Liste -------------------------------------------------------------
-# Pin-Nummern gelten für BEIDE Gehäuse (DCK/SC70-6 und DBV/SOT-23-6 sind identisch
-# belegt, Fig. 4-1 und 4-2).
-pins:
-  - pin_numbers: ["1"]
-    name: "SEL"
-    pin_type: "I"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "MANDATORY"
-    connection_type: >
-      Logikeingang, muss definiert getrieben werden (Controller-Port oder Festpegel
-      per Widerstand). Es gibt KEINEN internen Pull — ein offener SEL-Pin ist
-      undefiniert.
-    schematic_comment_hint: >
-      Wird SEL fest verdrahtet, gehört der gewählte Zweig als Kommentar an den
-      Schaltplan (sonst ist die Bestückungsabsicht später nicht rekonstruierbar).
-    voltage_current_limits:
-      abs_max_voltage: "−0,5 V … 6 V"
-      typ_operating_voltage: "0 V … 5,5 V (darf VDD überschreiten)"
-      max_current: "±30 mA (Abs. Max.), Leckstrom typ. ±5 nA"
-    notes: >
-      Schwellen bei VDD = 3,3 V: V_IH ≥ 1,35 V, V_IL ≤ 0,8 V (−40…125 °C);
-      bei VDD = 5 V: V_IH ≥ 1,49 V, V_IL ≤ 0,87 V. Eingangskapazität typ. 1 pF.
-  - pin_numbers: ["2"]
-    name: "VDD"
-    pin_type: "PWR"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "MANDATORY"
-    connection_type: "Versorgung mit Entkopplungskondensator nach GND (siehe power_rails)"
-    voltage_current_limits:
-      abs_max_voltage: "−0,5 V … 6 V"
-      typ_operating_voltage: "1,08 V … 5,5 V"
-      max_current: "I_DD typ. 3 nA, max. 1 µA"
-  - pin_numbers: ["3"]
-    name: "GND"
-    pin_type: "GND"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "MANDATORY"
-    connection_type: "Massebezug (0 V)"
-  - pin_numbers: ["4"]
-    name: "S1"
-    pin_type: "B"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "OPTIONAL"
-    connection_type: >
-      Quellanschluss 1, bidirektional. Bei SEL = LOW mit D verbunden, sonst
-      hochohmig (HI-Z, Abschnitt 7.4). Unbenutzt darf der Pin offen bleiben.
-    voltage_current_limits:
-      abs_max_voltage: "−0,5 V … VDD+0,5 V"
-      typ_operating_voltage: "0 V … VDD (rail-to-rail)"
-      max_current: "I_DC 150 mA @ Tj=25 °C, 120 mA @ 85 °C, 60 mA @ 125 °C"
-  - pin_numbers: ["5"]
-    name: "D"
-    pin_type: "B"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "MANDATORY"
-    connection_type: >
-      Gemeinsamer Anschluss, bidirektional. Trägt je nach SEL das Signal von S1
-      oder S2. „Drain“ ist nur ein Name — der Pfad hat keine Vorzugsrichtung.
-    voltage_current_limits:
-      abs_max_voltage: "−0,5 V … VDD+0,5 V"
-      typ_operating_voltage: "0 V … VDD (rail-to-rail)"
-      max_current: "I_DC 150 mA @ Tj=25 °C (Peak 300 mA, 1 ms / 10 % DC)"
-  - pin_numbers: ["6"]
-    name: "S2"
-    pin_type: "B"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "OPTIONAL"
-    connection_type: >
-      Quellanschluss 2, bidirektional. Bei SEL = HIGH mit D verbunden, sonst
-      hochohmig (HI-Z). Unbenutzt darf der Pin offen bleiben.
-    voltage_current_limits:
-      abs_max_voltage: "−0,5 V … VDD+0,5 V"
-      typ_operating_voltage: "0 V … VDD (rail-to-rail)"
-      max_current: "I_DC 150 mA @ Tj=25 °C"
-
-# --- Wahrheitstabelle (Tab. 7-1) -------------------------------------------
-truth_table:
-  control_pin: "SEL"
-  rows:
-    - {SEL: 0, connected: "S1 ↔ D", open: "S2 (HI-Z)"}
-    - {SEL: 1, connected: "S2 ↔ D", open: "S1 (HI-Z)"}
-  note: >
-    Break-before-make (t_OPEN min. 1 ns): S1 und S2 sind NIE gleichzeitig mit D
-    verbunden. Ein Entwurf, der beide Zweige gleichzeitig braucht, ist mit diesem
-    Bauteil nicht darstellbar.
-  sources:
-    - {cite: TMUX1119_datasheet, at: {table: "7-1", page: 20}}
-
-# --- Versorgungs-Beschaltung (pin_circuit_check) --------------------------
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALLE"
+
+  supply_ranges:
+    - pins: ["VDD"]
+      min_v: 1.08
+      max_v: 5.5
+      criticality: "FIX"
+      justification: >
+        Recommended Operating Conditions: VDD 1,08 … 5,5 V (Abs. Max. 6 V). Keine
+        Einschaltreihenfolge: SEL darf vor VDD Spannung führen, S1/S2/D nur bis VDD + 0,5 V.
+      sources:
+        - {cite: TMUX1119_datasheet, at: {section: "5.3 Recommended Operating Conditions", page: 3}}
 
   connectivity_rules:
     - id: "SEL_CONNECTED"
@@ -225,20 +130,28 @@ power_topology:
       sources:
         - {cite: TMUX1119_datasheet, at: {table: "4-1", page: 2}}
 
-# --- Signalklassen (mcu_pin_multiplexing_check) ----------------------------
-# Damit wird ein Netz analog, WEIL sein Gegenstück analog ist — nicht, weil der
-# Netzname danach klingt.
-signal_classes:
-  - pins: ["S1", "S2", "D"]
-    signal_class: "analog_in"
-    note: >
-      Bidirektionaler Analogpfad GND…VDD. Bewusst NICHT nach Richtung getrennt:
-      der Schalter ist symmetrisch, D kann Quelle oder Senke sein.
+pin_voltage_ranges:
   - pins: ["SEL"]
-    signal_class: "digital"
-    note: "Logikeingang, 1,8-V-kompatible Schwellen, Fail-Safe (darf VDD überschreiten)."
+    min_v: 0.0
+    max_v: 5.5
+    criticality: "FIX"
+    justification: "SEL 0 … 5,5 V, unabhängig von VDD (Fail-Safe-Logik); Abs. Max. 6 V."
+    sources: [{cite: TMUX1119_datasheet, at: {section: "5.3 Recommended Operating Conditions", page: 3}}]
 
-# --- Erfahrungs-/Freiheitsgradnotizen --------------------------------------
+# --- Wahrheitstabelle (Tab. 7-1) ----------------------------------------------------
+truth_table:
+  control_pin: "SEL"
+  rows:
+    - {SEL: 0, connected: "S1 ↔ D", open: "S2 (HI-Z)"}
+    - {SEL: 1, connected: "S2 ↔ D", open: "S1 (HI-Z)"}
+  note: >
+    Break-before-make (t_OPEN min. 1 ns): S1 und S2 sind NIE gleichzeitig mit D
+    verbunden. Ein Entwurf, der beide Zweige gleichzeitig braucht, ist mit diesem
+    Bauteil nicht darstellbar.
+  sources:
+    - {cite: TMUX1119_datasheet, at: {table: "7-1", page: 20}}
+
+# --- Erfahrung ----------------------------------------------------------------------
 experience_notes:
   - topic: "R_ON im Messpfad"
     note: >
@@ -270,4 +183,4 @@ sources:
       SCDS401C, Dez. 2018 / rev. Feb. 2024. Pinbelegung Tab. 4-1 (S. 2),
       Grenzwerte Tab. 5.1/5.3 (S. 3), Kennwerte 5 V Tab. 5.5 (S. 4), 3,3 V Tab. 5.6
       (S. 5), Funktionsmodi 7.4 und Wahrheitstabelle 7-1 (S. 20).
-last_updated: "2026-09-25"
+last_updated: "2026-12-19"

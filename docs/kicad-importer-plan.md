@@ -133,9 +133,9 @@ example-projects/esp32-evb/
   `KiCad-Projekt (*.kicad_pro);;KiCad-Schaltplan (*.kicad_sch)`. `inputs.schematic`
   nennt die `.kicad_pro` (oder das Wurzelblatt), `dependent_files` alle Unterblätter
   (Build-Stempel). `_EXT_CLI`: `.kicad_pro`/`.kicad_sch` → `kicad` (eindeutig; das
-  alte `.sch` bleibt mehrdeutig und nur über `schematic_type`).
+  alte `.sch` bleibt mehrdeutig und nur über `cad_type`).
 - Projekt-Assistent `app/new_project.py`: Kachel KiCad freischalten.
-- `build_layout.TYPES` + `layout_type: kicad`.
+- `build_layout.TYPES` + `cad_type: kicad`.
 - Test `tests/test_pulsonix_sch.py` (erwartet heute „KiCad nicht verfügbar“) anpassen.
 - README (Importwege), `docs/l1-schematic-schema.md` (dritter Erzeuger),
   neue Formatdoku `docs/kicad-sch-format.md` (wie `pulsonix-sch-format.md`).
@@ -215,7 +215,7 @@ der Bauteile über die Symbol-UUID, die in allen Instanzen gleich ist). Prüfung
 | **K3** Hierarchie/Busse | Blattinstanzen, Kanäle, Busse, versteckte Power-Pins | R1 = 100 % für die KiCad-Demos `complex_hierarchy`, `multichannel`, `video`, `interf_u` |
 | **K4** Einbindung | `TYPES` ready, Assistent, Runner, `query.py`, Doku `docs/kicad-sch-format.md`, README, CHANGELOG | `check_project.py` läuft auf dem Beispiel ohne „fehlgeschlagen“; User hat das Rendering gesichtet |
 | **K5** Beispielprojekt | `xaminer/project.cix`, Konvention (§6), Factsheets ESP32-WROOM-32E (Straps, Versorgung), LAN8710A (Straps, RMII), TPS62A02A (FB), BL4054B (PROG), BD5230, CH340E, MCP2562; Design-Intent (Boot-Modus, PHY-Adresse); Baseline in `regress.py` | Report mit nachvollziehbaren Befunden; README-Kapitel „Was CircuitXaminer findet“ |
-| **K6** Layout | `capabilities/layout/kicad_pcb.py` → Layout-Modell, `layout_type: kicad`, Bestückungsplan + Cross-Select | Positionen/Drehung/Seite = `kicad-cli pcb export pos` für alle Bauteile |
+| **K6** Layout | `capabilities/layout/kicad_pcb.py` → Layout-Modell, `cad_type: kicad`, Bestückungsplan + Cross-Select | Positionen/Drehung/Seite = `kicad-cli pcb export pos` für alle Bauteile |
 | **K7** (optional) KiCad 4/5 | Leser für `.sch` + `-cache.lib` | ESP32-EVB Rev K2: Netzpartition = mitgelieferte `.net` (Referenz ohne `kicad-cli`!) |
 | **K8** Veröffentlichung | Beispiel in den öffentlichen Export, Lizenz/Quellenangabe, Download | `build/export_public.py --check` sauber; frischer Klon: `fetch_cad.py` + Start funktionieren |
 
@@ -232,7 +232,7 @@ Wie beim Embedded Controller: die CAD-Daten liegen **nicht** im Repo.
   `ESP32-EVB_Rev_L.kicad_pro`, `.kicad_sch`, `.kicad_pcb`, `.pdf` sowie `LICENSE` und
   `README.md` des Originals nach `cad_input/` (nicht versioniert), fest auf den Commit
   aus §1 — die Befunde bleiben reproduzierbar.
-- `xaminer/project.cix` mit `schematic_type: kicad`, `layout_type: kicad`, Instanzen →
+- `xaminer/project.cix` mit `cad_type: kicad`, Instanzen →
   Factsheets, Design-Intent; README mit Quelle, Lizenz, Start, Hinweis „Befunde sind
   keine Bewertung des Originals“.
 - **Konvention:** Olimex-Eigenheiten (Wert `100k/R0603`, RefDes `BUT`, `REL`, `LED`, `FID`,
@@ -367,7 +367,7 @@ Lötbrücken-Symbol bei jedem Pinabstand; LEDs mit LED-Symbol (Subtyp `led`);
 
 [`capabilities/layout/kicad_pcb.py`](../capabilities/layout/kicad_pcb.py) liest die
 `.kicad_pcb` mit demselben S-Ausdruck-Leser (`kicad_sexpr.py`) in das Layout-Modell
-(`layout_type: kicad`, `build_layout.TYPES`; die Endung `.kicad_pcb` schlägt den Typ vor).
+(`cad_type: kicad`, `build_layout.TYPES`).
 Format, Lagen und Grenzen: [`bestueckungsplan-konzept.md`](bestueckungsplan-konzept.md),
 Abschnitt „KiCad“. Die gemeinsame Geometrie der Leser (Bögen, auch durch drei Punkte,
 Strecken zu Zügen, Lötstopp vergrößern) liegt in `capabilities/layout/layout_geometry.py`

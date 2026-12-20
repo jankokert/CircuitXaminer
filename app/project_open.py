@@ -6,7 +6,8 @@ generierte Ausgaben). Die Input-Dateien (Schaltplan, beim EDIF der Attribut-Repo
 Pin-Konfigurationen der MCUs)
 liegen außerhalb und werden in der Projektdatei unter `inputs:` referenziert - relativ
 zum xaminer-Ordner oder absolut. Der Schaltplan ist genau EINE Datei
-(`inputs.schematic`) mit ihrem Typ (`inputs.schematic_type`, schematic_source.TYPES).
+(`inputs.schematic`); das CAD-System (`inputs.cad_type`, schematic_source.CAD_TYPES)
+gilt für Schaltplan, Layout und Library.
 
 Beim Öffnen werden alle referenzierten Inputs auf Existenz geprüft. Fehlt etwas,
 fragt `validate_and_repair` kurz nach; bei "Datei wählen" wählt ein Standard-
@@ -49,15 +50,18 @@ _OPTIONAL = {
                "Ohne Layout gibt es keinen Bestückungsplan; alles andere bleibt gleich."),
 }
 _FILTER = {"bom_report": "CSV (*.csv);;Alle Dateien (*)",
-           "layout": ";;".join([*build_layout.FILTERS.values(), "Alle Dateien (*)"]),
            "pin_maps": pinmap.file_filter()}
 
 
 def _filter(key, inputs):
-    """Dateifilter je Input; der Schaltplan nach seinem Typ."""
+    """Dateifilter je Input; Schaltplan und Layout nach dem CAD-System."""
+    cad = (inputs or {}).get("cad_type")
     if key == "schematic":
-        spec = schematic_source.TYPES.get((inputs or {}).get("schematic_type"))
-        return spec["filter"] if spec else "Alle Dateien (*)"
+        return (schematic_source.schematic_filter(cad) if cad in schematic_source.CAD_TYPES
+                else "Alle Dateien (*)")
+    if key == "layout":
+        return ";;".join([f for k, f in build_layout.FILTERS.items() if k == cad or not cad]
+                         + ["Alle Dateien (*)"])
     return _FILTER.get(key, "Alle Dateien (*)")
 
 
@@ -184,12 +188,14 @@ def edit_inputs_dialog(xaminer_dir, parent=None):
                 w.hide()                                   # takeAt allein versteckt nicht:
                 w.deleteLater()                            # sonst stünde die alte Zeile weiter da
         inp = (project_yaml.read(yml).get("inputs") or {})
-        add_type_row(0, inp.get("schematic_type"))
-        # Der Attribut-Report gehört zum EDIF-Weg; bei anderem Typ nur, solange noch
+        add_type_row(0, inp.get("cad_type"))
+        # Der Attribut-Report gehört zum EDIF-Weg; bei anderem Format nur, solange noch
         # einer eingetragen ist (zum Entfernen).
+        edif = (inp.get("cad_type") in schematic_source.CAD_TYPES and schematic_source.format_for(
+            inp["cad_type"], inp.get("schematic")) == "edif")
         rows = [("schematic", None, inp.get("schematic"))] + (
             [("bom_report", None, inp.get("bom_report"))]
-            if inp.get("schematic_type") == "edif" or inp.get("bom_report") else [])
+            if edif or inp.get("bom_report") else [])
         rows.append(("layout", None, inp.get("layout")))
         for i, pm in enumerate(inp.get("pin_maps") or []):
             rows.append(("pin_maps", i, pm))
@@ -232,19 +238,20 @@ def edit_inputs_dialog(xaminer_dir, parent=None):
             grid.addWidget(rm, r, 3)
 
     def add_type_row(r, current):
-        """Schaltplan-Typ wählen — die Endung allein ist mehrdeutig (.sch)."""
-        grid.addWidget(QLabel("Schaltplan-Typ:"), r, 0)
+        """CAD-System wählen (Schaltplan, Layout, Library) — die Endung allein ist
+        mehrdeutig (.sch)."""
+        grid.addWidget(QLabel("CAD-System:"), r, 0)
         cb = QComboBox()
-        for k, spec in schematic_source.TYPES.items():
-            cb.addItem(spec["label"], k)
-        if current not in schematic_source.TYPES:
+        for k, label in schematic_source.CAD_TYPES.items():
+            cb.addItem(label, k)
+        if current not in schematic_source.CAD_TYPES:
             cb.insertItem(0, "— bitte wählen —", None)
         cb.setCurrentIndex(max(0, cb.findData(current)))
 
         def changed(_i):
             k = cb.currentData()
             if k and k != current:
-                project_yaml.set_path(yml, ["inputs", "schematic_type"], k)
+                project_yaml.set_path(yml, ["inputs", "cad_type"], k)
                 state["changed"] = True
                 rebuild()                                  # Report-Zeile hängt am Typ
 
@@ -308,11 +315,8 @@ def edit_inputs_dialog(xaminer_dir, parent=None):
 
 
 def _set_input(yml, key, decl):
-    """Input in die Projektdatei schreiben; zum Layout gehört sein Typ, vorgeschlagen
-    nach der Endung (`.PcbDoc` = Altium, `.kicad_pcb` = KiCad, sonst Pulsonix)."""
+    """Input in die Projektdatei schreiben (das Layout liest nach `inputs.cad_type`)."""
     project_yaml.set_path(yml, ["inputs", key], decl)
-    if key == "layout" and decl:
-        project_yaml.set_path(yml, ["inputs", "layout_type"], build_layout.type_for(decl))
 
 
 def validate_and_repair(xaminer_dir, parent=None, before_dialog=None):

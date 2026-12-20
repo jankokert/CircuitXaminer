@@ -399,9 +399,10 @@ DC_CONDUCTORS = frozenset({"R", "L", "NETTIE"})
 PASSIVE_TWO_POLES = frozenset({"R", "C", "L"})
 
 
-def level_preserving(comp, pin_a, pin_b, conv, n_pins=2):
+def level_preserving(comp, pin_a, pin_b, conv, n_pins=2, nums=None):
     """Erhält dieses Bauteil das Spannungsniveau zwischen diesen beiden Pins?
-    Rückgabe: kurzer Grund (für `origin`) oder None.
+    Rückgabe: kurzer Grund (für `origin`) oder None. `nums`: die beiden Pin-Nummern —
+    nötig für Wicklungen aus dem Factsheet (`comp["windings"]`: Pin-Paare).
 
     Bewusst knapp gehalten. Ein Widerstand ≠ 0 fehlt absichtlich: ob er ein Teiler
     oder ein Pull-up ist, entscheidet der Strompfad, nicht das Bauteil."""
@@ -410,9 +411,14 @@ def level_preserving(comp, pin_a, pin_b, conv, n_pins=2):
     if comp.get("net_tie"):
         return "net_tie"
     kind = (comp.get("kind") or "").upper()
+    if comp.get("windings") and nums:
+        # Mehrpolige Drossel/Übertrager mit Factsheet: jede Wicklung ist ein Gleichstrom-
+        # pfad zwischen ihren beiden Pins, zwischen den Wicklungen nichts.
+        pair = {str(nums[0]), str(nums[1])}
+        return "wicklung" if any(set(map(str, w)) == pair for w in comp["windings"]) else None
     if kind == "L":
-        # Ferrit/Drossel: DC-durchgängig — nur als Zweipol. Stromkompensierte Drossel
-        # und Übertrager (mehrpolig) koppeln getrennte Wicklungen, kein Niveau.
+        # Ferrit/Drossel: DC-durchgängig — nur als Zweipol. Mehrpolig ohne Wicklungswissen
+        # (Factsheet `windings:`) ist offen, welche Pins verbunden sind: kein Niveau.
         return "drossel" if n_pins == 2 else None
     if kind == "FUSE":
         return "sicherung"
@@ -516,8 +522,10 @@ def is_rail_net(net):
     return potentials.is_rail(net)
 
 
-def passive_at_pin(l1, ic, spec):
-    """Passiv `kind` am IC-Pin `pin`, dessen Gegenbein `to` liegt (GND | Netzname | any).
+def passive_at_pin(l1, ic, spec, norm=None):
+    """Passiv `kind` am IC-Pin `pin`, dessen Gegenbein `to` liegt (GND | Netzname | any |
+    {pin: <Name>} = an einem anderen Pin desselben ICs, z. B. Shunt zwischen IN+ und IN−).
+    `norm`: Pin-Name im Symbol -> Factsheet-Name (`make_normalizer`, function_aliases).
 
     Die Grundfrage „welches Bauteil stellt an DIESEM Pin etwas ein" stellen mehrere
     Checker (analog_config_check: stetiger Parameter über eine Rechenvorlage; config_pin_check:
@@ -531,11 +539,20 @@ def passive_at_pin(l1, ic, spec):
     to = spec.get("to")
     comp, net_of, net_nodes = plain_index(l1)
 
-    pin_net, ball = None, None
+    def named(nd, want):
+        pn = (nd.get("pin_name") or "").upper()
+        return pn == want or (norm is not None and norm(pn) == want)
+
+    pin_net, ball, to_nets = None, None, set()
+    to_pin = str(to.get("pin") or "").upper() if isinstance(to, dict) else None
     for n in l1.get("nets", []):
         for nd in n.get("nodes", []):
-            if nd.get("refdes") == ic and (nd.get("pin_name") or "").upper() == pin:
+            if nd.get("refdes") != ic:
+                continue
+            if named(nd, pin):
                 pin_net, ball = n["name"], nd.get("pin")
+            if to_pin and named(nd, to_pin):
+                to_nets.add(n["name"])
     if pin_net is None:
         return [], None, None
 
@@ -546,6 +563,7 @@ def passive_at_pin(l1, ic, spec):
             continue
         far = [nm for nm in comp_pin_nets(rd, net_of).values() if nm != pin_net]
         ok = (to in (None, "any") or
+              (to_pin is not None and any(f in to_nets for f in far)) or
               (to == "GND" and any(is_gnd_net(f) for f in far)) or
               any((f or "").upper() == str(to).upper() for f in far))
         if ok and c.get("value_si") is not None:

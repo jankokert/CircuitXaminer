@@ -38,3 +38,15 @@ def _standard_konvention_im_partmap():
     partmap._CONV, partmap._CONV_TRIED = None, False
     yield
     partmap._CONV, partmap._CONV_TRIED = None, False
+
+
+@pytest.fixture(autouse=True)
+def _kein_lcsc_abruf(monkeypatch):
+    """Tests gehen nie ins Netz: LCSC (Rückfall der DigiKey-Anreicherung) ist gesperrt;
+    ein Test, der LCSC prüft, setzt find/product selbst."""
+    from partsdb import lcsc_client
+
+    def _gesperrt(*a, **k):
+        raise RuntimeError("kein LCSC-Abruf in Tests")
+    monkeypatch.setattr(lcsc_client, "find", _gesperrt)
+    monkeypatch.setattr(lcsc_client, "product", _gesperrt)

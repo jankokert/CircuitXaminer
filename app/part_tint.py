@@ -8,7 +8,8 @@ dabei die festen Attribute übersteuern. Ohne Stylesheet sieht der Plan aus wie 
 
 Zwei unabhängige Ebenen (Ansicht ▸ Bauteile einfärben), wie Abdeckung und Befund-Stufe
 selbst unabhängig sind (coverage.py):
-  - Prüfabdeckung: abgedeckte Bauteile dezent grün;
+  - Prüfabdeckung: abgedeckte Bauteile dezent grün, Bauteile mit Factsheet kräftiger
+    grün (Dock „Factsheet“ zeigt, was es weiß);
   - Befunde: Bauteile mit offenem FEHLER rot, mit WARNUNG orange.
 Sind beide an, gewinnt der Befund (er verlangt eine Handlung).
 
@@ -28,10 +29,12 @@ from render_l1 import svg_id
 
 # Farben: Linie/Text, Füllung des IC-Körpers. Dezent — der Plan bleibt lesbar.
 COVERED = ("#259248", "#edf7ef")
+FACTSHEET = ("#0f5f2a", "#cde8d4")     # abgedeckt und Factsheet zugeordnet: dunkler
 LEVEL_COLORS = {"FEHLER": ("#c62828", "#fdecec"),
                 "WARNUNG": ("#d9730d", "#fff3e6")}
 # Dasselbe für den dunklen Schaltplan (schematic_theme): Linie heller, Körper dunkel getönt.
 COVERED_DARK = ("#4cc777", "#1c3324")
+FACTSHEET_DARK = ("#7fe6a2", "#24573a")
 LEVEL_COLORS_DARK = {"FEHLER": ("#ef5350", "#3b1e1e"),
                      "WARNUNG": ("#ffa040", "#3b2a18")}
 
@@ -53,7 +56,8 @@ EXBD_SCOPE = "ex"
 def part_colors(cov, show_coverage=True, show_findings=True, dark=False, scope=None):
     """{RefDes: (Linie, Füllung)} aus coverage.json (`parts`); `dark` = Farben für den
     dunklen Schaltplan; `scope` = nur Abdeckung in diesem Prüfbereich zählt (z.B. „ex“)."""
-    levels, covered = (LEVEL_COLORS_DARK, COVERED_DARK) if dark else (LEVEL_COLORS, COVERED)
+    levels, covered, fs_col = ((LEVEL_COLORS_DARK, COVERED_DARK, FACTSHEET_DARK) if dark
+                               else (LEVEL_COLORS, COVERED, FACTSHEET))
     out = {}
     for rd, p in ((cov or {}).get("parts") or {}).items():
         col = None
@@ -61,7 +65,7 @@ def part_colors(cov, show_coverage=True, show_findings=True, dark=False, scope=N
             col = levels[p["worst"]]
         elif show_coverage and (p.get("covered") if scope is None
                                 else scope in (p.get("scopes") or {})):
-            col = covered
+            col = fs_col if scope is None and "factsheet" in (p.get("scopes") or {}) else covered
         if col:
             out[rd] = col
     return out

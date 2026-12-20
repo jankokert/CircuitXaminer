@@ -1,0 +1,39 @@
+{
+  "category": "rf_switch",
+  "type": "ic",
+  "version": "1.0",
+  "description": "HF-Schalter (Digikey 'RF Switches'): schalten ein HF-Signal zwischen Antennen bzw. Sende-/Empfangspfaden um (SPDT, SP4T …). Abgrenzung: Analogschalter für niederfrequente Signale gehören zu 'analog_switch'.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "switch.switch_circuit",
+    "rf.rf_frequency"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "switch.switch_circuit": {
+      "description": "Schalterkonfiguration des HF-Schalters (z.B. SPDT, SP4T)."
+    },
+    "rf.rf_frequency": {
+      "description": "Frequenzbereich des Schalters (Digikey 'Frequency Range', z.B. '50MHz ~ 9GHz')."
+    }
+  },
+  "fields": {
+    "isolation": {
+      "type": "number",
+      "unit": "dB",
+      "description": "Isolation zwischen geschaltetem und offenem Pfad bei der Prüffrequenz."
+    },
+    "insertion_loss": {
+      "type": "number",
+      "unit": "dB",
+      "description": "Durchgangsdämpfung des geschalteten Pfads bei der Prüffrequenz."
+    }
+  }
+}

@@ -121,6 +121,9 @@ def build(src_path, conv=None, bom_report=None, on_sheets=None):
                 "dnp": c.get("dnp", False),
                 "placeholder": c.get("placeholder", False),
                 "net_tie": c.get("net_tie", False),    # NetTie: im ExBD immer gezeichnet
+                # Steckbrücke (Subtyp aus der Library-Konvention): die Spannungsebene
+                # reicht über sie hinweg ein Niveau als Vorschlag weiter (netlevels).
+                "device_subtype": c.get("device_subtype"),
             })
 
     # --- NETZE global: Union per exaktem Namen über alle Blätter ------------------

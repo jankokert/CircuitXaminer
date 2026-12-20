@@ -25,6 +25,7 @@ from checklib import pins_named, is_gnd_net, is_rail_net, fmt_ohm
 from eseries import nearest_e
 from findings import make_finding, OK
 from netname_volt import format_v
+import netlevels
 import pin_range_check
 
 CHECKER = "monitor_threshold_check"
@@ -184,7 +185,7 @@ def check(fs, l1, ic, ordering, declared_modes, detections=None, levels=None, mo
                            f"abschalten (dann CONFIG_SOURCE = I2C).{hint}{check_txt}",
                            pin, [ic], [net] if net else [], ball))
             continue
-        v, src = pin_range_check.voltage_at(net, detections, ic, levels)
+        v, src, guess = pin_range_check.voltage_at(net, detections, ic, levels)
         if v is None:
             issues.append(("HINWEIS", f"{ic}.{pin} an '{net}': Spannung unbekannt — gegen die "
                                       f"Werkseinstellung {code} ({span}) nicht prüfbar. "
@@ -201,7 +202,7 @@ def check(fs, l1, ic, ordering, declared_modes, detections=None, levels=None, mo
         if v < uv or v > ov:
             where = "UNTER" if v < uv else "ÜBER"
             fix = _suggest(win, d, v_rail, rail, monitors, pin)
-            issues.append(("FEHLER",
+            issues.append((netlevels.capped("FEHLER", guess),
                            f"{base} liegt {where} dem Fenster der Werkseinstellung {code} "
                            f"({span}{on_rail}) — der Kanal meldet dauerhaft "
                            f"{'Unter' if v < uv else 'Über'}spannung an {_outputs_txt(win)}."

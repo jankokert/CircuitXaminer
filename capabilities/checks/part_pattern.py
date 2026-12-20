@@ -11,6 +11,8 @@ Ein Factsheet beschreibt eine Teilefamilie. Sein `part_number` ist ein Muster:
   <name>      eine Option; ihre erlaubten Werte stehen im Block `part_options` des
               Factsheets (`values`: Wert -> Bedeutung, optional `pattern`: Regex für
               Codes mit vielen Werten). Ohne Eintrag dort ist das Muster ungültig.
+              Der Wert "" steht für „kein Buchstabe“ (DS3231M+ = 16 SO neben
+              DS3231MZ+ = 8 SO); er gilt nur, wenn danach noch etwas folgt.
   [ … ]       optional, verschachtelbar: `[#[TR[M]]PBF]`.
 
 Herstellerwissen: Codes, die ein Hersteller über viele Bauteile gleich verwendet
@@ -188,9 +190,11 @@ def validate(pattern: str, options: dict | None) -> list[str]:
 
 
 def _value_alts(spec):
-    """[(normierter Wert, Originalschlüssel)] längste zuerst (Backtracking probiert alle)."""
+    """[(normierter Wert, Originalschlüssel)] längste zuerst (Backtracking probiert alle).
+    Ein leerer Schlüssel ("") ist der Wert ohne Buchstaben; `match` prüft ihn nur, solange
+    der Kandidat weitergeht (am Ende bleibt die Option offen)."""
     vals = [(norm(str(k)), str(k)) for k in (spec.get("values") or {})]
-    return sorted((v for v in vals if v[0]), key=lambda v: -len(v[0]))
+    return sorted((v for v in vals if v[0] or v[1] == ""), key=lambda v: -len(v[0]))
 
 
 def match(pattern: str, options: dict | None, candidate: str):
@@ -268,10 +272,62 @@ def value_specs(pattern: str, options: dict | None, found: dict | None) -> list[
     return out
 
 
+def bonding(pattern: str, pins: list | None, found: dict | None):
+    """Bonding des bestellten Gehäuses aus den Factsheet-Pins (`pins[].pin_numbers`):
+    (Schlüssel, {Pin-Nummer: Pin-Eintrag}) oder None. Eine Liste gilt für jedes Gehäuse
+    (Schlüssel ""); eine Abbildung je Gehäuse wählt den längsten Schlüssel, der aus
+    erkannten Optionswerten in Musterreihenfolge besteht (TLV803E…RDBZ: Pinout R +
+    Gehäuse DBZ → „RDBZ“ vor „DBZ“). Kein passender Schlüssel → None (kein Rateschluss)."""
+    pins = [p for p in pins or [] if isinstance(p, dict) and p.get("pin_numbers")]
+    if not pins:
+        return None
+    vals = [str(found[n]) for n in option_names(parse(pattern))
+            if (found or {}).get(n) is not None]
+    keys = set()
+    for p in pins:
+        if isinstance(p["pin_numbers"], dict):
+            keys |= set(map(str, p["pin_numbers"]))
+    key = ""
+    if keys:
+        combos = {"".join(v for i, v in enumerate(vals) if mask >> i & 1)
+                  for mask in range(1, 1 << len(vals))}
+        hits = sorted(keys & combos, key=len)
+        if not hits:
+            return None
+        key = hits[-1]
+    out = {}
+    for p in pins:
+        nums = p["pin_numbers"]
+        nums = nums.get(key) if isinstance(nums, dict) else nums
+        for n in nums or []:
+            out[str(n)] = p
+    return (key, out) if out else None
+
+
+def bonding_sources(fs, key=None) -> list:
+    """Fundstelle des Bondings (`bonding_sources` im Factsheet) für den Gehäuse-Schlüssel
+    `key` (wie `bonding` ihn liefert): eine Liste gilt für jedes Gehäuse, eine Abbildung
+    je Gehäuse. Ohne bekanntes Gehäuse (`key` None) alle Fundstellen, doppelte einmal."""
+    val = (fs or {}).get("bonding_sources")
+    if isinstance(val, list):
+        lists = [val]
+    elif isinstance(val, dict):
+        lists = [val.get(key) or []] if key is not None else list(val.values())
+    else:
+        return []
+    out = []
+    for lst in lists:
+        for s in lst or []:
+            if isinstance(s, dict) and s not in out:
+                out.append(s)
+    return out
+
+
 def candidates(comp, db_mpn=None) -> list[tuple[str, str]]:
     """Kandidaten-Teilenummern einer Schaltplan-Komponente, beste zuerst:
     (Quelle, Text) — volle MPN aus der Bauteil-DB, Kunden-Override (Pseudoname),
-    erstes Token des Library-Namens (z. B. HTN vorn, dann _Gehäuse_Funktion)."""
+    erstes Token des Library-Namens (z. B. HTN vorn, dann _Gehäuse_Funktion). KiCad nennt
+    das Symbol „Bibliothek:Name“, oft mit Gehäuse in Klammern — es zählt der Name davor."""
     out = []
     if db_mpn:
         out.append(("Bauteil-DB", db_mpn))
@@ -279,7 +335,7 @@ def candidates(comp, db_mpn=None) -> list[tuple[str, str]]:
         out.append(("Override", comp["mpn_override"]))
     part = (comp.get("part") or "").strip()
     if part:
-        out.append(("Library", re.split(r"[\s_]+", part)[0]))
+        out.append(("Library", re.split(r"[\s_(]+", part.rsplit(":", 1)[-1])[0]))
     return out
 
 

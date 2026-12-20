@@ -80,6 +80,21 @@ def may_be_supply(name, table=None):
             or bool(_SUPPLY_PREFIX.match(str(name))))
 
 
+# Zwei Leitungen eines Paars: Namen gleich bis auf die Polarität am Ende (LINE_P/LINE_N,
+# CAN_H/CAN_L, D+/D-). Allgemeine Notation, Kennung als letztes Zeichen.
+_PAIR_POLES = ({"P", "N"}, {"H", "L"}, {"+", "-"})
+
+
+def diff_pair(a, b):
+    """Sind die Netze a und b die beiden Leitungen eines Paars (Name gleich bis auf die
+    Polarität am Ende)?"""
+    if not a or not b:
+        return False
+    a, b = str(a).upper(), str(b).upper()
+    return (len(a) == len(b) and len(a) > 1 and a[:-1] == b[:-1]
+            and {a[-1], b[-1]} in _PAIR_POLES)
+
+
 def name_is_rail(name):
     """Masse ODER Versorgung allein nach dem Namen. Für Stellen, an denen die Tabelle
     noch nicht existiert (Import je Blatt, NetTie-Zusammenlegung)."""
@@ -208,9 +223,8 @@ def derive_reference(nets, model):
     conns = _conn_refs(model)
     at_conn = {nm for nm, n in by_name.items()
                if any(nd["refdes"] in conns for nd in n.get("nodes") or [])}
-    upper = {nm.upper() for nm in nets}
-    pairs = [nm for nm in nets
-             if nm.upper().endswith("_N") and nm.upper()[:-1] + "P" in upper]
+    pairs = [nm for nm in nets if nm.upper().endswith("_N")
+             and any(diff_pair(nm, other) for other in nets)]
     if pairs:
         pick = sorted(pairs, key=lambda nm: (nm not in at_conn, nm))[0]
         return pick, "diff_paar"

@@ -6,6 +6,7 @@ import pytest
 
 import paths  # noqa: F401  (Suchpfade)
 import build_layout
+import build_surface
 import render_layout
 from sheet_index import SheetIndex, cad_name
 
@@ -81,6 +82,21 @@ def test_blattindex_ordnet_layout_und_symbole_zu(tmp_path):
         {"components": [{"refdes": "C21", "side": "bottom"}]}))
     index.reload()
     assert index.layout_side("C21") == "bottom" and index.layout_side("R9") is None
+    assert index.layout_component("C21")["side"] == "bottom"
+    assert index.layout_component("R9") is None
+
+
+def test_testpunkt_ist_im_blattindex_ein_cad_name(tmp_path):
+    """Testpunkte heißen im Layout wie im Schaltplan; ohne Eintrag kein Cross-Select."""
+    (tmp_path / "renderings").mkdir()
+    (tmp_path / "import_L1").mkdir()
+    (tmp_path / "renderings" / "P_TOP.svg").write_text("<svg/>")
+    (tmp_path / "import_L1" / "P_TOP_L1.json").write_text(json.dumps(
+        {"block": "", "components": [], "test_points": [{"refdes": "TP34", "pos_grid": [5, 7]}]}))
+    index = SheetIndex(str(tmp_path))
+    assert index.cad_names["TP34"] == "TP34"
+    assert index.cad_symbols["TP34"][0][:2] == ("TP34", "P_TOP.svg")
+    assert index.refdes_index["TP34"] == ("P_TOP.svg", [5, 7])
 
 
 def test_unterseite_ist_gespiegelt():
@@ -158,9 +174,34 @@ def test_platine_statt_bestueckungsplan():
     assert "data-refdes" not in svg and ">R1</text>" not in svg
 
 
-def test_abgedecktes_via_zeigt_keine_bohrung():
+def test_abgedecktes_via_zeigt_bohrung_gedaempft():
     svg = render_layout.render(_board_with_surface(), "top", surface=True)
-    assert svg.count(f'fill="{render_layout.STYLE["hole"]}"') == 1       # nur das offene
+    st = {**render_layout.STYLE, **render_layout.board_colours()}
+    assert svg.count(f'fill="{st["hole"]}"') == 1                        # nur das offene
+    tented = render_layout._mix(st["mask_copper"], st["hole"], st["tented_hole"])
+    assert svg.count(f'fill="{tented}"') == 1                            # das abgedeckte
+
+
+def test_via_im_pad_zeigt_seine_bohrung():
+    """Ein abgedecktes Via in der Öffnung eines SMD-Pads (Micro-Via im Pad) bleibt sichtbar."""
+    model = _board_with_surface()
+    model["surface"]["top"]["pads"].append(
+        {"p": [2.3, 2.1], "a": 0, "s": "round", "w": 0.3, "h": 0.3, "drill": 0.125, "open": None})
+    svg = render_layout.render(model, "top", surface=True)
+    assert svg.count(f'fill="{render_layout.STYLE["hole"]}"') == 2       # offenes + im Pad
+
+
+def test_form_in_fremder_aussparung_entfaellt():
+    """Pulsonix spart eine Form mit aus, die in der Aussparung einer anderen Form
+    desselben Symbols und derselben Lage liegt (Dreieck im „A“ eines Logos)."""
+    def pts(*xy):
+        return [{"x": x, "y": y} for x, y in xy]
+    a = {"_i": 1, "owner": 9, "layer": 5, "closed": True, "pts": pts((0, 0), (100, 0), (50, 100)),
+         "cutouts": [{"pts": pts((40, 20), (60, 20), (50, 40))}]}
+    tri = {"_i": 2, "owner": 9, "layer": 5, "closed": True, "pts": pts((41, 21), (59, 21), (50, 39))}
+    other_layer = dict(tri, _i=3, layer=6)
+    outside = dict(tri, _i=4, pts=pts((200, 0), (210, 0), (205, 10)))
+    assert build_surface._cut_away([a, tri, other_layer, outside]) == {2}
 
 
 def test_silkscreen_allein_ohne_lack():

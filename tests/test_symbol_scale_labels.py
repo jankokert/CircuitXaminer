@@ -60,3 +60,11 @@ def test_kasten_mit_cad_beschriftung_ohne_eigenen_refdes():
                                "valign": "middle", "size": 1.2}, "value": None}}
     svg = "".join(render_l1.component_svg(c, set()))
     assert svg.count(">X1<") == 1                       # nur die CAD-Beschriftung
+
+
+def test_unbestuecktes_bauteil_blass():
+    c = _r(8)
+    assert "opacity" not in render_l1.component_group(c, ["<line/>"])
+    c["dnp"] = True
+    g = render_l1.component_group(c, ["<line/>"])
+    assert f'opacity="{render_l1.STYLE["dnp_opacity"]}"' in g and 'class="dnp"' in g

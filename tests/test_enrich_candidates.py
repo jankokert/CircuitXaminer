@@ -221,3 +221,14 @@ def test_part_mpns_legt_die_mpn_der_instanz_fest():
                                      "mpn_override": "ATTR"}) == "ATTR"   # Attribut vor Projekt
     finally:
         partmap.use_part_mpns(None)
+
+
+def test_wert_mit_aufzaehlung_liefert_abschnitte():
+    """'1N5822/SS34/SMA', 'TB2 DG306-5.0-2P': die Abschnitte sind Kandidaten, Werte mit
+    Einheit, Maße und Gehäusekürzel nicht."""
+    assert de.mpn_candidates(None, "1N5822/SS34/SMA")[:3] == ["1N5822/SS34/SMA", "1N5822", "SS34"]
+    assert "UPZ2012E-601-2R0TF" in de.mpn_candidates(None, "600R/2A/UPZ2012E-601-2R0TF")
+    assert "IR333-A" in de.mpn_candidates(None, "LED/IR333-A/5mm")
+    assert de.mpn_candidates(None, "TB2 DG306-5.0-2P")[0] == "DG306-5.0-2P"
+    assert de.mpn_candidates(None, "47uF/6.3V/20%/X5R/C0805") == ["47uF/6.3V/20%/X5R/C0805"]
+    assert not {"25ppm", "5x3.2mm"} & set(de.mpn_candidates(None, "Q50MHz/25ppm/3V/4P/5x3.2mm"))

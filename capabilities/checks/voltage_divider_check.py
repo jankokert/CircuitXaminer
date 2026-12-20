@@ -8,19 +8,22 @@ Spannungen und prüft — wo eine Soll-Spannung im Design steht — auf Abweichu
   Typ A  Regler-Feedback: der Mittelabgriff geht auf einen FB-/VSNS-/ADJ-Pin eines
          DC/DC-Wandlers/LDO. Der Regler stellt V(FB)=Vref (Datenblatt) ein, also
              Vout = Vref · (Rtop + Rbot) / Rbot.
-         Vref kommt aus der Parts-DB (Feld fb_ref_voltage), Soll-Vout aus dem
-         Namen des Ausgangsnetzes (z.B. "3V0" = 3,0 V). Gerechnet und geurteilt wird
+         Vref kommt aus der Parts-DB (Feld fb_ref_voltage), Soll-Vout aus der
+         Spannungsebene des Ausgangsnetzes (netlevels: Netzname "3V0", power.rail_voltages,
+         Factsheet, weitergereicht — ohne gerechnete Regler-Ausgänge, sonst prüfte sich der
+         Teiler gegen sich selbst). Gerechnet und geurteilt wird
          in der Rechenvorlage `fb_divider` (capabilities/calc), die der Checker je
          Regler-FB bindet (Kennung fb_divider@<oberer Widerstand>, Annahmen aus `calculations:`).
 
   Typ B  Sense-/Monitor-Teiler: der Mittelabgriff geht auf einen hochohmigen
          Eingang (ADC/OPV/Komparator/Monitor). Ist die obere Spannung Vin bekannt
-         (Netzname bzw. `rail_voltages`), bindet der Checker die Rechenvorlage
+         (Spannungsebene des oberen Netzes), bindet der Checker die Rechenvorlage
          `divider_tap` (Kennung divider_tap@<oberer Widerstand>):
              Vmid = Vin · Rbot / (Rtop + Rbot);
          Soll ist die Spannung im Namen des Abgriffs (nur echte Mess-Eingänge), als
-         Annahme änderbar. Abgriffe mit Schwellbereich im Namen (EN/UVLO) bleiben
-         ERKANNT — Modus „Schwelle“ folgt.
+         Annahme änderbar. Abgriffe an Schwell-Eingängen (Schwellbereich im Namen,
+         z. B. EN_1V18_1V23, oder `threshold_pins`) bleiben hier ERKANNT; die Rechnung
+         `divider_threshold` bindet analog_config_check aus dem Factsheet.
 
 Erkennung ist heuristisch -> jede Erkennung wird als INFO MIT CONFIDENCE gemeldet.
 Serien-/Parallel-Ketten (E-Reihen-Feinabgleich mit 3 Widerständen) werden über die
@@ -32,6 +35,7 @@ Rückgabe: {"findings": [{level, confidence, msg, tag, detail}], "detections": [
 from findings import sort_refs, OK                 # natürliche RefDes-Ordnung (refsort), Bestätigung
 from checklib import plain_index, resistor_legs, pin_index, fmt_ohm as _rfmt, AUTO_NET
 from netname_volt import parse_voltage, parse_range, format_v
+import netlevels                                    # Herkunftstext der Spannungsebene
 
 CHECKER = "voltage_divider_check"       # Ursprung jeder Meldung (Finding-Feld)
 TEMPLATE = "fb_divider"                 # Rechenvorlage der Typ-A-Teiler (capabilities/calc)
@@ -170,7 +174,8 @@ def _tap_calc(ic, rtop_refs, rbot_refs, rtop, rbot, vin, vin_src, soll, soll_src
     return inst, inst.evaluate(annahmen)
 
 
-def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, calcs):
+def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, calcs,
+                 threshold_pins=frozenset(), levels=None, pins=None):
     comp, net_of, net_nodes = plain_index(l1)
     pin_names = {k: (pn or "").upper() for k, (_net, pn) in pin_index(l1).items()}
 
@@ -181,12 +186,28 @@ def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, c
     def is_terminal(net):
         return (_is_gnd(net) or has_nonR_pin(net) or _looks_supply(net))
 
-    rail_v = (cfg or {}).get("rail_voltages") or {}       # bekannte, nicht ableitbare Rails
+    levels, pins = levels or {}, pins or {}
+
+    def gname(net):
+        """Name im globalen Netzmodell: ein Blattnetz heißt dort u.U. anders (lokales
+        '$12' im hierarchischen Blatt = '+3V0' oben) — über einen seiner Pins."""
+        for rd, p in net_nodes.get(net, []):
+            hit = pins.get((rd, p))
+            if hit and hit[0]:
+                return hit[0]
+        return net
 
     def rail_voltage(net):
-        """Spannung eines Rails: erst aus dem Namen, sonst aus project.cix rail_voltages."""
-        v = parse_voltage(net).value
-        return v if v is not None else rail_v.get(net)
+        """Nennspannung einer Schiene aus der Spannungsebene (None = unbekannt bzw. nur
+        ein Bereich erklärt)."""
+        return (levels.get(gname(net)) or {}).get("v_nom")
+
+    def rail_source(net):
+        return netlevels.source_text(gname(net), levels.get(gname(net)) or {})
+
+    def rail_guess(net):
+        """Schienenspannung nur vorgeschlagen: Urteil höchstens HINWEIS."""
+        return netlevels.proposed(levels.get(gname(net)))
 
     def _pin_on_net(rd, net):
         """Pin von RefDes `rd`, der am Netz `net` hängt (für pin-genauen Findings-Sprung)."""
@@ -225,8 +246,7 @@ def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, c
             bot = gnd_rails[0]
             top = next(r for r in rails if r != bot)
         else:                                          # kein GND -> niedrigere Namensspannung = unten
-            vs = {r: (parse_voltage(r).value if parse_voltage(r).value is not None else None)
-                  for r in rails}
+            vs = {r: rail_voltage(r) for r in rails}
             top = max(rails, key=lambda r: (vs[r] is not None, vs[r] or 0))
             bot = next(r for r in rails if r != top)
         rtop_refs, rtop = legs[top]
@@ -239,8 +259,11 @@ def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, c
         if typ is None:
             continue
         # Rausch-Gate: topologie-only Typ B (kein erkannter Mess-Eingang) nur, wenn
-        # es wie ein echter Sense-Teiler aussieht (unten GND, oben eine Versorgung).
-        if typ == "B" and conf == "niedrig" and not (_is_gnd(bot) and _looks_supply(top)):
+        # es wie ein echter Sense-Teiler aussieht (unten GND, oben eine Versorgung) — oder
+        # am Schwell-Pin, den das Factsheet erklärt (analog_config `kind: divider`).
+        at_threshold = (ic, pin_names.get((ic, _pin_on_net(ic, mid)), "")) in threshold_pins
+        if typ == "B" and conf == "niedrig" and not at_threshold \
+                and not (_is_gnd(bot) and _looks_supply(top)):
             continue
         loc = f" Blatt {sheet_label}" if sheet_label else ""
         tol, tol_src = _tol_for(cfg, part, ic)
@@ -249,9 +272,13 @@ def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, c
         div_txt = (f"Rtop={_rfmt(rtop)} ({'+'.join(rtop_refs)}), "
                    f"Rbot={_rfmt(rbot)} ({'+'.join(rbot_refs)}), Verhältnis {ratio:.4g}")
 
-        det = {"type": typ, "sheet": sheet_label, "mid": mid, "top": top, "bot": bot,
+        # Netze der Erkennung mit ihrem GLOBALEN Namen: Spannungsebene, Pin-Bereiche und
+        # Potentiale fragen das globale Modell (Meldungen nennen das Blattnetz).
+        det = {"type": typ, "sheet": sheet_label, "mid": gname(mid), "top": gname(top),
+               "bot": gname(bot),
                "ic": ic, "part": part, "ratio": ratio, "rtop": rtop, "rbot": rbot,
-               "refs": rtop_refs + rbot_refs, "confidence": conf}
+               "refs": rtop_refs + rbot_refs, "rtop_refs": rtop_refs, "rbot_refs": rbot_refs,
+               "confidence": conf}
 
         if typ == "A":
             # Highlight (roter Kreis) auf den FB-/Sense-Pin des Reglers am Mittelabgriff
@@ -272,10 +299,8 @@ def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, c
                 vref_use, vsrc = None, None
             det["vref"] = vref_use; det["vref_src"] = vsrc
             # Rechnung binden: das Urteil trägt die Vorlage `fb_divider`, nicht dieser Code.
-            soll_name = parse_voltage(top).value
             soll = rail_voltage(top)
-            soll_src = (f"{top} · Netzname" if soll_name is not None else
-                        "Projektdatei · power.rail_voltages" if soll is not None else None)
+            soll_src = rail_source(top) if soll is not None else None
             vref_txt = {"Datenblatt/DB": f"{ic} · Bauteil-DB (fb_ref_voltage)",
                         "Netzname": f"{mid} · Netzname"}.get(vsrc)
             inst, res = _fb_calc(ic, rtop_refs, rbot_refs, rtop, rbot, vref_use, vref_txt,
@@ -301,15 +326,17 @@ def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, c
             # Soll und Toleranz, wie die Rechnung sie anwendet (Annahmen der Projektdatei zuerst)
             soll_q, tol_q = res.quantities["V_out,soll"], res.quantities["δV_pass"]
             soll_use, tol_use = soll_q.value, tol_q.value
+            guess = not soll_q.overridden and rail_guess(top)
             soll_txt = (f"Soll {format_v(soll_use)} (Projektdatei)" if soll_q.overridden
-                        else f"Netz '{top}' = {format_v(soll_use)}")
+                        else f"Netz '{gname(top)}' = {format_v(soll_use)}"
+                             + (" vorgeschlagen, nicht bestätigt" if guess else ""))
             narrow, wide = (c.passed for c in res.checks)
             if soll_use is not None and narrow is not None:
                 dev = abs(vout - soll_use) / soll_use
                 if not narrow:
                     # Vref (DB ODER FB-Netzname) und Soll (Ausgangsnetz) sind beide
                     # deklarierte Werte -> grobe Abweichung ist ein echter FEHLER.
-                    lvl = "WARNUNG" if wide else "FEHLER"
+                    lvl = netlevels.capped("WARNUNG" if wide else "FEHLER", guess)
                     emit(lvl, conf,
                          f"{ic}: berechnete Vout={format_v(vout)} weicht {dev*100:.1f} % vom Soll "
                          f"({soll_txt}, Toleranz ±{tol_use*100:.0f} %) ab.",
@@ -339,13 +366,13 @@ def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, c
             lo, hi = parse_range(mid)          # Schwell-/UVLO-Bereich im Namen (z.B. 1V18_1V23)
             mid_v = parse_voltage(mid).value
             det["vin"] = vin
-            if vin is not None and lo is None:
+            det["vin_src"] = rail_source(top) if vin is not None else None
+            if vin is not None and lo is None and not at_threshold:
                 # Mess-Abgriff mit bekannter Eingangsspannung: Rechnung `divider_tap` binden,
                 # das Urteil der Namens-Gegenprobe trägt die Vorlage. Soll aus dem Netznamen
                 # NUR für echte Mess-Abgriffe (conf != niedrig) — ein EN-/GPIO-Name ist keine
                 # Spannungsangabe. Abgriff mit Schwellbereich im Namen: Modus Schwelle (später).
-                vin_src = (f"{top} · Netzname" if parse_voltage(top).value is not None
-                           else "Projektdatei · power.rail_voltages")
+                vin_src = det["vin_src"]
                 soll = mid_v if conf != "niedrig" and mid_v is not None and mid_v > 0 else None
                 inst, res = _tap_calc(ic, rtop_refs, rbot_refs, rtop, rbot, vin, vin_src,
                                       soll, f"{mid} · Netzname" if soll is not None else None,
@@ -368,8 +395,10 @@ def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, c
                                f"berechnet sind {format_v(vmid)}." if not soll_q.overridden else
                                f"{ic}: Abgriff '{mid}' = {format_v(vmid)} weicht vom "
                                f"{soll_txt} ab (±{tol_q.value*100:.0f} %).")
-                        emit("WARNUNG", "mittel", msg, ic, mid, all_refs, all_nets, tag="DIV",
-                             calc=cid)
+                        if rail_guess(top):
+                            msg += f" Eingangsspannung '{gname(top)}' vorgeschlagen, nicht bestätigt."
+                        emit(netlevels.capped("WARNUNG", rail_guess(top)), "mittel", msg, ic, mid,
+                             all_refs, all_nets, tag="DIV", calc=cid)
                     else:
                         tail = (f"{soll_txt}, ±{tol_q.value*100:.0f} %)" if not soll_q.overridden
                                 else f"{soll_txt} (±{tol_q.value*100:.0f} %)")
@@ -378,13 +407,13 @@ def _check_sheet(l1, cfg, db_lookup, sheet_label, findings, detections, saved, c
                              f"'{mid}' — passt zum {tail}.",
                              ic, mid, [r for r in all_refs if r != ic], all_nets, tag="DIV",
                              calc=cid)
-            elif vin is not None:              # Schwellbereich im Abgriff-Namen (EN/UVLO)
-                vmid = vin * ratio
+            elif vin is not None:              # Schwell-Eingang (EN/UVLO): Rechnung über
+                vmid = vin * ratio              # analog_config (divider_threshold), hier ERKANNT
                 det["vmid"] = vmid
+                rng = (f" (Namens-Schwelle {format_v(lo)}…{format_v(hi)})" if lo is not None else "")
                 emit("INFO", conf,
                      f"Spannungsteiler an {ic} ({part}): Vin='{top}'={format_v(vin)}, {div_txt} "
-                     f"-> Mittelabgriff '{mid}' = {format_v(vmid)} (Namens-Schwelle "
-                     f"{format_v(lo)}…{format_v(hi)}).{loc}",
+                     f"-> Mittelabgriff '{mid}' = {format_v(vmid)}{rng}.{loc}",
                      ic, mid, all_refs, all_nets, tag="DIV")
             else:
                 det["vmid"] = None
@@ -450,15 +479,19 @@ def build_partsdb_lookup():
     return lookup
 
 
-def check(sheets, project_cfg=None, db_lookup=None, saved=None):
-    """sheets: {blatt_label: l1} ODER ein einzelnes l1-dict. saved: Block `calculations:`
-    der Projektdatei (Annahmen der Rechnung `fb_divider`: Soll-Spannung, Toleranz).
-    Rückgabe s. Modul-Doc."""
+def check(sheets, project_cfg=None, db_lookup=None, saved=None, threshold_pins=(), levels=None,
+          pins=None):
+    """sheets: {blatt_label: l1} ODER ein einzelnes l1-dict. levels: Spannungsebene je Netz
+    ({netz: {v_nom, origin, …}}, netlevels) — Quelle jeder Schienenspannung; pins:
+    checklib.pin_index des globalen Modells (Blattnetz -> globaler Name). saved: Block `calculations:`
+    der Projektdatei (Annahmen der Rechnungen: Soll-Spannung, Toleranz). threshold_pins:
+    {(IC, Pin-Name)} mit Schaltschwelle im Factsheet (analog_config, `kind: divider`) — dort
+    bindet analog_config_check `divider_threshold`, hier kein Abgriff. Rückgabe s. Modul-Doc."""
     if isinstance(sheets, dict) and "components" in sheets:     # einzelnes L1
         sheets = {sheets.get("block", ""): sheets}
     findings, detections, calcs = [], [], []
     for label, l1 in sheets.items():
         _check_sheet(l1, project_cfg, db_lookup, label, findings, detections,
-                     saved or {}, calcs)
+                     saved or {}, calcs, frozenset(threshold_pins or ()), levels, pins)
     n_err = sum(1 for f in findings if f["level"] == "FEHLER")
     return {"findings": findings, "detections": detections, "calcs": calcs, "n_err": n_err}

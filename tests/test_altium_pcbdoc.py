@@ -203,9 +203,7 @@ def test_pads_als_pins_und_auf_der_oberflaeche():
     assert model["silk_outlines"] is False
 
 
-def test_layouttyp_nach_endung():
-    assert build_layout.type_for("Main.PcbDoc") == "altium"
-    assert build_layout.type_for("board.pcb") == "pulsonix"
+def test_layout_filter_je_cad_system():
     assert set(build_layout.TYPES) == set(build_layout.FILTERS)
 
 

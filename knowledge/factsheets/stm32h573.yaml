@@ -1,12 +1,18 @@
-# CircuitXaminer – Factsheet: STM32H563/H573 AII3Q (Override auf STM32-Basis)
-# ---------------------------------------------------------------------------
-# Erbt das gesamte funktionsbasierte Power-/Reset-/BOOT0-Wissen aus
-# stm32_base_power.yaml und setzt nur Teil-Spezifika: Identität, Package,
-# Zielmodus und package-abhängige Werte. Listen (required_parts, connectivity_
-# rules, modes) werden per 'id'/'mode_id' gemergt.
-# ---------------------------------------------------------------------------
-extends: "stm32_base_power.yaml"
+# STM32H563/H573 AII3Q — Mikrocontroller (auf der STM32-Basis)
+# Port-Funktionen (Mux): knowledge/pinmux/stm32h5.json.
 
+# --- Kopfdaten ----------------------------------------------------------------------
+extends: "stm32_base_power.yaml"
+category: "MCU (Arm Cortex-M33), STM32H5-Serie"
+package: "UFBGA169"
+datasheet: STM32H573_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  STM32H573 (UFBGA169) mit SMPS. Hat VDDSMPS/VLXSMPS/VSSSMPS, 2x VCAP, VDDIO2,
+  VDDUSB (USB FS); KEIN VDD11USB (nur H5E5/5F5). Power-/Reset-/BOOT0-Wissen aus
+  der STM32-Basis.
+factsheet_status: "aus dem Datenblatt erfasst (DS14121 Rev 5), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "STM32H5<sub><pins><flash><package><temp><pinout>[<packing>]"
 part_options:                      # Bestellschlüssel, Kap. 7 „Ordering information“
   sub:
@@ -24,7 +30,7 @@ part_options:                      # Bestellschlüssel, Kap. 7 „Ordering infor
   package:
     values_from: st.package
     only: ["I"]
-    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+    specs:                       # Gehäuse-Kennwerte je Code
       "I": {body: "7x7"}
   temp:
     values_from: st.temp
@@ -37,18 +43,165 @@ part_options:                      # Bestellschlüssel, Kap. 7 „Ordering infor
     sources: [{cite: STM32H573_datasheet, at: {section: "7 Ordering information", page: 275}}]
   packing:
     values_from: st.packing
-# Abgedeckt ist nur 169 Balls / 2 MB / UFBGA 7 × 7 mm mit SMPS. Die LDO-Varianten
-# (Temperatur 6/7, ohne Q) haben ein anderes Pinout und gehören nicht in diese Familie.
-package: "UFBGA169"
-category: "MCU (Arm Cortex-M33), STM32H5-Serie"
-datasheet: STM32H573_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
-short_description: >
-  STM32H573 (UFBGA169) mit SMPS. Hat VDDSMPS/VLXSMPS/VSSSMPS, 2x VCAP, VDDIO2,
-  VDDUSB (USB FS); KEIN VDD11USB (nur H5E5/5F5). Power-/Reset-/BOOT0-Wissen aus
-  der STM32-Basis.
-factsheet_status: "KI-recherchiert, ungeprüft"
 
-# Zielmodus dieses Designs (Merge in modes über mode_id):
+# --- Pins ---------------------------------------------------------------------------
+# Tab. 15 „pin/ball definition“ (S. 81–108), Spalte UFBGA169 SMPS (Q-Pinout); Name wie im
+# Datenblatt ohne die Klammer-Zusätze. Port-Funktionen wählt die Firmware:
+# knowledge/pinmux/stm32h5.json.
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: STM32H573_datasheet, at: {table: "15", page: 81}}
+pins:
+  - {name: "PE2", pin_type: "B", function: "Port", pin_numbers: ["C3"]}
+  - {name: "PE3", pin_type: "B", function: "Port", pin_numbers: ["D4"]}
+  - {name: "PE4", pin_type: "B", function: "Port", pin_numbers: ["D3"]}
+  - {name: "PE5", pin_type: "B", function: "Port", pin_numbers: ["C2"]}
+  - {name: "PE6", pin_type: "B", function: "Port", pin_numbers: ["D2"]}
+  - {name: "VBAT", pin_type: "PWR", function: "Versorgung der Backup-Domäne (RTC, Backup-Register)", pin_numbers: ["C1"]}
+  - {name: "PI8", pin_type: "B", function: "Port", pin_numbers: ["E4"]}
+  - {name: "PC13", pin_type: "B", function: "Port", pin_numbers: ["E3"]}
+  - {name: "PC14-OSC32_IN", pin_type: "B", function: "Port", pin_numbers: ["D1"]}
+  - {name: "PC15-OSC32_OUT", pin_type: "B", function: "Port", pin_numbers: ["E1"]}
+  - {name: "VSS", pin_type: "GND", function: "Masse", pin_numbers: ["B2", "F2", "H2", "M3", "M7", "M11", "J12", "E12", "B8", "B11", "B4"]}
+  - {name: "VDD", pin_type: "PWR", function: "Hauptversorgung", pin_numbers: ["B1", "G1", "N3", "N7", "N12", "J13", "D13", "A8", "A11", "A3"]}
+  - {name: "PF0", pin_type: "B", function: "Port", pin_numbers: ["E2"]}
+  - {name: "PF1", pin_type: "B", function: "Port", pin_numbers: ["F3"]}
+  - {name: "PF2", pin_type: "B", function: "Port", pin_numbers: ["F4"]}
+  - {name: "PF3", pin_type: "B", function: "Port", pin_numbers: ["G6"]}
+  - {name: "PF4", pin_type: "B", function: "Port", pin_numbers: ["G5"]}
+  - {name: "PF5", pin_type: "B", function: "Port", pin_numbers: ["G3"]}
+  - {name: "PF6", pin_type: "B", function: "Port", pin_numbers: ["G7"]}
+  - {name: "PF7", pin_type: "B", function: "Port", pin_numbers: ["F1"]}
+  - {name: "PF8", pin_type: "B", function: "Port", pin_numbers: ["G4"]}
+  - {name: "PF9", pin_type: "B", function: "Port", pin_numbers: ["G2"]}
+  - {name: "PF10", pin_type: "B", function: "Port", pin_numbers: ["H4"]}
+  - {name: "PH0-OSC_IN", pin_type: "B", function: "Port", pin_numbers: ["H1"]}
+  - {name: "PH1-OSC_OUT", pin_type: "B", function: "Port", pin_numbers: ["J1"]}
+  - {name: "NRST", pin_type: "B", signal: "digital", function: "Reset, aktiv low (Ein- und Ausgang)", pin_numbers: ["H3"]}
+  - {name: "PC0", pin_type: "B", function: "Port", pin_numbers: ["J2"]}
+  - {name: "PC1", pin_type: "B", function: "Port", pin_numbers: ["J3"]}
+  - {name: "PC2", pin_type: "B", function: "Port", pin_numbers: ["K1"]}
+  - {name: "PC3", pin_type: "B", function: "Port", pin_numbers: ["K2"]}
+  - {name: "VSSA", pin_type: "GND", function: "Analogmasse", pin_numbers: ["L1"]}
+  - {name: "VREF-", pin_type: "GND", function: "negative Referenz von ADC/DAC", pin_numbers: ["L2"]}
+  - {name: "VREF+", pin_type: "PWR", function: "Referenz von ADC/DAC (extern oder aus VREFBUF)", pin_numbers: ["M2"]}
+  - {name: "VDDA", pin_type: "PWR", function: "Analogversorgung", pin_numbers: ["M1"]}
+  - {name: "PA0", pin_type: "B", function: "Port", pin_numbers: ["K3"]}
+  - {name: "PA1", pin_type: "B", function: "Port", pin_numbers: ["H5"]}
+  - {name: "PA2", pin_type: "B", function: "Port", pin_numbers: ["L3"]}
+  - {name: "PH2", pin_type: "B", function: "Port", pin_numbers: ["J4"]}
+  - {name: "PH3", pin_type: "B", function: "Port", pin_numbers: ["N2"]}
+  - {name: "PH4", pin_type: "B", function: "Port", pin_numbers: ["N1"]}
+  - {name: "PH5", pin_type: "B", function: "Port", pin_numbers: ["L4"]}
+  - {name: "PA3", pin_type: "B", function: "Port", pin_numbers: ["K4"]}
+  - {name: "PA4", pin_type: "B", function: "Port", pin_numbers: ["M4"]}
+  - {name: "PA5", pin_type: "B", function: "Port", pin_numbers: ["J5"]}
+  - {name: "PA6", pin_type: "B", function: "Port", pin_numbers: ["N4"]}
+  - {name: "PA7", pin_type: "B", function: "Port", pin_numbers: ["K5"]}
+  - {name: "PC4", pin_type: "B", function: "Port", pin_numbers: ["L5"]}
+  - {name: "PC5", pin_type: "B", function: "Port", pin_numbers: ["M5"]}
+  - {name: "PB0", pin_type: "B", function: "Port", pin_numbers: ["N5"]}
+  - {name: "PB1", pin_type: "B", function: "Port", pin_numbers: ["H6"]}
+  - {name: "PB2", pin_type: "B", function: "Port", pin_numbers: ["N6"]}
+  - {name: "PF11", pin_type: "B", function: "Port", pin_numbers: ["J6"]}
+  - {name: "PF12", pin_type: "B", function: "Port", pin_numbers: ["K6"]}
+  - {name: "PF13", pin_type: "B", function: "Port", pin_numbers: ["H7"]}
+  - {name: "PF14", pin_type: "B", function: "Port", pin_numbers: ["L6"]}
+  - {name: "PF15", pin_type: "B", function: "Port", pin_numbers: ["J7"]}
+  - {name: "PG0", pin_type: "B", function: "Port", pin_numbers: ["M6"]}
+  - {name: "PG1", pin_type: "B", function: "Port", pin_numbers: ["K7"]}
+  - {name: "PE7", pin_type: "B", function: "Port", pin_numbers: ["L7"]}
+  - {name: "PE8", pin_type: "B", function: "Port", pin_numbers: ["J8"]}
+  - {name: "PE9", pin_type: "B", function: "Port", pin_numbers: ["N8"]}
+  - {name: "PE10", pin_type: "B", function: "Port", pin_numbers: ["L8"]}
+  - {name: "PE11", pin_type: "B", function: "Port", pin_numbers: ["M8"]}
+  - {name: "PE12", pin_type: "B", function: "Port", pin_numbers: ["M9"]}
+  - {name: "PE13", pin_type: "B", function: "Port", pin_numbers: ["K8"]}
+  - {name: "PE14", pin_type: "B", function: "Port", pin_numbers: ["J9"]}
+  - {name: "PE15", pin_type: "B", function: "Port", pin_numbers: ["L9"]}
+  - {name: "PB10", pin_type: "B", function: "Port", pin_numbers: ["K9"]}
+  - {name: "PB11", pin_type: "B", function: "Port", pin_numbers: ["L10"]}
+  - {name: "VLXSMPS", pin_type: "OPWR", function: "Schaltknoten des SMPS-Abwärtswandlers (Drossel nach VCAP)", pin_numbers: ["N9"]}
+  - {name: "VDDSMPS", pin_type: "PWR", function: "Versorgung des SMPS-Abwärtswandlers", pin_numbers: ["N10"]}
+  - {name: "VSSSMPS", pin_type: "GND", function: "Masse des SMPS-Abwärtswandlers", pin_numbers: ["M10"]}
+  - {name: "VCAP", pin_type: "OPWR", function: "Kernspannung VCORE (Entkopplung; mit SMPS über die Drossel gespeist)", pin_numbers: ["N11", "A4"]}
+  - {name: "PH6", pin_type: "B", function: "Port", pin_numbers: ["N13"]}
+  - {name: "PH7", pin_type: "B", function: "Port", pin_numbers: ["L11"]}
+  - {name: "PH8", pin_type: "B", function: "Port", pin_numbers: ["M12"]}
+  - {name: "PH9", pin_type: "B", function: "Port", pin_numbers: ["M13"]}
+  - {name: "PH10", pin_type: "B", function: "Port", pin_numbers: ["K10"]}
+  - {name: "PH11", pin_type: "B", function: "Port", pin_numbers: ["L13"]}
+  - {name: "PH12", pin_type: "B", function: "Port", pin_numbers: ["L12"]}
+  - {name: "PB12", pin_type: "B", function: "Port", pin_numbers: ["K11"]}
+  - {name: "PB13", pin_type: "B", function: "Port", pin_numbers: ["K12"]}
+  - {name: "PB14", pin_type: "B", function: "Port", pin_numbers: ["J10"]}
+  - {name: "PB15", pin_type: "B", function: "Port", pin_numbers: ["H10"]}
+  - {name: "PD8", pin_type: "B", function: "Port", pin_numbers: ["J11"]}
+  - {name: "PD9", pin_type: "B", function: "Port", pin_numbers: ["H9"]}
+  - {name: "PD10", pin_type: "B", function: "Port", pin_numbers: ["K13"]}
+  - {name: "PD11", pin_type: "B", function: "Port", pin_numbers: ["H8"]}
+  - {name: "PD12", pin_type: "B", function: "Port", pin_numbers: ["H11"]}
+  - {name: "PD13", pin_type: "B", function: "Port", pin_numbers: ["G8"]}
+  - {name: "PD14", pin_type: "B", function: "Port", pin_numbers: ["H12"]}
+  - {name: "PD15", pin_type: "B", function: "Port", pin_numbers: ["G10"]}
+  - {name: "PG2", pin_type: "B", function: "Port", pin_numbers: ["H13"]}
+  - {name: "PG3", pin_type: "B", function: "Port", pin_numbers: ["G9"]}
+  - {name: "PG4", pin_type: "B", function: "Port", pin_numbers: ["G11"]}
+  - {name: "PG5", pin_type: "B", function: "Port", pin_numbers: ["F8"]}
+  - {name: "PG6", pin_type: "B", function: "Port", pin_numbers: ["G12"]}
+  - {name: "PG7", pin_type: "B", function: "Port", pin_numbers: ["F9"]}
+  - {name: "PG8", pin_type: "B", function: "Port", pin_numbers: ["G13"]}
+  - {name: "PC6", pin_type: "B", function: "Port", pin_numbers: ["F10"]}
+  - {name: "PC7", pin_type: "B", function: "Port", pin_numbers: ["F11"]}
+  - {name: "PC8", pin_type: "B", function: "Port", pin_numbers: ["E9"]}
+  - {name: "PC9", pin_type: "B", function: "Port", pin_numbers: ["F12"]}
+  - {name: "PA8", pin_type: "B", function: "Port", pin_numbers: ["E10"]}
+  - {name: "PA9", pin_type: "B", function: "Port", pin_numbers: ["F13"]}
+  - {name: "PA10", pin_type: "B", function: "Port", pin_numbers: ["E11"]}
+  - {name: "PA11", pin_type: "B", function: "Port", pin_numbers: ["C13"]}
+  - {name: "PA12", pin_type: "B", function: "Port", pin_numbers: ["B13"]}
+  - {name: "PA13", pin_type: "B", function: "Port", pin_numbers: ["D12"]}
+  - {name: "VDDUSB", pin_type: "PWR", function: "Versorgung des USB-Transceivers", pin_numbers: ["E13"]}
+  - {name: "PH13", pin_type: "B", function: "Port", pin_numbers: ["C12"]}
+  - {name: "PH14", pin_type: "B", function: "Port", pin_numbers: ["D11"]}
+  - {name: "PH15", pin_type: "B", function: "Port", pin_numbers: ["A13"]}
+  - {name: "PI0", pin_type: "B", function: "Port", pin_numbers: ["B12"]}
+  - {name: "PI1", pin_type: "B", function: "Port", pin_numbers: ["C11"]}
+  - {name: "PI2", pin_type: "B", function: "Port", pin_numbers: ["D10"]}
+  - {name: "PI3", pin_type: "B", function: "Port", pin_numbers: ["A12"]}
+  - {name: "PA14", pin_type: "B", function: "Port", pin_numbers: ["C10"]}
+  - {name: "PA15", pin_type: "B", function: "Port", pin_numbers: ["B10"]}
+  - {name: "PC10", pin_type: "B", function: "Port", pin_numbers: ["A10"]}
+  - {name: "PC11", pin_type: "B", function: "Port", pin_numbers: ["A9"]}
+  - {name: "PC12", pin_type: "B", function: "Port", pin_numbers: ["D9"]}
+  - {name: "PD0", pin_type: "B", function: "Port", pin_numbers: ["C9"]}
+  - {name: "PD1", pin_type: "B", function: "Port", pin_numbers: ["B9"]}
+  - {name: "PD2", pin_type: "B", function: "Port", pin_numbers: ["E8"]}
+  - {name: "PD3", pin_type: "B", function: "Port", pin_numbers: ["C8"]}
+  - {name: "PD4", pin_type: "B", function: "Port", pin_numbers: ["D8"]}
+  - {name: "PD5", pin_type: "B", function: "Port", pin_numbers: ["A7"]}
+  - {name: "VDDIO2", pin_type: "PWR", function: "Versorgung der zweiten I/O-Domäne", pin_numbers: ["A6"]}
+  - {name: "PD6", pin_type: "B", function: "Port", pin_numbers: ["F7"]}
+  - {name: "PD7", pin_type: "B", function: "Port", pin_numbers: ["B7"]}
+  - {name: "PG9", pin_type: "B", function: "Port", pin_numbers: ["E7"]}
+  - {name: "PG10", pin_type: "B", function: "Port", pin_numbers: ["C7"]}
+  - {name: "PG12", pin_type: "B", function: "Port", pin_numbers: ["D7"]}
+  - {name: "PG15", pin_type: "B", function: "Port", pin_numbers: ["B6"]}
+  - {name: "PB3", pin_type: "B", function: "Port", pin_numbers: ["F6"]}
+  - {name: "PB4", pin_type: "B", function: "Port", pin_numbers: ["A5"]}
+  - {name: "PB5", pin_type: "B", function: "Port", pin_numbers: ["E6"]}
+  - {name: "PB6", pin_type: "B", function: "Port", pin_numbers: ["C6"]}
+  - {name: "PB7", pin_type: "B", function: "Port", pin_numbers: ["D6"]}
+  - {name: "BOOT0", pin_type: "I", signal: "digital", function: "Boot-Auswahl beim Reset", pin_numbers: ["B5"]}
+  - {name: "PB8", pin_type: "B", function: "Port", pin_numbers: ["F5"]}
+  - {name: "PB9", pin_type: "B", function: "Port", pin_numbers: ["E5"]}
+  - {name: "PE0", pin_type: "B", function: "Port", pin_numbers: ["D5"]}
+  - {name: "PE1", pin_type: "B", function: "Port", pin_numbers: ["C5"]}
+  - {name: "PI4", pin_type: "B", function: "Port", pin_numbers: ["C4"]}
+  - {name: "PI5", pin_type: "B", function: "Port", pin_numbers: ["B3"]}
+  - {name: "PI6", pin_type: "B", function: "Port", pin_numbers: ["A2"]}
+  - {name: "PI7", pin_type: "B", function: "Port", pin_numbers: ["A1"]}
+
+# --- Betriebsmodi -------------------------------------------------------------------
 modes:
   - mode_id: "POWER_ARCHITECTURE"
     target: "SMPS"                    # vom User bestätigt 2026-08-04
@@ -62,7 +215,42 @@ modes:
       project.cix bleibt die Spannung an VCAP unbekannt, und netlevels schweigt dazu.
     options: ["VOS0", "VOS1", "VOS2", "VOS3"]
 
-# --- Pins, die ein Spannungsniveau ERZEUGEN (netlevels, Quelle S3) ----------
+# Package-Spezifikum: UFBGA169 (BGA) -> LX-Cap bevorzugt 100pF
+# (Basis-Bereich 100..220pF bleibt gültig; hier nur die Anzeige/Präferenz).
+power_topology:
+  supply_ranges:                   # Tab. 21 (S. 131–132)
+    - pins: ["VDD", "VDDSMPS"]
+      min_v: 1.71
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "VDD 1,71 … 3,6 V (mit HSLV = 1 nur bis 2,7 V); VDDSMPS = VDD."
+      sources: [{cite: STM32H573_datasheet, at: {table: "21", page: 131}}]
+    - pins: ["VDDA"]
+      min_v: 1.62
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "VDDA 1,62 … 3,6 V mit ADC; DAC ≥ 1,8 V, VREFBUF ≥ 2,1 V; ohne Analogteile 0 V zulässig."
+      sources: [{cite: STM32H573_datasheet, at: {table: "21", page: 131}}]
+    - pins: ["VDDUSB"]
+      min_v: 3.0
+      max_v: 3.6
+      criticality: "RANGE"
+      justification: "VDDUSB 3,0 … 3,6 V, wenn USB benutzt wird; sonst 0 … 3,6 V."
+      sources: [{cite: STM32H573_datasheet, at: {table: "21", page: 131}}]
+    - pins: ["VBAT"]
+      min_v: 1.2
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "VBAT 1,2 … 3,6 V."
+      sources: [{cite: STM32H573_datasheet, at: {table: "21", page: 131}}]
+  required_parts:
+    - id: "vlxsmps_cap"              # Merge über id -> überschreibt Basiswerte
+      value_display: "100pF (BGA)"
+      value_si: 100.0e-12
+      value_si_max: 220.0e-12
+      justification: "UFBGA169 (BGA) -> 100pF empfohlen (AN5711 Fig.5 Note(1)); 220pF (MB1677) zulässig."
+
+# --- Pins, die ein Spannungsniveau ERZEUGEN -----------------------------------------
 # VCAP ist kein Eingang, sondern der Ausgang des internen Reglers (SMPS oder LDO).
 # Der Wert haengt am Voltage-Scaling und damit an der Firmware; deshalb je Stufe ein
 # Eintrag mit `when_mode`. Ist VOLTAGE_SCALING im project.cix nicht erklaert, greift
@@ -89,17 +277,7 @@ provides_rail:
     justification: "Datenblatt S. 32: VOS3 (VCORE = 1,0 V), bis 100 MHz."
     sources: [{cite: STM32H573_datasheet, at: {page: 32}}]
 
-# Package-Spezifikum: UFBGA169 (BGA) -> LX-Cap bevorzugt 100pF
-# (Basis-Bereich 100..220pF bleibt gültig; hier nur die Anzeige/Präferenz).
-power_topology:
-  required_parts:
-    - id: "vlxsmps_cap"              # Merge über id -> überschreibt Basiswerte
-      value_display: "100pF (BGA)"
-      value_si: 100.0e-12
-      value_si_max: 220.0e-12
-      justification: "UFBGA169 (BGA) -> 100pF empfohlen (AN5711 Fig.5 Note(1)); 220pF (MB1677) zulässig."
-
-# --- Takt-Oszillatoren (oscillator_check) ------------------------------------
+# --- Takt-Oszillatoren --------------------------------------------------------------
 # Pierce-Oszillatoren für Quarz/Resonator und Takteingang für einen aktiven Oszillator
 # (Bypass). Pins = Funktions-Token im Pin-Namen ('PC14-OSC32_IN' trägt OSC32_IN).
 # Werte in SI. gm_crit_max je Treiberstufe: der Quarz schwingt sicher an, wenn sein

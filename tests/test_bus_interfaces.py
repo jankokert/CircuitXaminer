@@ -75,7 +75,6 @@ def _fam():
     return pinmux._family_from_dict({
         "family": "T", "peripheral_kinds": {"I2C": "serial"},
         "bus_signals": {"i2c": {"SCL": r"I2C\d+/I2C\d+_SCL", "SDA": r"I2C\d+/I2C\d+_SDA"}},
-        "variants": {"BGA": {"pins": {"PB6": "C6", "PB7": "D6", "PB8": "E6", "PB9": "F6"}}},
         "pins": {"PB6": {"functions": [fn("I2C1", "I2C1_SCL")]},
                  "PB7": {"functions": [fn("I2C1", "I2C1_SDA")]},
                  "PB8": {"functions": [fn("I2C4", "I2C4_SDA")]},
@@ -166,7 +165,7 @@ def test_spi_pullup_falsche_schiene():
 def _sercom():
     fn = lambda pad: [{"peripheral": "SERCOM0", "signal": f"PAD[{pad}]"}]
     return pinmux._family_from_dict({
-        "family": "S", "variants": {"Q": {"pins": {f"PA{n:02d}": str(n) for n in range(8, 13)}}},
+        "family": "S",
         "bus_signals": {"spi": {"SCK": r"SERCOM\d+/PAD\[[13]\]", "MOSI": r"SERCOM\d+/PAD\[[023]\]",
                                 "MISO": r"SERCOM\d+/PAD\[[0-3]\]"}},
         "bus_pinouts": {"spi": [{"MOSI": ["PAD[0]"], "SCK": ["PAD[1]"], "MISO": ["PAD[2]", "PAD[3]"]},

@@ -12,11 +12,26 @@ class _Conv:
     def part_name_violations(self, part):
         return ["Leerzeichen"] if " " in part else []
 
+    library_audit = {}
 
-LIB = [("100nF_0402_X7R_25V0_10%0", "Kondensatoren.pal", "4711006"),
-       ("DROSSEL_10uH_0805 ", "Spulen.pal", None),
-       ("SPULE_2uH20_1008_2A30_R082_20%0", "Spulen.pal", None),
-       ("FERRIT_120R_0402_A550_R190_25%0_Murata_BLM15AG", "Ferrite.pal", None)]
+    def kind_of(self, refdes, part=None):
+        return {"R": "R", "C": "C", "L": "L"}.get(refdes[0])
+
+    def footprint_rules(self):
+        return []
+
+
+def _rec(name, partition, article=None, **kw):
+    return {"part_name": name, "partition": partition, "article_no": article, **kw}
+
+
+LIB = [_rec("100nF_0402_X7R_25V0_10%0", "Kondensatoren.pal", "4711006"),
+       _rec("DROSSEL_10uH_0805 ", "Spulen.pal"),
+       _rec("SPULE_2uH20_1008_2A30_R082_20%0", "Spulen.pal"),
+       _rec("FERRIT_120R_0402_A550_R190_25%0_Murata_BLM15AG", "Ferrite.pal"),
+       _rec("2K10_0805_1%", "Widerstaende.pal", "4711100", name_stem="R", value_raw="1K50"),
+       _rec("47nF0_1206", "Kondensatoren.pal", "4711200"),
+       _rec("RELAIS_24V", "Relais.pal", "4711200")]
 
 
 def _sheets(*comps):
@@ -70,3 +85,12 @@ def test_article_no_mismatch_per_number():
 def test_without_library_single_hint():
     f = library_check.check(_sheets({"refdes": "C1", "part": "X"}), [], None, "ACME")["findings"]
     assert len(f) == 1 and f[0]["tag"] == "NO_LIBRARY"
+
+
+def test_library_rules_for_used_parts():
+    f = _run({"refdes": "R1", "part": "2K10_0805_1%"},
+             {"refdes": "C1", "part": "47nF0_1206"})
+    by = {x["tag"]: x for x in f}
+    assert by["VALUE_MISMATCH"]["level"] == "HINWEIS" and by["VALUE_MISMATCH"]["refs"] == ["R1"]
+    assert by["ARTICLE_SHARED"]["level"] == "HINWEIS" and "RELAIS_24V" in by["ARTICLE_SHARED"]["msg"]
+    assert by["ARTICLE_SHARED"]["refs"] == ["C1"]

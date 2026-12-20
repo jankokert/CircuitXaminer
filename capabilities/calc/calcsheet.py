@@ -243,6 +243,9 @@ class TemplateSpec:
     main: str | None
     sources: list
     build_fn: object
+    mode: str = ""                # Kurzname in einer Familie (Navigator „Freie Rechner“)
+    rank: int = 0                 # Reihenfolge der Modi im Kapitel
+    result: str | None = None     # Hauptergebnis (Name einer eq); sonst die erste eq
     _sheet: Sheet | None = None
 
     @property
@@ -250,6 +253,9 @@ class TemplateSpec:
         if self._sheet is None:
             sh = Sheet(self)
             self.build_fn(sh)
+            if self.result is not None and (self.result not in sh.quantities
+                                            or sh.quantities[self.result].kind != "eq"):
+                raise TemplateError(f"{self.id}: Hauptergebnis {self.result!r} ist keine eq")
             self._sheet = sh
         return self._sheet
 
@@ -274,8 +280,12 @@ def mean_of(a, b):
     return sp.Mul(sp.Add(a, b, evaluate=False), sp.Rational(1, 2), evaluate=False)
 
 
-def calc(id, title, chapter, roles=None, main=None, sources=()):
-    """Dekorator: registriert eine Vorlagen-Funktion `fn(s: Sheet)`."""
+def calc(id, title, chapter, roles=None, main=None, sources=(), mode="", rank=0, result=None):
+    """Dekorator: registriert eine Vorlagen-Funktion `fn(s: Sheet)`. `mode`/`rank`: Kurzname
+    und Reihenfolge einer Vorlage in ihrer Familie (z. B. Spannungsteiler: Abgriff, Schwelle,
+    Rückkopplung) — der Navigator „Freie Rechner“ zeigt dann den Modus statt des Titels.
+    `result`: Name des Hauptergebnisses, wenn es nicht die erste berechnete Größe ist
+    (Zwischengrößen davor, z. B. Stromverhältnis und Pinstrom vor dem Ausgangsstrom)."""
     roles = dict(roles or {})
     if main is not None and main not in roles:
         raise TemplateError(f"{id}: Hauptrolle {main!r} nicht in roles")
@@ -283,7 +293,8 @@ def calc(id, title, chapter, roles=None, main=None, sources=()):
     def deco(fn):
         if id in _REGISTRY:
             raise TemplateError(f"Vorlage {id!r} doppelt registriert")
-        _REGISTRY[id] = TemplateSpec(id, title, chapter, roles, main, list(sources), fn)
+        _REGISTRY[id] = TemplateSpec(id, title, chapter, roles, main, list(sources), fn,
+                                     mode, rank, result)
         return fn
     return deco
 

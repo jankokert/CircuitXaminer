@@ -40,6 +40,16 @@ def _level(sf):
     return "HINWEIS"
 
 
+def layout_finding(message):
+    """Layout (Bestückungsplan) nicht lesbar -> WARNUNG: der Import ging weiter, aber
+    Bestückungsplan und Platinenansicht fehlen."""
+    return make_finding(
+        CHECKER, "WARNUNG", message, confidence="hoch", tag="LAYOUT",
+        justification="Der Schaltplan ist importiert und geprüft; ohne lesbares Layout "
+                      "gibt es keinen Bestückungsplan. Layout-Datei und -Typ unter "
+                      "Datei ▸ Projekt-Pfade ändern prüfen.")
+
+
 def check(sheets, label_to_base=None):
     """sheets: {Blatt-Label: L1-Dict}. label_to_base: Blatt-Label -> SVG-Dateibasis
     (für main_pos.sheet, wo eine Position vorliegt)."""

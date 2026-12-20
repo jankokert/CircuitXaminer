@@ -14,8 +14,8 @@ Stand 2026-11-25, Pulsonix 14 (Schema 7308).
 
 ```yaml
 inputs:
+  cad_type: pulsonix
   layout: "../Board.pcb"
-  layout_type: pulsonix
 ```
 
 Ohne `layout` gibt es keinen Bestückungsplan; ein nicht lesbares Layout meldet der Report
@@ -28,7 +28,17 @@ als Warnung, der Lauf geht weiter.
 | Board C | 218 | Lage und Seite aller Bauteile wie im ODB++; RefDes-Menge gleich dem Schaltplan |
 | Board B | 307 | Lage und Seite wie im ODB++; J13–J17 stehen nicht in der .pcb; X14/X16 ohne Umriss |
 | Board A | 296 | 14 Bauteile des Schaltplans stehen nicht in der .pcb (z.B. C47, R103); kein ODB++/PDF zum Gegenprüfen |
-| Board D (Schema 7212) | – | **wird nicht gelesen** |
+| Board A, Stand 2026-12 | 310 | RefDes-Menge gleich dem Schaltplan bis auf J1–J6 (nur im Layout) und die Blöcke B1–B8; Kontur, Texte, Oberfläche gelesen |
+| Board B, früher Stand | 300 | Platinenkontur fehlt |
+| Board C, Kundenfassung | 225 | gelesen; kein Schaltplan zum Abgleich |
+| Board E (Schema 7212) | 348 | RefDes-Menge gleich dem Schaltplan bis auf ein Bauteil, das nur im Layout steht; Kontur und Oberfläche gelesen; kein ODB++ zum Gegenprüfen |
+| zwei Footprint-Sammlungen (Bibliothekspflege) | 13 bzw. 1 | ohne Netze, eine ohne Kontur; Bauteilzahl gleich der Zahl der Parts |
+| Vorgänger von Board C (Schema 7107) | – | **wird nicht gelesen** (siehe Bekannte Grenzen) |
+| Board D (Schema 7212) | – | **wird nicht gelesen**; die Datei lag nicht vor |
+
+Vergleichsstand je Board (Schema, Zusammenfassung, Fingerabdruck des Layout-Modells): vor
+jeder Leser-Änderung festhalten und danach vergleichen; ein gelesenes Board darf sein
+Modell dabei nicht ändern.
 
 Umrisse (Lage „Assembly Top“) und RefDes-Texte wurden an den Bestückungsplan-PDFs der
 beiden EVAL-Boards abgeglichen (Deckung unter 0,05 mm).
@@ -142,12 +152,66 @@ Fertigungsdaten und ist **ungeprüft**; seine Datei enthält nur wenig Kupferfl�
   Objekt (für Netz-Hervorhebung; `netname` steht an Pads und Kupfer).
 - Schrift ist eine Ersatzschrift, nicht der Pulsonix-Strichzeichensatz.
 
+## Footprint-Library (.pfl)
+
+Leser `capabilities/layout/pulsonix_pfl.py` (Pads und Befestigungsbohrungen, für das
+Library-Audit). Die .pfl ist eine OLE-Datei mit einem Strom je Footprint; Name des Stroms
+ist der Footprint-Name oder bei langen Namen ein Kurzname `@@…` (der echte Name steht als
+erster String im Strom). Jeder Strom ist ein eigenes Layout-Dokument `CPcbSymDesign` im
+Schema-Stand des letzten Speicherns - in einer Kunden-Library sieben Stände nebeneinander
+(7056, 7107, 7212 und vier ältere). Kopf und Einstellungsblöcke weichen je Stand ab
+(Journal als `CJournalList` mit Zähler, Einträge eingebettet), deshalb liest der
+Layout-Leser sie nicht; `pulsonix_pfl` erkennt nur die zwei Datensätze an ihrer Gestalt:
+
+- **Pad:** `x y` (i32, 10 nm), 1 Byte 0, Pad-Stil (u16, Objektverweis), 18 Byte
+  (darin die Drehung), u16, Padname als String. Davor Klassen-Tag + Besitzer `03 00` und
+  das Attributfeld (variabel lang, mit Pad-Beschriftung). Die Klasse der Pads ist je
+  Footprint `0x3D` oder `0x3E`; Attribute haben dieselbe Gestalt mit anderer Klasse.
+  Pads, die zu einem Netz des Footprints gehören (Exposed Pad, mehrbeinige Klemmen),
+  stehen vor der Padliste; `CPadArray` enthält dann nur Verweise.
+- **Befestigungsbohrung** (`CMountingHoleList`): Klassen-Tag, Besitzer, 10 Byte, `x y`,
+  0, Stil (u16).
+
+Geprüft an 1.496 Footprints der Stände 7056/7107/7212: Padzahl = Pinzahl der
+Library-Teile bis auf echte Zusatzpads (Schirmlaschen, Exposed Pad ohne Pin). Die
+älteren Stände (5765 … 5916) haben eine kürzere Lücke hinter dem Stil und Texte gleicher
+Klasse; sie liefern `unread`. Nicht gelesen: Pad-Stile (Form, Bohrung, Durchkontaktierung),
+Bestückungsdruck. Padname ist die Padnummer des Footprints; die „Pin Name“-Spalte des
+Part-Details-Reports nennt dagegen den Pin des Teils (bei BGAs A1 …) - ohne die
+Zuordnungstabelle des Teils (.pal) lassen sich beide nicht vergleichen.
+
 ## Bekannte Grenzen
 
 - Die Datensatzlängen sind an drei Boards ermittelt. Ein Layout mit weiteren
   Objektarten bricht mit „Klasse … wird nicht gelesen“ ab (Meldung im Report), statt
   falsche Daten zu liefern. Werkzeug zur Erweiterung ist die Fehlerposition im Strom.
-- Schema 7212 (ältere Pulsonix-Version) ist offen.
+- Gelesen wird jede Version; scheitert das Lesen bei einem anderen Schema als
+  `CHECKED_SCHEMA` (7308), nennt die Meldung das Schema. Schema 7212 liest an Board E.
+  Gefunden dabei (gelten für beide Schemata):
+  - Im Footprint steht hinter den Callouts ein Objektfeld für Konstruktionslinien
+    (`CConstructionLineList`, sonst leer) statt 2 fester Byte.
+  - In Symbollisten stehen zwischen eingebetteten Symbolen Rückverweise auf schon
+    gelesene Symbole derselben Klasse (nicht fortlaufend nummeriert); der Scanner
+    überspringt sie (`_skip_back_refs`). Die Segmentklasse heißt in 7212
+    `CShapeSegment` statt `CSegment`.
+  - `Junction`: hinter dem Text 3 Byte, ein Objektfeld (Pad am Knoten, sonst leer),
+    dann 2 Byte — mit Pad 4 Byte.
+  - Netzname, der sein Netz als Besitzer einbettet: der Nachlauf des Netzes ist nicht
+    immer gleich lang; der Name steht dann früher, davor nur Null-Byte.
+  - Kupferfläche am Leiterbahn-Anschluss: hinter dem Netznamen Design-, Anschluss- und
+    Kupferliste (sonst leer); in 7308 dahinter 3 Byte, in 7212 keine.
+  - Zusammengesetzte Pad-Formen (`CPadShapeList` mit `CPadShape`) im Bereich der
+    Pad-Styles werden nur gezählt; gezeichnet wird die Grundform.
+  - Platine nur mit Footprints: ohne `CGroupArray` endet die Lagentabelle an den
+    Attribut-Vorgaben, ohne `CBoardArray` gibt es keine Kontur, ohne Netze ist das erste
+    Bauteil der Anker hinter der Kontur (seine Symbolliste nennt es als Besitzer); ohne
+    Fehlerliste endet das Lesen an der Änderungsliste.
+- Offen: **Schema 7107.** Punkte von Formen sind dort eigene Objekte (Klassen-Tag je
+  Punkt, keine Anzahl davor, Ende `00 00`) statt inline mit Anzahl; das betrifft jede
+  Form, den Objektzähler und den gemeinsamen Leser in `pulsonix_sch`. Pad-Styles sind
+  sonst gleich aufgebaut.
+- Ein nicht lesbares Layout erscheint als WARNUNG unter „Import-Befunde“ im
+  Befunde-Dock (`gate["layout_error"]`, `import_findings.layout_finding`).
 - Im Bestückungsplan werden freie Board-Texte nur von den Lagen „Assembly“ und
   „Component Name“ übernommen.
   Der CAM-Plot des Board B zeigt zusätzlich Beschriftungen der Lage „Silkscreen Top“

@@ -28,6 +28,9 @@ datasheet: ""             # Zitierschlüssel des Datenblatts in knowledge/docume
                           # (Revision, Datum, Bezugsquelle und Prüfsumme stehen dort)
 short_description: ""     # 1-3 Sätze, was der Chip macht
 factsheet_status: ""      # z.B. "KI-recherchiert, ungeprüft" / "human-reviewed"
+scope: ""                 # was das Factsheet abdeckt und was bewusst nicht
+family: ""                # gemeinsame Basis mehrerer Familien (z.B. STM32-Versorgung),
+                          # von anderen Factsheets per `extends` eingebunden
 ```
 Ein Factsheet beschreibt eine **Teilefamilie**. Ihr Bestellschlüssel (Hersteller-Teilenummer) steht in `part_number` als Muster, abgeschrieben aus der „Ordering Information“/„Device Nomenclature“ des Datenblatts:
 
@@ -81,7 +84,7 @@ part_options:
 ```
 
 **Gehäuse-Kennwerte** je Code (`specs`, für `package_check`): `{family, pins, body, ep}` —
-Familie aus `packages.FAMILIES` (SOT23, SC70, SOIC, MSOP, TSSOP, SSOP, QFP, QFN, DFN, NOLEAD = QFN
+Familie aus dem Gehäuse-Katalog `knowledge/standards/packages.yaml` (SOT23, SC70, SOT89, SOT223, SOIC, MSOP, TSSOP, SSOP, QFP, QFN, DFN, NOLEAD = QFN
 oder DFN unbestimmt, BGA …), Pinzahl ohne Exposed Pad, Körpergröße `"5x5"` in mm, Exposed Pad
 `true/false`. Sie stehen an jeder Option, deren Wert etwas über das Gehäuse sagt (ST: `pins`
 liefert die Pinzahl, `package` die Familie), und werden über die erkannten Werte
@@ -122,6 +125,16 @@ gleiche Verdrahtung = ein Wert). Heute: `spi_io` = SPI-Datenbreite `SPI` · `DUA
 `QUAD-SPI` (auch QPI) · `OCTO-SPI`; `led_wiring` = LED-Beschaltung `NONE` · `TO_GND` ·
 `TO_SUPPLY` · `TRANSISTOR` · `TO_HOST` · `OFF_BOARD` (Abschnitt 6k). Eigene `options` müssen Werte des Typs sein.
 
+**Funktionstabelle (`truth_table:`)** — wie die „Truth Table“ des Datenblatts: Pegel eines
+Steuer-Pins → geschaltete Verbindungen (Multiplexer, Schalter).
+```yaml
+truth_table:
+  control_pin: "SEL"
+  rows:
+    - {SEL: 0, connected: "S1 ↔ D", open: "S2 (HI-Z)"}
+    - {SEL: 1, connected: "S2 ↔ D", open: "S1 (HI-Z)"}
+```
+
 ### 3. Pflicht-Beschaltung der Pins (`power_topology.required_parts`) — Checker `pin_circuit_check`
 EIN Format für jedes Bauteil, das an einem Pin hängen muss: Entkopplung/Bulk, Pull-up,
 RC am Reset, Ex-Vorwiderstand. Gesucht wird blattübergreifend; das Urteil ist
@@ -147,19 +160,19 @@ power_topology:
 ```
 Bus-Pull-ups gehören in `bus_interfaces` (6h), Kodierwiderstände in `value_straps` (6e).
 
-`power_rails:` (Nennspannung, Sequencing, Bypass-Empfehlung) ist **beschreibend** — kein
-Checker liest es; geprüft wird nur, was in `required_parts` steht.
+**Betriebsbereich der Versorgung** (`power_topology.supply_ranges`) — Checker
+`pin_range_check`: dasselbe Format wie `pin_voltage_ranges` (6f), aber für die
+Versorgungs-Pins; die anliegende Spannung kommt aus der Spannungsebene des Netzes.
+Bypass-Empfehlungen sind `required_parts`, Hinweise zum Hochlauf (UVLO, Sequencing)
+stehen in der Begründung.
 ```yaml
-power_rails:
-  - rail_id: "VDD_CORE"
-    nominal_voltage: "1.8V"
-    tolerance: "+-5%"
-    sequencing_note: ""    # falls vorhanden, z.B. "muss vor VDDIO anliegen"
-    bypass_recommendation:
-      value: "100nF"
-      criticality: "RANGE"   # z.B. 100nF-1uF akzeptabel, siehe Begründung
-      justification: "Datenblatt S.12: 100nF-1uF X7R, je näher am Pin desto besser"
-      quantity_per_pin: 1
+power_topology:
+  supply_ranges:
+    - pins: ["VDD"]
+      min_v: 2.6
+      max_v: 5.5
+      criticality: "FIX"
+      justification: "Tab. 6.3: VDD 2,6 … 5,5 V; UVLO steigend 2,67 … 2,81 V."
 ```
 
 #### Wert-Toleranz (Bauteilwerte relativ erfassen)
@@ -187,31 +200,105 @@ Toleranz nur dort setzen, wo sie gebraucht wird (nicht flächendeckend); ohne `t
 greift der Default 1.3. `value_display` bleibt der Nominalwert (im Report angezeigt);
 der Bereich dient nur dem Abgleich.
 
-### 4. Pin-Liste (Kerntabelle)
-Pro Pin – Typ-Vokabular angelehnt an electronic-package-descriptor (PWR, GND, DNC, I, O, B, ICLK, OCLK, O3, OCOL, OEMT, OPWR + zusätzlich CONFIG für Mode-Strapping-Pins).
+### 4. Pins: Die und Bonding (`pins:`)
+
+**Reihenfolge in der Datei** (wie ein Datenblatt): Kopfdaten (Kurzbeschreibung) →
+Bestellschlüssel (`part_number`, `part_options`) → **Pins** → Betriebsmodi → Themen:
+Versorgung (`power_topology`), Schnittstellen (`interfaces`, `bus_interfaces`), Signale
+und Analog (`pin_voltage_ranges`, `analog_config`, Straps, Oszillatoren …) → Erfahrung →
+Quellen.
+
+**Die und Gehäuse.** Ein Factsheet beschreibt das **Die**, den eigentlichen Chip: welche
+Anschlüsse er hat und was sie tun. Das Gehäuse verbindet sie über das **Bonding** mit
+seinen Pins, je Gehäuse anders. Die Pin-Liste deckt beides ab:
+
+- `name`, `pin_type`, `signal`, `function` gehören zum Die und gelten in jedem Gehäuse.
+- `pin_numbers` ist das Bonding: bei einem Gehäuse eine Liste, bei mehreren eine
+  Zuordnung Gehäusecode → Liste. Die Codes sind die Werte von `part_options.package`;
+  so wählt der Bestellschlüssel im Schaltplan das Bonding. Bestimmt eine weitere
+  Option das Bonding mit, ist der Schlüssel die Folge ihrer Werte wie in der
+  Bestellnummer (TLV803E…**R**DBZ → `RDBZ`). Ohne Datenblatt bleibt `pin_numbers` weg.
+- Pins ohne Funktion gibt es nur im Gehäuse: `pin_type: "NC"` (ohne Verbindung, darf
+  beliebig beschaltet werden) bzw. `"DNC"` (nicht anschließen). Sie stehen als eigener
+  Eintrag mit ihren Nummern; ein Die-Anschluss, den ein Gehäuse nicht herausführt,
+  fehlt in dessen `pin_numbers`.
+- Das Exposed Pad hat die Nummer `EP`. Ist es laut Datenblatt Teil eines Anschlusses
+  (LT8440: „Pin 9 (EP) is RTN“), steht `EP` in dessen Nummern; ist es ein eigenes Pad,
+  ist es ein eigener Eintrag, und womit es zu verbinden ist, sagt `connectivity_rules`.
+  Eine Kühllasche heißt `TAB` und steht in den Nummern des Anschlusses, an dem sie hängt.
+- Gehäusewissen, das nicht am Bauteil hängt (Geometrie, Standardnamen, Herstellercodes
+  wie TI „DBV“ = SOT-23), steht in `knowledge/standards/packages.yaml` bzw.
+  `knowledge/manufacturers/`, nicht im Factsheet.
+
+Die Pin-Liste trägt nur, was zum Pin selbst gehört. **Werte stehen nicht hier**, sondern
+im Thema, zu dem sie gehören: der Betriebsbereich einer Versorgung in
+`power_topology.supply_ranges`, das Arbeitsfenster eines Signal-Pins in
+`pin_voltage_ranges`, eine Schwelle (EN/UVLO) in `analog_config`, ein Pull-up in
+`required_parts` bzw. `bus_interfaces`.
+
 ```yaml
 pins:
-  - pin_numbers: ["14"]
-    name: "FB"
-    pin_type: "I"                     # Generic Input
-    applies_in_modes: ["ALL"]         # oder spezifische mode_id
-    connection_requirement: "MANDATORY"   # MANDATORY | OPTIONAL | CONDITIONAL | DO_NOT_CONNECT
-    connection_type: "Spannungsteiler zu GND, Referenz an internem Vref"
-    schematic_comment_hint: ""     # z.B. "Kommentar im SP: interner Pullup vorhanden, extern keiner nötig"
-    voltage_current_limits:
-      abs_max_voltage: "6V"
-      typ_operating_voltage: "0.8V (Vref)"
-      max_current: ""
-  - pin_numbers: ["3"]
-    name: "SCL"
-    pin_type: "B"
-    applies_in_modes: ["COMM_INTERFACE=I2C"]
-    connection_requirement: "MANDATORY"
-    connection_type: "Pullup-Widerstand"
+  - {name: "VIN", pin_type: "PWR", function: "Eingangsspannung", pin_numbers: ["2"]}
+  - {name: "VSENSE", pin_type: "I", signal: "analog",
+     function: "Rückkopplung des Fehlerverstärkers", pin_numbers: ["5"]}
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: ["4"]}
+  - {name: "PAD", pin_type: "GND", function: "Exposed Pad, mit GND verbinden", pin_numbers: ["EP"]}
 ```
-Die Pin-Liste **beschreibt** — geprüft wird aus ihr nichts. Ein gefordertes Bauteil mit Wert
-(Pull-up, RC am Reset, Vorwiderstand) steht als Regel in `power_topology.required_parts`
-(Abschnitt 3), ein Bus-Pull-up in `bus_interfaces`, ein Kodierwiderstand in `value_straps`.
+
+Mehrere Gehäuse mit anderem Bonding (Codes aus `part_options.package`):
+
+```yaml
+pins:
+  - {name: "G", pin_type: "I", signal: "analog", function: "Gate",
+     pin_numbers: {E: ["2"], B: ["3"]}}
+  - {name: "NC", pin_type: "NC", function: "ohne Verbindung", pin_numbers: {B: ["4"]}}
+```
+
+**Fundstelle des Bondings (`bonding_sources`).** Eine Pin-Tabelle belegt das Bonding
+eines ganzen Gehäuses — deshalb steht die Fundstelle einmal neben `pins:`, nicht an jedem
+Pin. Eine Liste gilt für jedes Gehäuse (auch, wenn eine Tabelle mehrere Gehäuse-Spalten
+hat); eine Zuordnung Gehäusecode → Liste nur, wenn die Gehäuse aus verschiedenen Stellen
+kommen. Form wie `sources` (§7). `sources` am einzelnen Pin nur für Ausnahmen — ein Pin,
+den die Tabelle nicht führt (Versorgung, Exposed Pad aus einer Abbildung oder einem
+anderen Kapitel); er ersetzt dann die Fundstelle des Bondings. Das Dock „Factsheet“ zeigt
+je Pin die eigene Fundstelle, sonst die des bestellten Gehäuses; `app/pin_sources.py`
+prüft, ob die gelesene Pin-Tabelle zur Fundstelle passt, `capabilities/literature/citations.py`,
+ob sie im PDF steht.
+
+```yaml
+bonding_sources:                     # alle Gehäuse: Ports aus Tab. 7-1
+  - {cite: SAML21_datasheet, at: {table: "7-1", page: 28}}
+pins:
+  - {name: "PA00", pin_type: "B", function: "Port", pin_numbers: ["1"]}
+  - {name: "VDDCORE", pin_type: "OPWR", function: "Kernspannung", pin_numbers: ["27"],
+     sources: [{cite: SAML21_datasheet, at: {section: "5.4", page: 25}}]}   # nicht in Tab. 7-1
+```
+
+Je Gehäuse verschieden:
+
+```yaml
+bonding_sources:
+  DBZ: [{cite: X_datasheet, at: {table: "6-1", page: 5}}]
+  DPW: [{cite: X_datasheet, at: {figure: "6-3", page: 6}}]
+```
+
+`pin_type` nach dem Vokabular des electronic-package-descriptor: PWR, GND, NC, DNC, I, O,
+B, ICLK, OCLK, O3, OCOL, OEMT, OPWR, CONFIG. `signal` (analog | analog_ref | digital, nur
+Signal-Pins) sagt, welche Art Leitung an den Pin gehört; am Gegenstück eines MCU-Ports
+wird daraus `analog_in` bzw. `analog_out`.
+
+**Mikrocontroller** führen Pins und Bonding wie jedes IC im Factsheet — alle Pins des
+Gehäuses, auch Versorgung, Reset und BOOT. Die Mux-Tabelle `knowledge/pinmux/<familie>.json`
+beschreibt nur, welche Funktionen die Firmware an einem Port wählen kann (je Port, ohne
+Pin-Nummern). Port-Pins heißen im Factsheet wie im Datenblatt (`PA00`, `PC14-OSC32_IN`);
+der ST-Extraktor liefert die Pinliste eines Gehäuses als Vorlage (`extract_st.py --bonding`).
+
+**Quelle der Pin-Daten** ist das Datenblatt. Online-Pinnings (EasyEDA, in der Bauteil-DB
+`part_pinouts`) sind nur ein Zwischenspeicher: sie werden wie ein Datenblatt ausgewertet
+und ins Factsheet übernommen (Skill `pins-uebernehmen`, `app/pinout_fetch.py --show`),
+danach als geprüft vermerkt (`--reviewed`, Prüfsumme des Stands); geprüft wird immer gegen
+das Factsheet. Das Bonding des bestellten Gehäuses wählt `part_pattern.bonding` über den
+Bestellschlüssel.
 
 ### 5. Analoge Konfiguration (`analog_config:`) — Checker `analog_config_check`
 Ein externes Passiv stellt über eine Datenblatt-Beziehung einen stufenlosen Parameter ein
@@ -233,9 +320,36 @@ analog_config:
       "f_SW,max": "1100 kHz"
     sources: [{cite: "TPS54061_datasheet", at: {equation: 5, page: 13}}]
 ```
+**Je Wert genau ein Nachweis:** `sources` am Eintrag ist die Fundstelle aller Werte ohne
+eigene (eine Quelle genügt). Steht ein Wert woanders, trägt er sie selbst als
+`{value: …, sources: [{cite, at}]}`; `sources: []` = bewusst ohne Fundstelle (Platzhalter
+wie eine fehlende Untergrenze). Unter `given` nur Werte, die wörtlich im Datenblatt stehen —
+nie eine ausgerechnete Konstante. Die Rechnung zeigt je Wert die eine Fundstelle, ein
+Klick öffnet das Datenblatt an der Stelle.
+```yaml
+    given:
+      V_PROG: {value: "1.27 V", sources: [{cite: MIC2860_datasheet, at: {table: "3-1", page: 8}}]}
+      "R_PROG,ref": "9.53 kΩ"          # ohne eigene: Fundstelle des Eintrags (Tab. 4-1)
+      "I_OUT,ref": "30.2 mA"
+    sources: [{cite: MIC2860_datasheet, at: {table: "4-1", page: 9}}]
+```
 Kein bzw. mehr als ein Passiv am Pin → WARNUNG ohne Rechnung. Ein Wert unter `given`, den die
-Vorlage nicht als Datenblatt-Größe kennt, → WARNUNG. Rückkopplungsteiler am Regler stehen
+Vorlage nicht als Datenblatt-Größe kennt, → WARNUNG. Liegt das Passiv zwischen zwei Pins
+desselben ICs (Shunt zwischen IN+ und IN−, Vorlage `shunt_fullscale`), steht als Gegenbein
+`to: {pin: "IN-"}`. Pin-Namen werden über `function_aliases` aufgelöst. Rückkopplungsteiler am Regler stehen
 NICHT hier: die erkennt `voltage_divider_check` über den FB-Pin und bindet `fb_divider`.
+
+**Teiler an einem Schwell-Pin** (EN/UVLO, Komparator): `component: {kind: divider, pin: …}`.
+Den Teiler sucht nicht `analog_config_check`, er nimmt ihn aus den Erkennungen von
+`voltage_divider_check` (der an diesem Pin dann keine Abgriff-Rechnung bindet und den Teiler
+auch ohne bekannte Versorgung oben erkennt). Kennung am oberen Widerstand.
+```yaml
+analog_config:
+  - calc: "divider_threshold"          # V_in,on/off = V_th · (1 + R_1/R_2) − Pin-Ströme · R_1
+    component: {kind: "divider", pin: "EN"}
+    given: {"V_th,rise": "1,23 V", "V_th,fall": "1,18 V", I_pu: "1,2 µA", I_hys: "3,5 µA"}
+    sources: [{cite: "TPS54061_datasheet", at: {section: "Electrical Characteristics, EN pin", page: 5}}]
+```
 
 ### 6. Freiheitsgrad-/Erfahrungsnotizen (Lernabschnitt)
 Freitext-Wissen, das nicht direkt im Datenblatt steht, sondern aus Application Notes, Referenzdesigns oder Erfahrung gelernt wird. Wird iterativ ergänzt, wenn Claude Code weitere App Notes zu diesem oder ähnlichen Bauteilen verarbeitet.
@@ -420,24 +534,6 @@ Schiene — gewollt?“), sonst gilt die Kritikalität der Regel. Das Fenster is
         Folge einer abweichenden Schiene (z.B. NRST_MISMATCH beim TPS388).
 ```
 
-### 6d. Signalklassen (`signal_classes:`) — Checker `mcu_pin_multiplexing_check`
-
-Sagt, welche Art Signal ein Pin dieses Bauteils führt. Damit wird ein NETZ
-klassifizierbar, ohne seinen Namen zu interpretieren: es ist analog, weil sein
-Gegenstück analog ist (siehe [`mcu-pin-multiplexing-check.md`](mcu-pin-multiplexing-check.md)).
-
-```yaml
-signal_classes:
-  - pins: ["REFIN1+", "REFIN1-"]   # Pin-NAMEN des Schaltplan-Symbols (Glob erlaubt)
-    signal_class: "analog_ref"     # analog_in | analog_out | analog_ref | digital | …
-    note: "externe Referenz"
-  - pins: ["AIN*"]
-    signal_class: "analog_in"
-```
-
-Ohne diesen Abschnitt bleibt das Netz unklassifiziert und der Checker schweigt dazu —
-kein Rateschluss aus dem Netznamen.
-
 ### 6e. Straps (`mode_straps:`, `value_straps:`) — Checker `config_pin_check`
 
 #### Digitale Straps (`mode_straps:`)
@@ -446,7 +542,13 @@ Pegel an einem oder mehreren Pins wählen einen Betriebsmodus; der Soll steht un
 `instances[ic].modes[<mode>].choice`. Je Eintrag: `sets_mode`, `straps` (logischer Strap →
 mögliche Pin-Namen), `encoding` (Option → {Strap: `high`|`low`|`driven`}), optional
 `default` (Option bei offenem Pin), `float_level`, `presence: required` (offen = FEHLER),
-`link: ETH`, `criticality`. **`pin_kind: level`** kennzeichnet einen Steuereingang, der
+`link: ETH`, `criticality`. Haben die Straps verschiedene interne Pulls, ist `float_level`
+ein Dict je Strap (`{GPIO0: high, GPIO2: low}`). Als Pegel ist außerdem **`pin:<Name>`**
+erlaubt: der Strap liegt an einem anderen Pin desselben ICs, direkt oder über einen
+Widerstand (INA226 A0 an SDA, CH340X Pin 6 über 4,7 kΩ an Pin 5); das geht vor dem Pegel
+des Netzes. Strap-Pins werden über `function_aliases` gesucht (Symbol „GPIO0/ADC2_CH1/…“).
+Ein ohne Widerstand fest verdrahteter Strap wird bei passendem Soll ebenfalls bestätigt.
+**`pin_kind: level`** kennzeichnet einen Steuereingang, der
 kein Strap ist: sein Pegel wirkt dauerhaft, er liegt topologisch fest auf High/Low oder kommt
 vom Controller (TPS388 WDE) — geprüft wird gleich, die Meldung spricht vom „Pegel an
 <Pin>“. **`driven`** heißt: der Pin hängt direkt oder über einen Serienwiderstand an einem
@@ -506,8 +608,8 @@ nicht großzügig wählen — die Stützstellen liegen oft dicht beieinander.
 
 ### 6f. Pin-Spannungsbereiche (`pin_voltage_ranges:`) — Checker `pin_range_check`
 
-Das **maschinenlesbare** Gegenstück zum Freitext in `pins[].voltage_current_limits`:
-in welchem Fenster muss die Spannung an einem Eingang liegen, damit er tut, was er soll?
+In welchem Fenster muss die Spannung an einem Signal-Eingang liegen, damit er tut, was er
+soll? (Für Versorgungs-Pins: `power_topology.supply_ranges`, §3.)
 
 ```yaml
 pin_voltage_ranges:
@@ -725,6 +827,38 @@ als zwei Pins) oder ein anderes IC. Ob dort wirklich eine LED sitzt, prüft er n
 | ab Werk aus, andere Funktion, umgekehrte Polarität; Funktion nicht erklärt | HINWEIS |
 | wie erklärt | OK |
 
+### 6l. Wicklungen (`windings:`) — Checker `package_check`
+Passive mit innerem Aufbau (stromkompensierte Drossel, Übertrager, Doppelspule) bekommen
+ein schlankes Factsheet: Kopf wie gehabt (`part_number` als Muster, `datasheet` mit
+Revision im Literatur-Katalog), dazu die Wicklungen. Welche Pins intern verbunden sind und
+wo eine Wicklung beginnt, steht nur im Datenblatt — im Symbol ist es bloß Grafik.
+```yaml
+windings:
+  function: common_mode        # common_mode (stromkompensiert) | transformer
+  coils:
+    - {pins: ["1", "4"], dot: "1"}   # intern verbundenes Pin-Paar, dot = Wicklungsanfang
+    - {pins: ["2", "3"], dot: "2"}
+  sources: [{cite: CC2824E474R-10_datasheet, at: {page: 1, table: "Electrical Specification"}}]
+```
+Gefunden wird das Factsheet über die Teilenummer (MPN aus der Bauteil-DB, sonst der
+Library-Name), für jedes Bauteil mit mindestens drei Pins, das kein Stecker ist.
+`common_mode`: jede Wicklung soll in Reihe in einer Leitung liegen. „Pinning falsch“
+(FEHLER), wenn eine Wicklung zwei Leitungen verbindet — mit Stecker: eine Wicklung mit
+beiden Enden am Stecker, eine andere ganz dahinter; ohne Stecker: die Enden einer Wicklung
+sind die beiden Leitungen eines Paars (Name gleich bis auf P/N, H/L, +/− am Ende,
+`potentials.diff_pair`), Masse gegen Versorgung (Potential-Tabelle) oder zwei verschiedene
+Spannungen aus eigener Quelle (nicht weitergereicht). Die Seite eines Netzes kennt die
+Prüfung nur über einen Stecker-Pin: liegen die Wicklungen richtig, aber die Anfänge auf
+verschiedenen Seiten → WARNUNG; passt → OK. Ohne eines dieser Merkmale kein Urteil.
+`transformer`: noch keine Prüfung.
+
+Dieselben Wicklungen nutzt das Netzmodell: der Prüfschritt hängt sie als `windings`
+(Pin-Paare) an das Bauteil, `checklib.level_preserving` wertet jede Wicklung als
+Gleichstrompfad zwischen ihren Pins — die funktionale Spannungsebene (`netlevels`) läuft
+also durch die Drossel, nie quer zwischen den Wicklungen. Das Ex-Fehlermodell bleibt
+bewusst dabei, eine mehrpolige Drossel als Ganzes leitend anzunehmen: die Isolation
+zwischen den Wicklungen ist keine nachgewiesene Trennung.
+
 ### 7. Quellenangaben
 ```yaml
 sources:
@@ -754,12 +888,52 @@ Zitat. In der App erscheint die Quelle als Tooltip-Zeile des Befunds und im Kont
 auf der Seite (`#page=N`, falls der Viewer das unterstützt). `quote` kurz halten (ein Satz), wörtlich
 aus dem Dokument; es ist zugleich der Suchtext für eine spätere Markierung im PDF.
 
-## Handlungsanweisung für Claude Code beim Befüllen eines neuen Factsheets
+## Handlungsanweisung: Factsheet aus dem Datenblatt befüllen
 
-1. Kopfdaten + Kurzbeschreibung aus Datenblatt-Deckblatt/Description-Abschnitt übernehmen
-2. Alle Betriebsmodi identifizieren, BEVOR die Pin-Liste begonnen wird – jeder Modus braucht eine eindeutige `mode_id` und den Auswahlmechanismus
-3. Pin-Liste vollständig durchgehen, jeden Pin einem `pin_type` zuordnen, `connection_requirement` festlegen, bei mehreren Modi den jeweils gültigen Modus referenzieren
-4. Für jeden Wert mit Beschaltungsvorgabe: Kritikalität (FIX/RANGE/FLEXIBEL) explizit einschätzen und begründen – nicht einfach den ersten im Datenblatt gefundenen Wert übernehmen, sondern prüfen, ob das Datenblatt selbst einen Bereich oder mehrere gleichwertige Optionen nennt
-5. Formeln aus dem Datenblatt/Application Notes extrahieren und referenzieren, auf welches (noch zu bauende oder bestehende) Berechnungstool sie verweisen – die Formel selbst wird dokumentiert, nicht vom Sprachmodell berechnet
-6. Erfahrungsnotizen nur ergänzen, wenn eine echte Quelle (App Note, Referenzdesign, mehrere konsistente Beispiele) vorliegt, nicht spekulativ
-7. `factsheet_status: "KI-recherchiert, ungeprüft"` setzen, bis ein Mensch das Factsheet gegengeprüft hat
+Quelle ist das Datenblatt im Literatur-Katalog (`datasheet:` in den Kopfdaten), jeder
+Wert mit Fundstelle (`sources` mit Seite, §7). Nur die Abschnitte dieses Schemas, in der
+Reihenfolge aus §4; Datenblatt-Wissen gehört hinein, auch wenn es noch kein Checker
+prüft. Fehlt für eine Tatsache ein Abschnitt: erst fragen, welcher bestehende ein Feld
+dazubekommt. Kommentare kurz und fachlich, keine Checker-Namen.
+
+**Wo im Datenblatt steht was** (Kapitelnamen wie bei TI/ADI/ST, sinngemäß bei anderen):
+
+| Datenblatt | Abschnitt im Factsheet |
+|---|---|
+| Deckblatt, Description, Features | Kopfdaten, `short_description` |
+| Ordering Information, Package Option Addendum, Device Comparison, Part Numbering | `part_number`, `part_options` (Herstellercodes in `knowledge/manufacturers/`, §1) |
+| Pin Configuration and Functions (Tabelle; die Gehäusezeichnung nur, wenn es keine Tabelle gibt) | `pins` mit Bonding und `bonding_sources` (§4), gegen eine zweite Quelle abgeglichen; Symbolnamen der Projekte als `function_aliases` |
+| Recommended Operating Conditions | `power_topology.supply_ranges` (Versorgung), `pin_voltage_ranges` (Signal-Eingänge, 6f) |
+| Typical Application, Power Supply Recommendations, Layout | `required_parts` (Entkopplung, Bulk, Bootstrap, Pull-ups), `connectivity_rules` (Exposed Pad, unbenutzte Pins, gleiche Schiene) |
+| Feature Description: Enable/UVLO, Frequenz-Widerstand, Programmier-Widerstand (Lade-/Ausgangsstrom), Soft-Start — alles, was ein externes Bauteil „einstellt“ | `analog_config` mit Rechenvorlage (§5); fehlt die Vorlage, Vorschlag an den User |
+| Device Functional Modes, Konfigurations-Pins | `modes`, `mode_straps`, `value_straps` (6e) |
+| Interface (I²C, SPI, UART …) | `bus_interfaces` (6h); Terminierung, MDI `interfaces` (6b) |
+| Takt, Quarz, Oszillator | `oscillators` (6i) |
+| Interner Regler, Referenzausgang | `provides_rail` (6g) |
+| Werkseitig programmierte Varianten | `factory_configs` (6j) |
+| LED-Ausgänge | `led_outputs` (6k) |
+| Application Notes, Errata | `experience_notes` (§6), nur mit echter Quelle |
+
+Regeln beim Befüllen:
+
+1. Pins vollständig aus der Pin-Tabelle: je Pin `name`, `pin_type`, bei Signal-Pins
+   `signal`, Bonding je Gehäuse. `function` ist die Pin-Beschreibung des Datenblatts,
+   sinngemäß auf Deutsch und möglichst vollständig übernommen, samt Beschaltungshinweis
+   („nicht offen lassen“, „mit VCC oder VSS verbinden“); fehlt eine Beschreibung (STM32:
+   nur Typ und Zusatzfunktionen), das Kapitel zur Funktion des Pins. Zahlen darin sind
+   Text — als Fakt mit Grenze stehen sie in ihrem Themenblock (keine Felder mit Werten in
+   der Pin-Liste). Ohne Nummern im Datenblatt gilt die Norm-Nummerierung des Gehäuses
+   (Kommentar). Das Bonding kommt aus der Pin-Tabelle als Zellen
+   (`capabilities/literature/pin_tables.py`) oder einer Herstellerdatei, nie aus dem Text
+   einer Pinout-Grafik; danach `app/pin_sources.py <factsheet>`: ein Widerspruch zu einer
+   zweiten Quelle (Tabelle, CubeMX, Online-Pinning) wird nicht eingetragen, sondern dem
+   User vorgelegt. Die Fundstelle der Tabelle kommt nach `bonding_sources` (§4;
+   `pin_sources.py` schlägt sie vor), Pins außerhalb der Tabelle bekommen eigene `sources`.
+2. Jeder Wert mit Beschaltungsvorgabe bekommt eine Kritikalität (FIX/RANGE/FLEXIBEL)
+   mit Begründung: prüfen, ob das Datenblatt selbst einen Bereich oder gleichwertige
+   Optionen nennt, nicht den ersten gefundenen Wert übernehmen.
+3. Formeln stehen in einer Rechenvorlage (`capabilities/calc`), das Factsheet verweist
+   nur darauf; das Sprachmodell rechnet nicht selbst.
+4. `factsheet_status`: „aus dem Datenblatt erfasst (<Dokument, Rev.>), ungeprüft“, bis
+   ein Mensch gegengeprüft hat; ohne Datenblatt „KI-recherchiert, ungeprüft“ und kein
+   Bonding.

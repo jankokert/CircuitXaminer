@@ -1,0 +1,35 @@
+{
+  "category": "sensor_interface",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Sensor- und Signal-Schnittstellen (Digikey 'Sensor and Detector Interfaces'): Messumformer und Ausgangstreiber der Prozesstechnik (Spannung-Strom-Wandler für 4–20 mA wie XTR111, Strom-/Spannungsausgänge wie XTR300) sowie Sensor-Frontends (Brückensensor an ADC).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.interface",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.quiescent_current_typ",
+    "converter.output_signal"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "power.quiescent_current_typ": {
+      "description": "Versorgungsstrom laut Digikey 'Current - Supply'."
+    }
+  },
+  "fields": {
+    "function": {
+      "type": "string",
+      "description": "Art laut Digikey 'Type', z.B. 'Current Transmitter', 'Output Driver'."
+    },
+    "input_signal": {
+      "type": "string",
+      "description": "Eingangsgröße laut Digikey 'Input Type', z.B. 'Voltage'."
+    }
+  }
+}

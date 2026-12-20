@@ -1,5 +1,6 @@
 """
-pdf_panel.py - Betrachter für die Dokumente eines Projekts (Original-Schaltplan …).
+pdf_panel.py - Betrachter für PDFs: Dokumente eines Projekts (Original-Schaltplan …) und
+Datenblätter des Literatur-Katalogs (Fundstellen der Factsheets, window_documents.show_source).
 
 Sitzt in der zentralen Fläche des Hauptfensters (im Wechsel mit Schaltplan und
 Bestückungsplan) und zeigt immer GENAU EINE Seite eines PDFs; gewählt wird sie im
@@ -26,7 +27,12 @@ ZOOM_MAX = 10.0           # größter Zoom in Bildschirm-Pixel je Punkt
 REVEAL_SCALE = 2.5        # „Im Original zeigen“: mindestens so groß (Pixel je Punkt)
 DETAIL_DELAY_MS = 120     # so lange muss Zoomen/Verschieben ruhen, bis scharf gezeichnet wird
 MARK_PAD = 2.0            # Rand der Markierung um das Wort (Punkt)
-MARK_COLOR = "#ff8c00"   # Farbe der Markierung
+REVEAL_MARGIN = 24.0      # Rand um einen markierten Bereich beim Hinzeigen (Punkt)
+MARK_COLOR = "#1A78C8"   # Farbe der Markierung als RGB (#RRGGBB): Hellblau des Logos
+MARK_FILL_PERCENT = 10    # Deckkraft der Fläche in %: nur ein Hauch, der Text bleibt lesbar
+MARK_PEN_PX = 3           # Rahmenstärke in Bildschirm-Pixel
+
+_MARK_COLOR_DEFAULT = "#1A78C8"   # Rückfall bei ungültigem MARK_COLOR (Logo, app/assets/icon.svg)
 
 
 def _qimage(pix):
@@ -138,10 +144,13 @@ class PdfView(QGraphicsView):
         for it in self._marks:
             self.scene().removeItem(it)
         self._marks = []
-        pen = QPen(QColor(MARK_COLOR), 2)
+        color = QColor(MARK_COLOR)
+        if not color.isValid():                        # Tippfehler im Schalter: Standard
+            color = QColor(_MARK_COLOR_DEFAULT)
+        pen = QPen(color, MARK_PEN_PX)
         pen.setCosmetic(True)
-        fill = QColor(MARK_COLOR)
-        fill.setAlpha(60)
+        fill = QColor(color)
+        fill.setAlpha(round(255 * min(max(MARK_FILL_PERCENT, 0), 100) / 100))
         union = QRectF()
         for x0, y0, x1, y1 in rects:
             r = QRectF(x0, y0, x1 - x0, y1 - y0).adjusted(-MARK_PAD, -MARK_PAD,
@@ -154,18 +163,24 @@ class PdfView(QGraphicsView):
             self._marks.append(item)
             union = union.united(r)
         if reveal and not union.isEmpty():
+            # mindestens REVEAL_SCALE, aber ein großer Bereich (Tabelle) passt ganz hinein
+            vp = self.viewport()
+            fit = min(vp.width() / (union.width() + 2 * REVEAL_MARGIN),
+                      vp.height() / (union.height() + 2 * REVEAL_MARGIN))
             cur = self.scale_now()
-            if cur < REVEAL_SCALE:
-                self.scale(REVEAL_SCALE / cur, REVEAL_SCALE / cur)
+            want = max(min(REVEAL_SCALE, fit), 0.5 * self._fit_scale())
+            if cur < want or cur > max(fit, want):
+                self.scale(want / cur, want / cur)
             self.centerOn(union.center())
             self._later()
 
 
 class PdfPanel(QWidget):
-    """Werkzeugleiste (Titel, Seite, Einpassen, Bauteilsuche, extern öffnen) + PdfView."""
+    """Werkzeugleiste (Titel, Seite, Einpassen, Zurück, Bauteilsuche, extern öffnen) + PdfView."""
     page_changed = Signal(str, int)            # Schlüssel, Seite (0-basiert)
     search_requested = Signal(str)             # RefDes aus dem Suchfeld
     external_requested = Signal()              # im Standardprogramm öffnen
+    back_requested = Signal()                  # zurück zur Ansicht vor dem Betrachter
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -189,6 +204,11 @@ class PdfPanel(QWidget):
         bar.addWidget(self.next_btn)
         bar.addWidget(self._button("⤢", "Ganze Seite einpassen", self.view.fit))
         bar.addStretch(1)
+        self.back_btn = self._button("← Zurück", "Zurück zur vorigen Ansicht "
+                                     "(Schaltplan bzw. Bestückungsplan)",
+                                     lambda: self.back_requested.emit())
+        self.back_btn.setToolButtonStyle(Qt.ToolButtonTextOnly)
+        bar.addWidget(self.back_btn)
         self.search = QLineEdit()
         self.search.setPlaceholderText("Bauteil suchen (RefDes) …")
         self.search.setClearButtonEnabled(True)
@@ -197,7 +217,7 @@ class PdfPanel(QWidget):
             lambda: self.search.text().strip() and self.search_requested.emit(
                 self.search.text().strip()))
         bar.addWidget(self.search)
-        bar.addWidget(self._button("↗", "Im Standardprogramm öffnen",
+        bar.addWidget(self._button("↗", "Im PDF-Programm öffnen",
                                    lambda: self.external_requested.emit()))
 
         lay = QVBoxLayout(self)
@@ -236,6 +256,10 @@ class PdfPanel(QWidget):
 
     def page_count(self):
         return self._doc.page_count if self._doc is not None else 0
+
+    def document(self):
+        """Die offene PDF (pymupdf.Document) oder None — zum Suchen von Fundstellen."""
+        return self._doc
 
     def show_page(self, page):
         n = self.page_count()

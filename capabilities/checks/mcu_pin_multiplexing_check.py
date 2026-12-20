@@ -6,21 +6,22 @@ wird nicht, ob der Schaltplan zu einer .ioc passt (das macht `mcu_pin_mapping_ch
 sondern ob er überhaupt MÖGLICH und PLAUSIBEL ist. Grundlage ist die Mux-Tabelle
 des Datenblatts (`knowledge/pinmux/<familie>.json`, Modell in `pinmux/`):
 
-  1. VARIANTE   Welche Familien-/Gehäusevariante ist verbaut? (Pin-Nummern-Abgleich)
-  2. PINOUT     Symbol-Pin-Nummer != Datenblatt-Nummer  -> FEHLER (Bibliotheksfehler)
-  3. TAKT       Oszillator-Bauteil an den FALSCHEN Pins, unvollständig oder nur am
+  1. PORTS      Pin-Name des Symbols ist kein Port der Familie -> WARNUNG. Pin-Nummern
+                prüft die Tabelle nicht: das Bonding je Gehäuse steht im Factsheet und
+                wird beim Gehäuse geprüft (package_check).
+  2. TAKT       Oszillator-Bauteil an den FALSCHEN Pins, unvollständig oder nur am
                 Eingang (externer Takt)? Die Bestätigung „sitzt richtig" bleibt still —
                 die Oszillator-Pins sind fest, da gibt es nichts zu entscheiden.
-  4. DEBUG      Debug-Pins (SWCLK/SWDIO) beschaltet?
-  5. VERSORGUNG Speist eine vorhandene Schiene die Domäne der belegten Ports?
+  3. DEBUG      Debug-Pins (SWCLK/SWDIO) beschaltet?
+  4. VERSORGUNG Speist eine vorhandene Schiene die Domäne der belegten Ports?
                 (inkl. der Fußnoten der Tabelle — z.B. „VDDIO kommt aus VDDANA")
-  6. ANALOG     Netz ist analog (Evidenz: Factsheet des GEGENSTÜCKS) -> der Pin muss
+  5. ANALOG     Netz ist analog (Evidenz: Factsheet des GEGENSTÜCKS) -> der Pin muss
                 eine Analogfunktion haben. Ohne Evidenz: KEINE Aussage (kein Raten).
-  6b. BUS       Netz ist Leitung eines Busses (bus_interfaces.py, aus den Factsheets
+  5b. BUS       Netz ist Leitung eines Busses (bus_interfaces.py, aus den Factsheets
                 der Gegenstellen) -> der Port muss sie laut Mux-Tabelle führen können
                 (`bus_signals` der Familie), alle Leitungen über EINE Peripherie.
                 Ohne Zuordnung in der Familie: keine Aussage.
-  7. RESSOURCEN Belegte Pins mit Referenz-Sonderfunktion (VREFA …) -> HINWEIS;
+  6. RESSOURCEN Belegte Pins mit Referenz-Sonderfunktion (VREFA …) -> HINWEIS;
                 unbeschaltete Pins mit Analogfunktion nur auf Wunsch (EMIT_FREE_ANALOG).
 
 Kein implizites Wissen: Die Bedeutung einer Peripherie (analog? Takt?) steht als
@@ -49,7 +50,6 @@ CHECKER = "mcu_pin_multiplexing_check"
 CHECK_ANALOG_REF = True       # belegte Referenz-Sonderfunktion (VREFA/VREFB) melden
 EMIT_UNKNOWN_CLASS = False    # INFO für Netze ohne Signalklasse (kein Factsheet am Gegenstück)
 EMIT_FREE_ANALOG = False      # freie Pins mit Analogfunktion auflisten (Ressourcen-Übersicht)
-MIN_VARIANT_SCORE = 0.60      # darunter gilt die Variante als unsicher (kein Pinout-FEHLER)
 ANALOG_KINDS = ("analog_in", "analog_out", "analog", "analog_ref")
 
 # Signalnamen der Datenblatt-Tabellen: Eingangsseite eines Oszillators (XIN, OSC_IN,
@@ -58,16 +58,34 @@ _IN_SIGNAL = re.compile(r"IN\d*$")
 
 
 # --------------------------------------------------------- Netz-Signalklassen
+def pin_signal_classes(fs):
+    """Regeln {pins, signal_class, note} aus der Signalart der Pins (`pins[].signal`):
+    analog + Eingang = analog_in, analog + Ausgang = analog_out, sonst die Angabe selbst.
+    Die Symbol-Namen eines Pins sind sein Datenblatt-Name und seine `function_aliases`."""
+    aliases = {str(k).upper(): [str(a) for a in v or []]
+               for k, v in (fs.get("function_aliases") or {}).items()}
+    out = []
+    for p in fs.get("pins") or []:
+        sig, name = (p or {}).get("signal"), (p or {}).get("name")
+        if not (sig and name):
+            continue
+        if sig == "analog":
+            pt = str(p.get("pin_type") or "").upper()
+            sig = "analog_out" if pt in ("O", "O3", "OPWR") else "analog_in"
+        out.append({"pins": [name] + aliases.get(str(name).upper(), []),
+                    "signal_class": sig, "note": p.get("function")})
+    return out
+
+
 def signal_classes(sheets, instances, load_factsheet, factsheet_dir):
     """{Netzname -> (signal_class, Evidenz-Text)} aus den Factsheets der GEGENSTÜCKE.
 
     Ein Netz ist analog, weil sein anderes Ende es ist — nicht, weil es so heißt.
-    Quelle ist der Factsheet-Abschnitt `signal_classes:` des jeweiligen Bauteils:
+    Quelle ist die Signalart der Pins im Factsheet (`pins[].signal`, Name und
+    `function_aliases` = Pin-Namen des Symbols):
 
-        signal_classes:
-          - pins: ["REFIN1+", "AIN*"]      # Pin-NAMEN des Symbols (Glob erlaubt)
-            signal_class: "analog_in"
-            note: "Analogeingang"
+        pins:
+          - {name: "AIN0", pin_type: "B", signal: "analog", function: "Analogeingang"}
 
     Ohne Factsheet bleibt das Netz unklassifiziert — der Checker sagt dann nichts
     (graceful degradation), statt aus dem Netznamen zu raten.
@@ -84,7 +102,7 @@ def signal_classes(sheets, instances, load_factsheet, factsheet_dir):
             fs = load_factsheet(fs_path)
         except Exception:
             continue
-        rules = fs.get("signal_classes") or []
+        rules = pin_signal_classes(fs)
         if not rules:
             continue
         for label, l1 in sheets.items():
@@ -118,10 +136,12 @@ def _port_label(port, nr):
 
 
 # ------------------------------------------------------------------ Prüfung
-def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
+def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None,
+          net_nodes=None):
     """Alle Prüfungen für EINE MCU-Instanz gegen EINE Mux-Familie. `bus_lines`:
     {Netz: (Bus, Leitung)} aus bus_interfaces.line_nets. `where` (mcupins.unit_view):
-    Pin-Nummer -> (Teil-RefDes, Blatt) eines mehrteiligen Bauteils."""
+    Pin-Nummer -> (Teil-RefDes, Blatt) eines mehrteiligen Bauteils. `net_nodes`:
+    {Netz: Knotenzahl} im globalen Netzmodell — ein Netz mit nur dem Pin selbst ist offen."""
     out = []
     where = where or {}
     home = next(iter(where.values()), (ic, sheet))
@@ -141,63 +161,49 @@ def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
                                 nets=list(nets), tag=tag, sheet=sh,
                                 sources=sources, copyables=copyables, instance=ic))
 
-    # --- 1. Variante/Gehäuse bestimmen --------------------------------------
-    variant, score, ev = fam.detect_variant(mcupins.symbol_pins(l1, ic))
+    # --- 1. Ports: kennt die Familie jeden Port des Symbols? -----------------
     src = fam.source or {}
-    quelle = f"{src.get('datasheet', '?')}, Tab. {src.get('table', '?')}"
-    if not variant:
-        F("WARNUNG", "VARIANTE",
-          f"{ic} ({part}): Familie {fam.family} erkannt, aber keine Variante — die "
-          f"Symbol-Pins passen zu keiner Spalte der Mux-Tabelle ({quelle}).", conf="niedrig")
-        return out
-    conf = "hoch" if score >= 0.9 else ("mittel" if score >= MIN_VARIANT_SCORE else "niedrig")
-    # Sichere Zuordnung = reine Auskunft (INFO); nur eine unsichere verlangt einen Blick.
-    F("INFO" if conf == "hoch" else "HINWEIS", "VARIANTE",
-      f"{ic} ({part}) der Pinmux-Familie {fam.family}, Variante {variant} zugeordnet — "
-      f"Konfidenz {conf}: {ev['matched']}/{ev['sym_ports']} Pin-Nummern stimmen. Quelle: {quelle}.",
-      conf=conf, sources=[{"cite": src.get("datasheet", ""), "at": {"table": src.get("table", "")}}])
-    vpins = {p.upper(): str(n) for p, n in (fam.variants.get(variant, {}).get("pins") or {}).items()}
+    for port, nr in sorted(sym.items()):
+        if fam.pin(port) is None:
+            F("WARNUNG", port,
+              f"{ic}: Pin {nr} heißt '{port}', diesen Port kennt die Familie "
+              f"{fam.family} nicht — Symbol/Bauteil prüfen.", port=port, conf="mittel")
 
-    # --- 2. Pinout: Symbol-Pin-Nummer gegen das Datenblatt -------------------
-    # Nur bei belastbarer Variante — sonst wären es Folgefehler der Zuordnung.
-    if score >= MIN_VARIANT_SCORE:
-        # Pins ohne echte Nummer: manche CAD-Exporte setzen bei Sonderzeichen im
-        # Pin-Namen den NAMEN als Nummer ein (PA13_40_JTMS_47_SWDIO_41_). Für die
-        # sind Pin-Nummern nicht prüfbar -> einmal sammeln, nicht je Pin melden.
-        ohne_nr = sorted(p for p, nr in sym.items() if mcupins.is_port(str(nr)))
-        if ohne_nr:
-            F("HINWEIS", "PINOUT",
-              f"{ic}: {len(ohne_nr)} Symbol-Pins tragen keine Pin-Nummer, sondern noch den "
-              f"Pin-Namen ({', '.join(ohne_nr[:6])}{' …' if len(ohne_nr) > 6 else ''}) — "
-              f"für diese ist das Pinout nicht prüfbar (CAD-Export).", conf="hoch")
-        for port, nr in sorted(sym.items()):
-            d = fam.pin(port)
-            if d is None:
-                F("WARNUNG", port,
-                  f"{ic}: Pin {nr} heißt '{port}', diesen Port kennt die Familie "
-                  f"{fam.family} nicht — Symbol/Bauteil prüfen.", port=port, conf="mittel")
-                continue
-            soll = vpins.get(d.port.upper())
-            if soll and not mcupins.is_port(str(nr)) and str(nr) != soll:
-                F("FEHLER", port,
-                  f"{ic}: {port} liegt im Symbol auf Pin {nr}, laut Datenblatt "
-                  f"({variant}) auf Pin {soll} — Symbol oder Gehäusevariante ist falsch.",
-                  port=port, copyables=[["Pin laut Datenblatt", soll]])
+    # --- 2. Takt: Oszillator-Pins -------------------------------------------
+    kinds = {c["refdes"]: c.get("kind") for c in l1.get("components", [])}
 
-    # --- 3. Takt: Oszillator-Pins -------------------------------------------
+    def _wired(p):
+        """Port beschaltet: ein Netz, an dem außer dem Pin noch etwas hängt (im
+        globalen Modell, sonst auf dem Blatt)."""
+        for n in port_nets.get(p, []):
+            if net_nodes is None or net_nodes.get(n, 2) > 1:
+                return True
+        return False
+
+    def _osc_at(p):
+        """Taktbauteile (kind OSC) an den Netzen des Ports."""
+        return [r for n in port_nets.get(p, []) if not _is_supply(n)
+                for r in mcupins.net_partners(l1, ic, n) if kinds.get(r) == "OSC"]
+
+    def _as_port(group, used):
+        F("INFO", "TAKT",
+          f"{ic}: {group} nicht als Takt benutzt — kein Taktbauteil an "
+          f"{', '.join(p for p, _ in used)}; als Port beschaltet.",
+          port=used[0][0], nets=sorted({n for p, _ in used for n in port_nets.get(p, [])}))
+
     osc_ports = {}                                     # Gruppe -> [(port, eintrag)]
     for key, f in fam.fixed_ports("clock").items():
         port = f"{key[0]}{key[1]:02d}"
         port = next((p for p in sym if pinmux.canon_port(p) == key), port)
         osc_ports.setdefault(f.get("group", "OSC"), []).append((port, f))
     for group, entries in sorted(osc_ports.items()):
-        used = [(p, f) for p, f in entries if port_nets.get(p)]
+        used = [(p, f) for p, f in entries if _wired(p)]
         if not used:
             F(OK, "TAKT", f"{ic}: {group} nicht benutzt ({', '.join(p for p, _ in entries)} "
                           f"unbeschaltet).", conf="hoch")
             continue
         if len(used) < len(entries):
-            frei = [(p, f) for p, f in entries if not port_nets.get(p)]
+            frei = [(p, f) for p, f in entries if not _wired(p)]
             # Nur der Eingang belegt = externe Taktquelle (Bypass), ein normaler Entwurf;
             # alles andere ist ein unvollständiger Quarz-Anschluss.
             if all(_IN_SIGNAL.search(f["signal"]) for _p, f in used) and                not any(_IN_SIGNAL.search(f["signal"]) for _p, f in frei):
@@ -207,6 +213,8 @@ def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
                   f"{', '.join(p for p, _ in frei)} offen) — externe Taktquelle (Bypass). "
                   f"Die Firmware muss die Quelle entsprechend konfigurieren.",
                   port=used[0][0], nets=sorted(port_nets.get(used[0][0], [])), conf="hoch")
+            elif not any(_osc_at(p) for p, _f in used):
+                _as_port(group, used)
             else:
                 F("WARNUNG", "TAKT",
                   f"{ic}: {group} nur teilweise beschaltet — {', '.join(p for p, _ in frei)} offen. "
@@ -222,7 +230,6 @@ def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
                     continue
                 here |= set(mcupins.net_partners(l1, ic, n))
             partners = here if partners is None else (partners & here)
-        kinds = {c["refdes"]: c.get("kind") for c in l1.get("components", [])}
         osc = sort_refs(r for r in (partners or set()) if kinds.get(r) == "OSC")
         pins_txt = ", ".join(f"{f['signal']}={p}" for p, f in used)
         if osc:
@@ -237,6 +244,8 @@ def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
               f"{ic}: {group}-Pins ({pins_txt}) sind beschaltet; gemeinsames Bauteil "
               f"{', '.join(sort_refs(partners))} ist kein Oszillator (kind OSC) — prüfen.",
               port=used[0][0], conf="mittel")
+        elif not any(_osc_at(p) for p, _f in used):
+            _as_port(group, used)
         else:
             F("WARNUNG", "TAKT",
               f"{ic}: {group}-Pins ({pins_txt}) sind beschaltet, aber kein gemeinsames "
@@ -264,7 +273,7 @@ def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
                       f"{ic}: Taktbauteil {r} liegt an {port}. Dieser Pin bietet laut "
                       f"Datenblatt weder Oszillator- noch Takt-Funktion.", port=port, nets=[n])
 
-    # --- 4. Debug-Pins ------------------------------------------------------
+    # --- 3. Debug-Pins ------------------------------------------------------
     dbg = fam.fixed_ports("debug")
     if dbg:
         names = {}
@@ -282,7 +291,7 @@ def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
               f"{ic}: Debug-Schnittstelle unvollständig — {', '.join(f'{names[p]}={p}' for p in sorted(offen))} "
               f"unbeschaltet.", port=offen[0])
 
-    # --- 5. Versorgungsdomänen der belegten Ports ---------------------------
+    # --- 4. Versorgungsdomänen der belegten Ports ---------------------------
     by_supply = {}
     for port in sorted(port_nets):
         d = fam.pin(port)
@@ -311,7 +320,7 @@ def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
               f"Versorgungsdomäne {supply}, für die das Symbol keinen angeschlossenen Pin "
               f"hat — Versorgung dieser I/Os prüfen.", port=ports[0], conf="mittel")
 
-    # --- 6. Analoge Erreichbarkeit (nur mit Evidenz vom Gegenstück) ---------
+    # --- 5. Analoge Erreichbarkeit (nur mit Evidenz vom Gegenstück) ---------
     for port, nets in sorted(port_nets.items()):
         for n in sorted(nets):
             cls, why = net_class.get(n, (None, None))
@@ -333,7 +342,7 @@ def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
                   f"Analogfunktion (nur {_fmt(fam.pin(port).functions)}). Evidenz: {why}.",
                   port=port, nets=[n])
 
-    # --- 6b. Busleitungen (Bus erkannt aus den Factsheets der Gegenstellen) --
+    # --- 5b. Busleitungen (Bus erkannt aus den Factsheets der Gegenstellen) --
     # Nur die Gegenprobe: führt der Port die Leitung, die der Bus an ihm verlangt? Ein
     # Urteil nur, wenn die Familie das Protokoll zuordnet (`bus_signals`) und der Port
     # bekannt ist — FEHLER nur, wenn es laut Datenblatt sicher nicht geht.
@@ -394,7 +403,7 @@ def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
               + ") — eine Peripherie muss alle Leitungen führen.",
               port=res[0][0], nets=[r[2] for r in res])
 
-    # --- 7. Ressourcen: freie Analogpins / belegte Referenz-Pins ------------
+    # --- 6. Ressourcen: freie Analogpins / belegte Referenz-Pins ------------
     frei = [] if EMIT_FREE_ANALOG else None
     for port, nr in (sorted(sym.items()) if EMIT_FREE_ANALOG else ()):
         if port_nets.get(port) or not fam.pin(port):
@@ -420,7 +429,8 @@ def check(fam, l1, ic, net_class=None, sheet=None, bus_lines=None, where=None):
 
 
 # ------------------------------------------------------------------ Treiber
-def analyze(sheets, instances=None, net_class=None, families=None, bus_lines=None):
+def analyze(sheets, instances=None, net_class=None, families=None, bus_lines=None,
+            model=None):
     """Alle ICs aller Blätter, für die eine Mux-Familie bekannt ist. Liefert Findings.
 
     Die MCU wird über `match.part_patterns` der Familien-Datei erkannt — es braucht
@@ -430,6 +440,8 @@ def analyze(sheets, instances=None, net_class=None, families=None, bus_lines=Non
     if not fams:
         return []
     out = []
+    net_nodes = ({n.get("name"): len(n.get("nodes") or []) for n in model.get("nets") or []}
+                 if model else None)
     # Je IC-EINHEIT (refdes_base): ein auf mehrere Teile verteiltes MCU mit allen Pins
     for ic, parts in mcupins.ic_units(sheets).items():
         fam = pinmux.for_instance(parts[0][1].get("part", ""),
@@ -438,7 +450,7 @@ def analyze(sheets, instances=None, net_class=None, families=None, bus_lines=Non
             continue
         l1, label, where = mcupins.unit_view(sheets, ic, parts)
         out += check(fam, l1, ic, net_class=net_class, sheet=label, bus_lines=bus_lines,
-                     where=where)
+                     where=where, net_nodes=net_nodes)
     return out
 
 

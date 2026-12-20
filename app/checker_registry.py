@@ -21,6 +21,9 @@ Ex-Projekte); ohne läuft er immer.
 Plugins (app/plugins.py) tragen eigene Schritte und Anzeigenamen bei; `Step.before`/
 `Step.after` ordnet sie neben einen Kern-Schritt ein (sonst ans Ende).
 
+`reads` nennt die Factsheet-Abschnitte, deren Fakten ein Schritt prüft; daraus zeigt das
+Dock „Factsheet“, welcher Checker welchen Fakt auswertet (`factsheet_readers`).
+
 Neuer Checker = reine `check()`-Funktion im Modul + Adapter + EINE Zeile in `STEPS`.
 Die Reihenfolge ist die Datenabhängigkeit: wer `ctx.data[x]` liest, steht hinter dem
 Schritt, der es schreibt (und nennt es in `needs`).
@@ -32,7 +35,7 @@ from typing import Callable
 
 import findings as findingslib
 import plugins
-from checklib import load_factsheet
+from checklib import load_factsheet, make_normalizer, pin_index
 from project_context import resolve_input
 import potentials
 import voltage_divider_check
@@ -53,6 +56,7 @@ import monitor_threshold_check
 import zero_wire_pin_connection_check
 import import_findings
 import library_check
+import lifecycle_check
 import package_check
 import packages
 import connector_net_check
@@ -79,6 +83,7 @@ class Step:
     only_if: Callable = None       # only_if(ctx) -> bool; None = immer
     before: str = None             # Plugin-Schritt: vor diesem Kern-Schritt einordnen
     after: str = None              # Plugin-Schritt: hinter diesem Kern-Schritt einordnen
+    reads: tuple = ()              # Factsheet-Abschnitte, deren Fakten dieser Schritt prüft
 
 
 def _have(ctx, key):
@@ -117,9 +122,16 @@ def _dividers(ctx):
     Jeder FB-Teiler wird als Rechnung `fb_divider` gebunden, jeder Mess-Teiler mit bekannter
     Eingangsspannung als `divider_tap` (Annahmen aus `calculations:`)."""
     db_lookup = voltage_divider_check.build_partsdb_lookup()
+    threshold_pins = {p for ic, _spec, fs, _sheet in ctx.instances_with("analog_config")
+                      for p in analog_config_check.divider_pins(fs, ic)}
+    # Spannungen der Schienen aus der Spannungsebene — hier noch OHNE gerechnete Regler-
+    # Ausgänge (die liefert erst diese Erkennung): das ist genau der Design-Intent, gegen
+    # den ein FB-Teiler geprüft wird.
+    intent, _ = _build_levels(ctx, detections=None)
     d = ctx.data["dividers"] = voltage_divider_check.check(
         ctx.sheets, ctx.manifest.get("power"), db_lookup,
-        saved=ctx.manifest.get("calculations") or {})
+        saved=ctx.manifest.get("calculations") or {}, threshold_pins=threshold_pins,
+        levels=intent, pins=pin_index(ctx.model) if ctx.model else None)
     for c in d.get("calcs", []):
         ctx.add_calcs([c], sheet=ctx.refdes_sheet.get(c["refs"]["IC"][0]))
     return d.get("findings", [])
@@ -129,14 +141,37 @@ def _detections(ctx):
     return (ctx.data.get("dividers") or {}).get("detections") or []
 
 
+def _build_levels(ctx, detections):
+    """Spannungsebene aus `power` (rail_voltages, v_tol_default), Factsheet-Pins,
+    Netznamen und Vorschlägen aus Bauteilwissen (Festspannungsregler, Batterie, Standard-
+    Stecker, geschaltete Versorgungen); mit `detections` zusätzlich die gerechneten Regler-
+    Ausgänge. Ohne Modell leer."""
+    if ctx.model is None:
+        return {}, []
+    if "level_pin_sources" not in ctx.data:
+        _mark_windings(ctx)                                # Wicklungen = Gleichstrompfad
+        ctx.data["level_pin_sources"] = netlevels.pin_sources(ctx.instances, load_factsheet,
+                                                              ctx.factsheet_dir)
+        rows = _part_rows(ctx, [c["refdes"] for c in ctx.model.get("components") or []
+                                if c.get("kind") in ("IC", "SEMI", "SUPPLY")])
+        info = rows.get
+        ctx.data["level_proposals"] = netlevels.proposals(
+            ctx.model, info, ctx.manifest.get("connectors") or {},
+            connector_pinout_check.load_standards())
+        ctx.data["level_feeds"] = netlevels.feeds(ctx.model, info, _pin_type_fn(ctx))
+    power = ctx.manifest.get("power") or {}
+    return netlevels.build(ctx.model, power.get("rail_voltages") or {}, detections,
+                           ctx.data["level_pin_sources"], conv=ctx.conv,
+                           tol=power.get("v_tol_default"),
+                           proposals=ctx.data["level_proposals"], feeds=ctx.data["level_feeds"])
+
+
 def _netlevels(ctx):
     """Funktionale Spannungsebene je Netz (FUNC), blattübergreifend: Startwerte aus
     project.cix, Factsheet-Pins, gerechneten Regler-Ausgängen und Netznamen, über
     niveauerhaltende Bauteile weitergereicht. Braucht die Teiler-Erkennung; pin_circuit_check
     bewertet damit „andere Schiene“."""
-    rails = (ctx.manifest.get("power") or {}).get("rail_voltages") or {}
-    psrc = netlevels.pin_sources(ctx.instances, load_factsheet, ctx.factsheet_dir)
-    levels, lf = netlevels.build(ctx.model, rails, _detections(ctx), psrc, conv=ctx.conv)
+    levels, lf = _build_levels(ctx, _detections(ctx))
     ctx.data["levels"] = ctx.model["net_attrs_functional"] = levels
     # Querprüfung der beiden Ebenen: Soll über Ex-Grenze ist ein Widerspruch.
     lf += netlevels.check_against_ex(levels, ctx.model.get("net_attrs_ex"))
@@ -266,7 +301,7 @@ def _pinmux(ctx):
         ctx.sheets, ctx.instances, load_factsheet, ctx.factsheet_dir)
     return mcu_pin_multiplexing_check.analyze(
         ctx.sheets, ctx.instances, net_class=net_class,
-        bus_lines=bus_interfaces.line_nets(ctx.data.get("buses")))
+        bus_lines=bus_interfaces.line_nets(ctx.data.get("buses")), model=ctx.model)
 
 
 def _config_pins(ctx):
@@ -309,11 +344,12 @@ def _led_outputs(ctx):
 
 def _analog_config(ctx):
     """Passiv stellt über eine Datenblatt-Beziehung einen Parameter ein: Rechnung aus dem
-    Factsheet (`analog_config:`) binden; Soll = Annahme in `calculations:`."""
+    Factsheet (`analog_config:`) binden; Soll = Annahme in `calculations:`. Teiler an einem
+    Schwell-Pin (`kind: divider`) kommen aus der Teiler-Erkennung."""
     out = []
     saved = ctx.manifest.get("calculations") or {}
     for ic, _spec, fs, sheet in ctx.instances_with("analog_config"):
-        res = analog_config_check.check(fs, ctx.sheets[sheet], ic, saved)
+        res = analog_config_check.check(fs, ctx.sheets[sheet], ic, saved, _detections(ctx))
         ctx.add_calcs(res["calcs"], sheet=sheet)
         out += findingslib.normalize(res["findings"], analog_config_check.CHECKER,
                                      sheet=sheet, instance=ic)
@@ -332,31 +368,61 @@ def _potentials(ctx):
     ctx.write_model()
     return potential_check.check(ctx.model, ctx.data.get("levels") or {}, dets).get("findings", [])
 
+def _article_mpns(ctx, partsdb, customer):
+    """{Artikelnummer: MPN} der Library des Kunden — nur Nummern, die genau EINE verknüpfte
+    MPN haben (eine mehrdeutige Nummer löst nichts auf). Einmal je Lauf."""
+    if "article_mpns" not in ctx.data:
+        seen = {}
+        for r in (partsdb.library_records(customer) if customer else []):
+            if r.get("article_no") and r.get("mpn"):
+                seen.setdefault(r["article_no"], set()).add(r["mpn"])
+        ctx.data["article_mpns"] = {a: next(iter(m)) for a, m in seen.items() if len(m) == 1}
+    return ctx.data["article_mpns"]
+
+
 def _part_rows(ctx, refdes_list):
-    """{refdes: {category, params, mpn, datasheet_url}} aus der Bauteil-DB — nur deterministisch: Library-Teil
-    mit verknüpfter MPN oder `mpn_override` der Konvention, nie ein geratener MPN-Treffer.
-    Ohne Bauteil-DB leer."""
+    """{refdes: {category, params, mpn, datasheet_url, lifecycle_status, stock_checked, via}}
+    aus der Bauteil-DB — nur deterministisch, nie ein geratener MPN-Treffer. Reihenfolge:
+    MPN aus dem CAD-Attribut (`mpn_override` im L1), Library-Teil gleichen Namens mit
+    verknüpfter MPN, `mpn_override` der Konvention, Library-Teil mit derselben Artikelnummer
+    (Warenwirtschaft; Teil im Schaltplan umbenannt). `via` nennt den Weg. Ohne Bauteil-DB leer."""
     try:
         import partsdb
     except ImportError:
         return {}
     customer = conventions.customer_of(ctx.manifest.get("conventions"))
     comps = {c["refdes"]: c for c in (ctx.model or {}).get("components") or []}
+    attrs = {}                                         # Artikelnummer/MPN stehen nur im L1
+    for l1 in ctx.sheets.values():
+        for c in l1.get("components", []):
+            attrs.setdefault(c["refdes"], c)
+
+    def by_mpn(mpn):
+        return next(iter(partsdb.query(where=[f"mpn={mpn}"])), None) if mpn else None
+
     out = {}
     for rd in refdes_list:
-        part = (comps.get(rd) or {}).get("part")
+        c = comps.get(rd) or attrs.get(rd) or {}
+        a = attrs.get(rd) or {}
+        part = c.get("part")
         if not part:
             continue
         try:
-            row = (partsdb.resolve_library_part(part, customer) or {}).get("row")
-            mpn = None if row else (ctx.conv.mpn_override(part) if ctx.conv else None)
-            if mpn:
-                row = next(iter(partsdb.query(where=[f"mpn={mpn}"])), None)
+            row, via = by_mpn(a.get("mpn_override")), "CAD-Attribut"
+            if not row:
+                row, via = (partsdb.resolve_library_part(part, customer) or {}).get("row"), "Library"
+            if not row and ctx.conv:
+                row, via = by_mpn(ctx.conv.mpn_override(part)), "mpn_override"
+            if not row and a.get("article_no"):
+                row = by_mpn(_article_mpns(ctx, partsdb, customer).get(a["article_no"]))
+                via = f"Artikelnummer {a['article_no']}"
         except Exception:                                  # DB-Problem nie fatal
             row = None
         if row:
             out[rd] = {"category": row.get("category"), "params": row.get("params") or {},
-                       "mpn": row.get("mpn"), "datasheet_url": row.get("datasheet_url")}
+                       "mpn": row.get("mpn"), "datasheet_url": row.get("datasheet_url"),
+                       "lifecycle_status": row.get("lifecycle_status"),
+                       "stock_checked": row.get("stock_checked"), "via": via}
     return out
 
 
@@ -396,6 +462,28 @@ def _oscillators(ctx):
     return out
 
 
+def _pin_type_fn(ctx):
+    """pin_type(refdes, pin_name) -> Pin-Typ aus dem Factsheet (Vokabular `pins[].pin_type`)
+    | None; Gate/Basis eines Transistors ohne Factsheet ist ein Steuereingang ("I")."""
+    comps = {c["refdes"]: c for c in (ctx.model or {}).get("components") or []}
+    types = {}                                           # RefDes -> (Normalisierer, {Pin: Typ})
+
+    def pin_type(rd, pin):
+        if rd not in types:
+            fs = ctx.factsheet(rd) or {}
+            types[rd] = (make_normalizer(fs),
+                         {str(p.get("name") or "").upper(): str(p.get("pin_type") or "").upper()
+                          for p in fs.get("pins") or [] if p})
+        norm, by_name = types[rd]
+        if by_name:
+            return by_name.get(norm(pin)) or None
+        if (comps.get(rd) or {}).get("kind") == "SEMI" and ctx.conv \
+                and ctx.conv.pin_role(pin) in ("gate", "base"):
+            return "I"
+        return None
+    return pin_type
+
+
 def _zener_clamps(ctx):
     """Spannungsbegrenzung Vorwiderstand + Z-/TVS-Diode: Kennwerte aus dem generischen
     Bauteilnamen (Belastbarkeit des Widerstands) bzw. der Bauteil-DB (Z-Spannung,
@@ -426,7 +514,8 @@ def _zener_clamps(ctx):
 
     res = zener_clamp_check.check(ctx.model, part_value=part_value, clamp_voltage=clamp_voltage,
                                   levels=ctx.model.get("net_attrs_functional"),
-                                  saved=ctx.manifest.get("calculations") or {})
+                                  saved=ctx.manifest.get("calculations") or {},
+                                  pin_type=_pin_type_fn(ctx))
     for c in res.get("calcs", []):
         ctx.add_calcs([c], sheet=ctx.refdes_sheet.get(c["refs"]["R"][0]))
     out = res.get("findings", [])
@@ -450,10 +539,11 @@ def _monitor_thresholds(ctx):
 
 
 def _pin_ranges(ctx):
-    """Anliegende Spannung gegen `pin_voltage_ranges:`. Rechnet nicht selbst (Teiler-
-    Erkennung + FUNC-Ebene); ohne bekannte Spannung am Netz schweigt er."""
+    """Anliegende Spannung gegen `pin_voltage_ranges:` und `power_topology.supply_ranges`.
+    Rechnet nicht selbst (Teiler-Erkennung + FUNC-Ebene); ohne bekannte Spannung am Netz
+    schweigt er."""
     out = []
-    for ic, _spec, fs, sheet in ctx.instances_with("pin_voltage_ranges"):
+    for ic, _spec, fs, sheet in ctx.instances_with("pin_voltage_ranges", "power_topology"):
         out += findingslib.normalize(
             pin_range_check.check(fs, ctx.sheets[sheet], ic, detections=_detections(ctx),
                                   levels=(ctx.model or {}).get("net_attrs_functional")),
@@ -467,10 +557,12 @@ def _zero_wire(ctx):
 
 
 def _import_facts(ctx):
-    """Importer-Fakten (style_findings: Platzhalter/fehlende Geometrie) -> HINWEIS."""
-    return findingslib.normalize(
-        import_findings.check(ctx.sheets, ctx.svg_names()).get("findings", []),
-        import_findings.CHECKER)
+    """Importer-Fakten (style_findings: Platzhalter/fehlende Geometrie) -> HINWEIS;
+    nicht lesbares Layout -> WARNUNG."""
+    found = import_findings.check(ctx.sheets, ctx.svg_names()).get("findings", [])
+    if (ctx.gate or {}).get("layout_error"):
+        found.append(import_findings.layout_finding(ctx.gate["layout_error"]))
+    return findingslib.normalize(found, import_findings.CHECKER)
 
 
 def _library(ctx):
@@ -481,52 +573,103 @@ def _library(ctx):
     except ImportError:
         return []
     customer = conventions.customer_of(ctx.manifest.get("conventions"))
-    return library_check.check(ctx.sheets, partsdb.library_part_names(customer),
+    return library_check.check(ctx.sheets, partsdb.library_records(customer) if customer else [],
                                ctx.conv, customer).get("findings", [])
+
+
+def _lifecycle(ctx):
+    """Lebenszyklus der bestückten Bauteile (obsolet → FEHLER, Last Time Buy → WARNUNG)
+    aus dem Lieferstand der Bauteil-DB; MPN nur deterministisch (_part_rows)."""
+    refs = [c["refdes"] for c in (ctx.model or {}).get("components") or []
+            if not (c.get("dnp") or c.get("placeholder") or c.get("net_tie"))]
+    return lifecycle_check.check(_part_rows(ctx, refs), ctx.refdes_sheet.get).get("findings", [])
 
 
 _FS_INDEX = None
 
 
-def _packages(ctx):
-    """Gehäuse jedes ICs gegen den Footprint der Library (Bauteil-DB): Bezug ist
-    der Bestellschlüssel (Factsheet + Herstellerwissen), sonst das Digikey-Gehäuse der
-    verknüpften MPN. Footprint-Namen liest die Library-Konvention (`footprint_naming`);
-    ohne Bauteil-DB oder ohne Regeln kein Abgleich."""
-    global _FS_INDEX
-    rules = packages.compile_footprint_rules(ctx.conv.footprint_rules() if ctx.conv else [])
-    if not rules:
+_PACKAGE_KINDS = {"IC", "SEMI"}       # Halbleiter: Gehäuse aus dem Katalog
+
+
+def _pinouts(partsdb, mpn):
+    """Ungeprüfte Online-Pinnings der MPN im Puffer der Bauteil-DB (Abruf und Prüfvermerk:
+    app/pinout_fetch.py) — nur für den Hinweis, die Pins kommen aus dem Factsheet."""
+    if not mpn:
         return []
+    try:
+        return [r for r in partsdb.get_pinouts(mpn) if partsdb.pinout_unreviewed(r)]
+    except Exception:                                  # DB-Problem nie fatal
+        return []
+
+
+def factsheet_bonding(fs, m):
+    """Bonding des bestellten Gehäuses: {label, package, pins: {Pin-Nummer: Name/Aliase}}
+    oder None (package = Gehäuse-Schlüssel im Factsheet, None bei nur einem Gehäuse).
+    Die Namen eines Pins sind sein Datenblatt-Name und seine `function_aliases`."""
+    from paths import FACTSHEETS
+    try:                                               # mit `extends` (Aliase der Basis)
+        full = load_factsheet(os.path.join(FACTSHEETS, fs["file"])) or {}
+    except Exception:                                  # defektes Factsheet nie fatal
+        return None
+    hit = part_pattern.bonding(fs["part_number"], full.get("pins"), m["options"])
+    if not hit:
+        return None
+    key, by_num = hit
+    aliases = {str(k).upper(): [str(a) for a in v or []]
+               for k, v in (full.get("function_aliases") or {}).items()}
+    pins = {n: "/".join([str(p["name"])] + aliases.get(str(p["name"]).upper(), []))
+            for n, p in by_num.items()}
+    label = f"Factsheet {fs['file']}" + (f", Gehäuse {key}" if key else "")
+    return {"label": label, "package": key, "pins": pins}
+
+
+def _packages(ctx):
+    """Gehäuse jedes Halbleiters (IC, SEMI) gegen den Footprint der Library
+    (Bauteil-DB): Bezug ist der Bestellschlüssel (Factsheet + Herstellerwissen), sonst
+    das Digikey-Gehäuse der verknüpften MPN. Footprint-Namen liest die Library-Konvention
+    (`footprint_naming`), sonst der Gehäuse-Katalog an Standardnamen; ohne Bauteil-DB
+    kein Abgleich. Das Pinning des Schaltplans prüft er gegen das Bonding des bestellten
+    Gehäuses im Factsheet (`pins[].pin_numbers`)."""
+    rules = packages.compile_footprint_rules(ctx.conv.footprint_rules() if ctx.conv else [])
     try:
         import partsdb
     except ImportError:
         return []
-    import project_probe
-    if _FS_INDEX is None:
-        from paths import FACTSHEETS
-        _FS_INDEX = project_probe.factsheet_index(FACTSHEETS)
     customer = conventions.customer_of(ctx.manifest.get("conventions"))
+    cells = {lc["refdes"]: lc for lc in (ctx.layout() or {}).get("components") or []
+             if lc.get("refdes")}
+    pin_names = {}                                  # RefDes -> {Pin-Nummer: Name}, alle Gatter
+    for l1 in ctx.sheets.values():
+        for c in l1.get("components", []):
+            if c.get("kind") in _PACKAGE_KINDS and c.get("refdes_base"):
+                d = pin_names.setdefault(c["refdes_base"], {})
+                for p in c.get("pins") or []:
+                    for num in str(p.get("pin") or "").split(","):
+                        if num.strip() and p.get("pin_name"):
+                            d.setdefault(num.strip(), p["pin_name"])
     items, seen = [], set()
     for sheet, l1 in ctx.sheets.items():
         for c in l1.get("components", []):
             rd = c["refdes_base"]
-            if (c.get("kind") != "IC" or not rd or rd in seen or c.get("sheet_block")
+            if (c.get("kind") not in _PACKAGE_KINDS or not rd or rd in seen or c.get("sheet_block")
                     or c.get("net_tie") or not c.get("part")):
                 continue
             seen.add(rd)
             try:
                 res = partsdb.resolve_library_part(c["part"], customer) or {}
             except Exception:                              # DB-Problem nie fatal
-                continue
+                res = {}
             lib, row = res.get("library") or {}, res.get("row") or {}
             fp = packages.from_footprint(lib.get("footprint"), lib.get("pin_count"), rules)
-            if not fp:
-                continue
-            sources = []
+            lc = cells.get(rd) or cells.get(c.get("refdes_cad"))
+            cell = (packages.from_footprint(lc.get("footprint"), len(lc.get("pins") or ()), rules)
+                    if lc else None)
+            sources, bonding = [], None
             hit = part_pattern.best_factsheet(
-                _FS_INDEX, part_pattern.candidates(c, row.get("mpn")))
+                _fs_index(), part_pattern.candidates(c, row.get("mpn")))
             if hit:
                 fs, m, (_src, cand) = hit
+                bonding = factsheet_bonding(fs, m)
                 vs = part_pattern.value_specs(fs["part_number"], fs["part_options"], m["options"])
                 spec = packages.from_specs(vs)
                 if spec:
@@ -539,9 +682,107 @@ def _packages(ctx):
                                 f"Footprint der Library oder die in der Bauteil-DB verknüpfte "
                                 f"MPN {row.get('mpn')} prüfen (andere Gehäusevariante?)."))
             items.append({"refdes": rd, "sheet": ctx.refdes_sheet.get(rd) or sheet,
-                          "footprint_name": lib.get("footprint"), "footprint": fp,
-                          "sources": sources})
-    return package_check.check(items).get("findings", [])
+                          "footprint_name": lib.get("footprint") or (lc or {}).get("footprint"),
+                          "footprint": fp, "sources": sources, "part": c["part"],
+                          "name_package": packages.from_standard_name(c["part"]),
+                          "cell_name": (lc or {}).get("footprint"), "cell": cell,
+                          "pads": (lc or {}).get("pins"), "side": (lc or {}).get("side"),
+                          "angle": (lc or {}).get("angle"), "pin_names": pin_names.get(rd),
+                          "bonding": bonding, "pinouts": _pinouts(partsdb, row.get("mpn"))})
+    res = package_check.check(items)
+    ctx.data["package_terminals"] = res["terminals"]   # Pad-Nummer -> Anschluss (Pinning)
+    return res["findings"] + package_check.check_windings(_winding_items(ctx))
+
+
+def _fs_index():
+    """Index aller Factsheets (Teilenummer-Muster), einmal je Lauf eingelesen."""
+    global _FS_INDEX
+    if _FS_INDEX is None:
+        import project_probe
+        from paths import FACTSHEETS
+        _FS_INDEX = project_probe.factsheet_index(FACTSHEETS)
+    return _FS_INDEX
+
+
+def _winding_parts(ctx):
+    """Mehrpolige Passive (≥ 3 Pins, kein Stecker, kein Halbleiter), deren Factsheet
+    `windings:` hat — über die Teilenummer gefunden wie der Bestellschlüssel der
+    Halbleiter (part_pattern). Einmal je Lauf (ctx.data["windings"]): netlevels nutzt die
+    Wicklungen als Gleichstrompfad, package_check prüft ihre Lage.
+    [{refdes, sheet, part, label, function, coils}]"""
+    if "windings" in ctx.data:
+        return ctx.data["windings"]
+    from paths import FACTSHEETS
+    import bibliography
+    try:
+        import partsdb
+    except ImportError:
+        partsdb = None
+    customer = conventions.customer_of(ctx.manifest.get("conventions"))
+    docs, out, seen = None, [], set()
+    for sheet, l1 in ctx.sheets.items():
+        for c in l1.get("components", []):
+            rd = c.get("refdes_base")
+            if (not rd or rd in seen or c.get("kind") in _PACKAGE_KINDS or c.get("kind") == "CONN"
+                    or c.get("sheet_block") or len(c.get("pins") or ()) < 3 or not c.get("part")):
+                continue
+            seen.add(rd)
+            row = {}
+            if partsdb is not None:
+                try:
+                    row = (partsdb.resolve_library_part(c["part"], customer) or {}).get("row") or {}
+                except Exception:                          # DB-Problem nie fatal
+                    row = {}
+            hit = part_pattern.best_factsheet(_fs_index(), part_pattern.candidates(c, row.get("mpn")))
+            if not hit:
+                continue
+            fs = load_factsheet(os.path.join(FACTSHEETS, hit[0]["file"]))
+            w = fs.get("windings") or {}
+            if not w.get("coils"):
+                continue
+            if docs is None:
+                docs = bibliography.load_documents() or {}
+            doc = docs.get(fs.get("datasheet")) or {}
+            label = hit[2][1] + (f", Datenblatt {doc.get('publisher', '')} Rev. {doc['rev']}"
+                                 .replace("  ", " ") if doc.get("rev") else "")
+            out.append({"refdes": rd, "sheet": ctx.refdes_sheet.get(rd) or sheet,
+                        "part": c["part"], "label": label, "function": w.get("function"),
+                        "coils": [{"pins": [str(p) for p in co.get("pins") or ()],
+                                   "dot": str(co["dot"]) if co.get("dot") is not None else None}
+                                  for co in w["coils"]]})
+    ctx.data["windings"] = out
+    return out
+
+
+def _mark_windings(ctx):
+    """Wicklungen aus dem Factsheet ans Bauteil im Netzmodell hängen (`windings`: Pin-
+    Paare) — checklib.level_preserving liest sie dort als Gleichstrompfad."""
+    by_ref = {w["refdes"]: [co["pins"] for co in w["coils"] if len(co["pins"]) == 2]
+              for w in _winding_parts(ctx)}
+    for c in (ctx.model or {}).get("components", []):
+        if c.get("refdes") in by_ref:
+            c["windings"] = by_ref[c["refdes"]]
+
+
+def _winding_items(ctx):
+    """Wicklungs-Bauteile mit ihren Netzen für package_check.check_windings."""
+    import checklib
+    pins = checklib.pin_index(ctx.model)
+    kinds = {c.get("refdes"): c.get("kind") for l1 in ctx.sheets.values()
+             for c in l1.get("components", [])}
+    conn_nets = {net for (rd, _p), (net, _n) in pins.items() if kinds.get(rd) == "CONN"} - {None}
+    # Spannungen nur aus eigener Quelle: weitergereicht könnten sie gerade über die
+    # Wicklung gekommen sein, die hier geprüft wird.
+    levels = {net: lv["v"] for net, lv in (ctx.model.get("net_attrs_functional") or {}).items()
+              if lv and lv.get("v") is not None and lv.get("origin") != "propagiert"}
+    out = []
+    for w in _winding_parts(ctx):
+        nets = {str(p): net for (r, p), (net, _n) in pins.items() if r == w["refdes"]}
+        roles = {net: "ground" if checklib.is_gnd_net(net) else "supply"
+                 for net in nets.values() if net and checklib.is_rail_net(net)}
+        out.append(dict(w, nets=nets, conn_nets=conn_nets, roles=roles,
+                        levels={n: levels[n] for n in nets.values() if n in levels}))
+    return out
 
 
 def _connector_nets(ctx):
@@ -640,36 +881,44 @@ STEPS = [
     Step("Divider-Check", _dividers, voltage_divider_check.CHECKER, progress=0.60,
          label="Spannungsteiler / FB-Netzwerke …"),
     Step("Spannungsebene", _netlevels, netlevels.CHECKER, needs=("model",), progress=0.61,
-         label="Spannungsebene der Netze …"),
+         label="Spannungsebene der Netze …", reads=("provides_rail",)),
     Step("Pin-Beschaltung", _pins_and_interfaces, pin_circuit_check.CHECKER, progress=0.62,
-         label="Regel-Checks je IC …"),
+         label="Regel-Checks je IC …", reads=("power_topology",)),
     Step("Schnittstellen & Busse", _buses, "interface_check", needs=("model",), progress=0.86,
-         label="Datenbusse (I²C …) …"),
+         label="Datenbusse (I²C …) …",
+         # `interfaces` prüft der Schritt „Pin-Beschaltung“ mit, die Befunde heißen aber
+         # interface_check — gebucht beim Checker, der sie liefert (Dock „Factsheet“).
+         reads=("bus_interfaces", "interfaces")),
     Step("Pin-Mapping-Check", _pin_mapping, mcu_pin_mapping_check.CHECKER, progress=0.87,
          label="MCU-Pinning (Pin-Konfiguration) …"),
     Step("Pin-Multiplexing-Check", _pinmux, mcu_pin_multiplexing_check.CHECKER, progress=0.89,
-         label="Pin-Multiplexing (Datenblatt) …"),
+         label="Pin-Multiplexing (Datenblatt) …", reads=("pins",)),
     Step("Config-Pin-Check", _config_pins, config_pin_check.CHECKER, progress=0.90,
-         label="Config-/Strap-Pins (Betriebsmodus) …"),
+         label="Config-/Strap-Pins (Betriebsmodus) …",
+         reads=("mode_straps", "value_straps", "mode_forbids", "mode_requires")),
     Step("LED-Ausgänge", _led_outputs, led_output_check.CHECKER, progress=0.91,
-         label="Status-LEDs (Beschaltung) …"),
+         label="Status-LEDs (Beschaltung) …", reads=("led_outputs",)),
     Step("Analog-Config-Check", _analog_config, analog_config_check.CHECKER, progress=0.93,
-         label="Analoge Konfiguration (Passiv -> Formel) …"),
+         label="Analoge Konfiguration (Passiv -> Formel) …",
+         reads=("analog_config",)),
     Step("Potential-Check", _potentials, potential_check.CHECKER, needs=("model",)),
     Step("Taktbeschaltung", _oscillators, oscillator_check.CHECKER, needs=("model",),
-         label="Quarze und Oszillatoren …"),
+         label="Quarze und Oszillatoren …", reads=("oscillators",)),
     Step("Spannungsbegrenzung", _zener_clamps, zener_clamp_check.CHECKER, needs=("model",),
          label="Spannungsbegrenzung (Vorwiderstand + Z-Diode) …"),
     Step("Pin-Bereichs-Check", _pin_ranges, pin_range_check.CHECKER, progress=0.94,
-         label="Pin-Spannungsbereiche …"),
+         label="Pin-Spannungsbereiche …",
+         reads=("pin_voltage_ranges", "power_topology.supply_ranges")),
     Step("Überwachungsschwellen", _monitor_thresholds, monitor_threshold_check.CHECKER,
-         label="Überwachungsschwellen (Werkseinstellung) …"),
+         label="Überwachungsschwellen (Werkseinstellung) …",
+         reads=("factory_configs",)),
     Step("Null-Leitungs-Check", _zero_wire, zero_wire_pin_connection_check.CHECKER),
     Step("Import-Befunde", _import_facts, import_findings.CHECKER),
     Step("Leere Blätter", _empty_sheets, "import"),
     Step("Library-Abgleich", _library, library_check.CHECKER),
+    Step("Lieferbarkeit", _lifecycle, lifecycle_check.CHECKER, needs=("model",)),
     Step("Gehäuse ↔ Footprint", _packages, package_check.CHECKER,
-         label="Gehäuse gegen Footprint …"),
+         reads=("pins", "function_aliases", "windings"), label="Gehäuse gegen Footprint …"),
     Step("Stecker-Netznamen", _connector_nets, connector_net_check.CHECKER, needs=("model",)),
     Step("Stecker aus Einzel-Pins", _connector_groups, connector_group_check.CHECKER),
     Step("Steckerbelegung", _connector_pinouts, connector_pinout_check.CHECKER,
@@ -701,7 +950,8 @@ TITLES = {
     zero_wire_pin_connection_check.CHECKER: "Null-Leitungen am Pin",
     import_findings.CHECKER: "Import-Befunde",
     library_check.CHECKER: "Library-Abgleich",
-    package_check.CHECKER: "Gehäuse und Footprint",
+    lifecycle_check.CHECKER: "Lieferbarkeit (obsolet, Last Time Buy)",
+    package_check.CHECKER: "Gehäuse, Footprint und Pinning",
     connector_net_check.CHECKER: "Stecker-Netznamen",
     connector_group_check.CHECKER: "Stecker aus Einzel-Pins",
     connector_pinout_check.CHECKER: "Steckerbelegung",
@@ -732,6 +982,18 @@ for _p in plugins.load():
 def title(checker):
     """Anzeigename eines Checkers (Rohname, wenn keiner eingetragen ist)."""
     return TITLES.get(checker, checker)
+
+
+def factsheet_readers():
+    """{Factsheet-Abschnitt: [checker, …]} aus `Step.reads`, in Schritt-Reihenfolge — wer
+    die Fakten eines Abschnitts prüft (Dock „Factsheet“, factsheet_facts)."""
+    out = {}
+    for st in STEPS:
+        for key in st.reads:
+            lst = out.setdefault(key, [])
+            if st.checker and st.checker not in lst:
+                lst.append(st.checker)
+    return out
 
 
 def checker_order():

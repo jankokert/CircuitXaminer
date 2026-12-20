@@ -16,6 +16,7 @@ Aufbau des Fensters (je Thema ein Modul, das Hauptfenster setzt sie zusammen):
   window_project.py   Mixin: Datenstand/Ampel, Prüflauf, Projektverwaltung, Berichte
   window_config.py    Mixin: Design-Intent (Modi, analoge Parameter, Projekt-/Ex-Konfiguration)
   window_ex.py        Mixin: Ex-Barrieren/-Domänen, Ex-Interfaces, Ex-BOM
+  window_factsheet.py Mixin: Dock „Factsheet“ (Fakten, Pin-Abdeckung, Begleitbauteile)
   viewer.py           hier: Docks + Menüs, Blattwechsel, Auswahl, Sprünge, Start
 
 Das gezeigte Blatt ist `self.sheet` (Dateiname des Renderings); gewechselt wird nur
@@ -48,8 +49,7 @@ from inspector_dock import PropertiesDock
 from findings_dock import FindingsDock
 from navigator_dock import NavigatorDock, CalcNavigatorDock
 import plugins                                   # Erweiterungen: eigene Navigator-Docks
-import calc_dock as calc_dock_mod
-from calc_dock import CalcDock
+from calc_dock import WARMUP_DELAY_MS as CALC_WARMUP_MS, CalcDock
 from loading import LoadingScreen
 import project_file
 import project_yaml
@@ -73,6 +73,8 @@ from window_config import ConfigMixin
 from window_ex import ExMixin
 from window_assembly import AssemblyMixin
 from window_documents import DocumentsMixin
+from window_factsheet import FactsheetMixin
+from factsheet_dock import FactsheetDock
 from project_file import REPORTS   # Ordner im xaminer/
 
 # Interner Schalter (Define): Version der gespeicherten Fenster-Aufteilung (Docks,
@@ -91,7 +93,7 @@ LAST_SHEET_KEY = "last_sheet"                 # settings.json: zuletzt gezeigtes
 
 
 class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMixin,
-                 QMainWindow):
+                 FactsheetMixin, QMainWindow):
     def __init__(self, proj_dir, summary=None):
         super().__init__()
         self.proj_dir = proj_dir
@@ -172,6 +174,7 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
             nav.documents_menu_requested.connect(self._on_documents_menu)
             nav.component_requested.connect(self._on_nav_component)
             nav.project_props_requested.connect(self._show_project_props)
+            nav.rails_requested.connect(self._show_rails)
             nav.spec_requested.connect(self._show_exc_config)
             nav.interface_requested.connect(self._on_interface)
             nav.interfaces_root_requested.connect(self._on_interfaces_root)
@@ -186,9 +189,8 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
         #                      Liste (inspector_dock, Inhalt aus window_config)
         #   „Rechnung“       = eine Rechnung live (capabilities/calc)
         # Eigenschaften startet vorn; eine geöffnete Rechnung holt ihren Tab nach vorn.
-        # Ohne geöffnete Rechnung ist „Rechnung“ ausgeblendet (keine leere Seite). Mit
-        # calc_dock.FOLLOW_SELECTION ist rechts immer nur EINES der beiden zu sehen — welches,
-        # entscheidet _sync_right aus Navigator und Auswahl (dann ohne Tab-Leiste).
+        # „Rechnung“ ist immer da; Engine und Anzeige lädt es erst kurz nach dem Start
+        # nach (calc_dock.warm_up, mit Ladebalken im Tab).
         self.props_dock = PropertiesDock(self)
         self.addDockWidget(Qt.RightDockWidgetArea, self.props_dock)
         self.calc_dock = CalcDock(self)
@@ -199,12 +201,22 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
         self.calc_dock.ref_jump.connect(self._jump_to_component)
         self.calc_dock.soll_save_requested.connect(self._save_calc_soll)
         self.calc_dock.soll_delete_requested.connect(self._delete_calc_soll)
+        self.calc_dock.source_requested.connect(self.show_source)    # Fundstelle -> PDF
+        self.calc_dock.failed.connect(
+            lambda e: self.statusBar().showMessage(f"Rechnung nicht zu öffnen: {e}"))
+        QTimer.singleShot(CALC_WARMUP_MS, self.calc_dock.warm_up)
         self.props_dock.edited.connect(self._on_panel_edited)       # window_config
         self.props_dock.action.connect(self._on_panel_action)
         self.props_dock.show()                           # Eigenschaften standardmäßig sichtbar
         self.props_dock.raise_()
-        self.calc_dock.hide()                            # erst mit einer Rechnung
-        self.calc_nav_dock.visibilityChanged.connect(lambda _v: self._sync_right())
+        # „Factsheet“ = was das Factsheet des angeklickten Bauteils weiß und was davon
+        # geprüft wird (window_factsheet); als Tab neben „Eigenschaften“, zu Beginn zu.
+        self.fs_dock = FactsheetDock(self)
+        self.addDockWidget(Qt.RightDockWidgetArea, self.fs_dock)
+        self.tabifyDockWidget(self.props_dock, self.fs_dock)
+        self.fs_dock.hide()
+        self._setup_factsheet_dock()
+        self.props_dock.raise_()
 
         # Unterer Bereich: ENTWEDER Findings ODER die breite BauteilAgent-Tabelle -
         # nie beides. Beide Docks liegen im selben unteren Bereich (tabifiziert),
@@ -214,6 +226,7 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
         self.findings_dock.finding_activated.connect(self._locate_finding)
         self.findings_dock.rerun_requested.connect(self._update_stale)
         self.findings_dock.calc_requested.connect(self._open_calc_id)
+        self.findings_dock.source_requested.connect(self.show_source)
         self.findings_dock.load_path(self._findings_path())
 
         self.agent_dock = AgentDock(self)
@@ -259,8 +272,8 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
             # und füllte die ganze Höhe als grauer Streifen — dann mit ausblenden.
             nav.toggleViewAction().toggled.connect(self._sync_view_bar)
         view_menu.addAction(self.props_dock.toggleViewAction())
-        if not calc_dock_mod.FOLLOW_SELECTION:           # gekoppelt: _sync_right entscheidet
-            view_menu.addAction(self.calc_dock.toggleViewAction())
+        view_menu.addAction(self.fs_dock.toggleViewAction())
+        view_menu.addAction(self.calc_dock.toggleViewAction())
         self.act_plan_window = view_menu.addAction("Bestückungsplan im eigenen Fenster")
         self.act_plan_window.setCheckable(True)
         self.act_plan_window.setEnabled(False)           # erst mit Layout (_sync_plan_option)
@@ -329,6 +342,8 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
                  "Eigenschaften ein/aus"),
                 (self.calc_dock.toggleViewAction(), view_icons.calculation(),
                  "Rechnung ein/aus"),
+                (self.fs_dock.toggleViewAction(), view_icons.factsheet(),
+                 "Factsheet ein/aus: Fakten des Bauteils und was davon geprüft wird"),
                 (self.act_dark, view_icons.dark_design(), "Dunkles Design ein/aus"),
                 (act_rerender, view_icons.rerender(), "Neu Rendern")):
             act.setIcon(icon)
@@ -357,8 +372,8 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
             " border: 1px solid #2f6fb0; }")
         for i, group in enumerate((
                 (self.act_lower_agent,),
-                (self.props_dock.toggleViewAction(),
-                 *(() if calc_dock_mod.FOLLOW_SELECTION else (self.calc_dock.toggleViewAction(),))),
+                (self.props_dock.toggleViewAction(), self.calc_dock.toggleViewAction(),
+                 self.fs_dock.toggleViewAction()),
                 (self.act_tint["coverage"], self.act_tint["findings"]),
                 (self.act_dark, act_rerender))):
             if i:
@@ -387,6 +402,8 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
 
         # Bauteile-Menü = Pflege der Bauteil-DB; Plugins hängen sich über `parts_menu` ein.
         parts_menu = self.parts_menu = self.menuBar().addMenu("&Bauteile")
+        act_pin = parts_menu.addAction("Pinning online holen …")
+        act_pin.triggered.connect(self._open_pinout_fetch)
         act_sup = parts_menu.addAction("Lieferanten-Zugänge …")
         act_sup.triggered.connect(lambda: supplier_dialog.open_dialog(self))
 
@@ -535,7 +552,9 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
         tail = {0: "nur auf diesem Blatt", 1: "1 weiteres Blatt"}.get(
             others, f"{others} weitere Blätter")
         self.statusBar().showMessage(f"Netz {name}  ·  {tail}")
-        self.props_dock.show_sheet(self.nets.net_sheet(name, self._exbd_view))
+        self.props_dock.show_sheet(self.nets.net_sheet(
+            name, self._exbd_view,
+            rails=(self._manifest().get("power") or {}).get("rail_voltages") or {}))
 
     def _flag_label(self, name, base, pos, cur):
         """Menütext einer Fähnchen-Fundstelle (s. SheetIndex.flag_label)."""
@@ -583,10 +602,9 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
         if comp.get("ex_relevant"):
             bits.append("[Ex]")
         self.statusBar().showMessage("   ".join(bits))
-        # Eigenschaften-Panel live mitführen, wenn es sichtbar ist (kein Aufholen);
-        # gekoppelt entscheidet _sync_right, ob rechts die Rechnung des Bauteils steht.
+        # Eigenschaften-Panel live mitführen, wenn es sichtbar ist (kein Aufholen)
         self._show_part(comp)
-        self._sync_right(comp)
+        self._show_factsheet(comp)
 
     def _fade_icon(self, act, frames, on):
         """Mini-Animation der Einfärbungs-Icons: Schein in wenigen Stufen ein-/ausblenden."""
@@ -675,20 +693,21 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
             self.restoreGeometry(geometry)
         if state and self.restoreState(state, LAYOUT_VERSION):
             self._sync_lower()
-        self._hide_empty_calc()
+        self._show_calc_tab()
 
-    def _hide_empty_calc(self):
-        """Gemerkte Aufteilung kann „Rechnung“ offen haben — ohne Rechnung ausblenden."""
-        if not self.calc_dock.has_calc():
-            self.calc_dock.hide()
-            self.props_dock.show()
+    def _show_calc_tab(self):
+        """„Rechnung“ ist immer da (auch wenn eine alte Aufteilung es ausgeblendet hat);
+        vorn bleibt, was die Aufteilung vorn hatte."""
+        if self.calc_dock.isHidden():
+            self.calc_dock.show()
+            self.props_dock.raise_()
 
     def _reset_layout(self):
         """Ansicht -> Layout zurücksetzen: Docks auf die Anordnung aus dem Code, die
         gemerkte Aufteilung wird verworfen. Fenstergröße/-position bleiben."""
         self.restoreState(self._default_layout, LAYOUT_VERSION)
         self._sync_lower()
-        self._hide_empty_calc()
+        self._show_calc_tab()
         self._apply_plugin_navs()
         self._dock_assembly()
         settings.clear_layout()
@@ -725,6 +744,7 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
         self.assembly.set_dark(schematic_theme.active(on))
         self._refresh_assembly()
         self.calc_dock.refresh_theme()               # Rechnung folgt dem Design
+        self.fs_dock.refresh_theme()
 
     # -- Rechnungen (Dock „Rechnung“) --------------------------------------
     def _open_calc(self, calc, jump=True):
@@ -734,54 +754,12 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
         saved = None
         if isinstance(calc, dict):                       # gespeichertes Soll der Rechnung
             saved = (self._manifest().get("calculations") or {}).get(calc.get("id"))
-        try:
-            self.calc_dock.open_calc(calc, saved=saved)
-        except Exception as e:                   # Vorlage fehlt/fehlerhaft: melden, nicht abstürzen
-            self.statusBar().showMessage(f"Rechnung nicht zu öffnen: {e}")
-            return
-        if calc_dock_mod.FOLLOW_SELECTION:       # eine Rechnung steht nur vor „Rechnungen“
-            self._syncing = True
-            try:
-                self.calc_nav_dock.show()
-                self.calc_nav_dock.raise_()
-            finally:
-                self._syncing = False
-            self.props_dock.hide()
+        self.calc_dock.open_calc(calc, saved=saved)      # Fehler kommen über calc_dock.failed
 
     def _calc_for_ref(self, refdes):
         """Rechnung, an der das Bauteil beteiligt ist (Haupt-Bauteil zuerst), sonst None."""
         hits = part_props.calcs_of(refdes, self._calcs()) if refdes else []
         return hits[0] if hits else None
-
-    def _calc_nav_front(self):
-        """Liegt der Navigator „Rechnungen“ vorn (nicht hinter einem anderen Tab)?"""
-        d = self.calc_nav_dock
-        return d.isVisible() and not d.visibleRegion().isEmpty()
-
-    def _sync_right(self, comp=None):
-        """Gekoppelter rechter Rand (calc_dock.FOLLOW_SELECTION): genau EIN Panel. Vor dem
-        Navigator „Rechnungen“ zeigt ein Bauteil mit Rechnung die Rechnung, sonst gelten
-        die Eigenschaften; vor jedem anderen Navigator nie eine Rechnung. comp: frisch
-        angeklicktes Bauteil (None = nur Navigatorwechsel)."""
-        if not calc_dock_mod.FOLLOW_SELECTION or getattr(self, "_syncing", False):
-            return
-        calc = None
-        if self._calc_nav_front():
-            if comp is None and self.calc_dock.has_calc() and self.calc_dock.isVisible():
-                return                                   # Rechnung steht schon
-            if comp is None:                             # Navigatorwechsel: gewähltes Bauteil
-                comp = next(iter(self.view.selected_comps() or ()), None)
-            rd = (comp or {}).get("refdes")
-            calc = self._calc_for_ref(rd) if rd else None
-        if calc is not None:
-            if calc.get("id") != self.calc_dock.current_id() or not self.calc_dock.isVisible():
-                self._open_calc(calc, jump=False)
-            return
-        self.calc_dock.hide()
-        if self.props_dock.isHidden():
-            self.props_dock.show()
-            if comp:
-                self._show_part(comp, front=True)
 
     def _calc_notes(self, calc_id):
         """Was beim Übernehmen und Löschen des Solls stehen bleibt: die Bindung einer
@@ -881,13 +859,16 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
             self.statusBar().showMessage(f"Auf diesem Blatt nicht sichtbar: {', '.join(missing)}")
 
     def _on_activated(self, comp):
-        """Doppelklick -> Eigenschaften-Panel nach vorn + alle Parameter zeigen.
+        """Doppelklick -> Eigenschaften-Panel nach vorn + alle Parameter zeigen; hat das
+        Bauteil ein Factsheet, steht stattdessen das Dock „Factsheet“ vorn.
         Ist der BauteilAgent unten sichtbar, wird er zusätzlich vorbefüllt."""
         was_hidden = self.props_dock.isHidden()
         is_block = self._is_block(comp)
         self._show_part(comp, front=True)                # Konfiguration mit hervorholen
         if was_hidden:                                   # beim ersten Aufklappen breit genug
             self.resizeDocks([self.props_dock], [360], Qt.Horizontal)
+        if not is_block and self._factsheet_of(comp):
+            self._open_factsheet(comp)
         if not is_block and self.agent_dock.isVisible() and self.agent_dock.available():
             msg = self.agent_dock.prefill_for(comp)      # Blöcke nicht im Agent suchen
         else:
@@ -906,8 +887,8 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
         # Wechsel — die Rechnungen stehen als Links in den Eigenschaften.
         calc = None if is_block else next(
             (c for c in self._calcs() if part_props.is_main(c, rd)), None)
-        if calc is not None and not calc_dock_mod.FOLLOW_SELECTION:
-            self._open_calc(calc, jump=False)       # gekoppelt: Rechnung nur vor „Rechnungen“
+        if calc is not None:
+            self._open_calc(calc, jump=False)
 
     def _reload_outputs(self):
         """Erzeugnisse frisch von der Platte lesen: Blattliste, Navigator, Findings,
@@ -919,6 +900,7 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
         self._load_navigators()
         target = cur if self.index.has(cur) else self.index.main_page(self.nav_dock.main_page())
         self.findings_dock.load_path(self._findings_path())
+        self._show_factsheet()                           # Ergebnisse des neuen Laufs
         self._refresh_summary_label()
         self.act_report.setEnabled(bool(self._report_path()))
         if target:                                       # SVG unbedingt frisch von der Platte
@@ -987,6 +969,9 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
         act_original = None
         if self._documents_searchable():
             act_original = menu.addAction("Im Original zeigen")
+        act_fs = None
+        if self._factsheet_of(comp):
+            act_fs = menu.addAction("Factsheet anzeigen")
         if menu.actions():
             menu.addSeparator()
         ex_acts = self._add_ex_menu(menu, comp)
@@ -1002,6 +987,7 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
                 act_calc_del = menu.addAction(f"Angelegte Rechnung entfernen ({sorted(manual)[0]})")
         act_prod = act_search = None
         doc_acts = {}                                     # Aktion -> URL (Dokumente des Bauteils)
+        doc_cites = {}                                    # Aktion -> Zitierschlüssel (Betrachter)
         prod_url = None
         if not is_tp:                                     # Testpunkt: kein Part/Datenblatt
             row, _cat, _gen = partmap.resolve_part(comp)
@@ -1011,11 +997,10 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
             if docs:
                 sub = menu.addMenu("Dokumente")
                 sub.setToolTipsVisible(True)
-                for d in docs:
+                for d in docs:                            # interner Betrachter (lädt bei Bedarf)
                     act = sub.addAction(d["label"])
-                    act.setEnabled(bool(d["url"]))
                     act.setToolTip(f"zugeordnet über {d['via']}")
-                    doc_acts[act] = d["url"]
+                    doc_cites[act] = d["key"]
             else:                                         # nicht katalogisiert: Digikey-Link
                 ds_url = row.get("datasheet_url") if row else None
                 act = menu.addAction("Datenblatt öffnen (Digikey, nicht katalogisiert)")
@@ -1036,9 +1021,13 @@ class MainWindow(ProjectMixin, ConfigMixin, ExMixin, AssemblyMixin, DocumentsMix
             self._show_in_assembly(selected)
         elif chosen is act_original:
             self._show_in_original(comp)
+        elif chosen is act_fs:
+            self._open_factsheet(comp)
         elif chosen in ex_acts:
             self._set_ex_role([c.get("refdes") for c in self._ex_targets(comp)],
                               ex_acts[chosen])
+        elif chosen in doc_cites:
+            self.show_source({"cite": doc_cites[chosen]})
         elif doc_acts.get(chosen):
             self._open_url(doc_acts[chosen])
         elif chosen is act_prod and prod_url:
@@ -1176,14 +1165,20 @@ def _seed_parts_db(splash):
     """Bauteil-DB aus der mitgelieferten Grund-DB ergänzen (knowledge/parts/parts_seed.json,
     partsdb.cli.import_seed): beim ersten Start ganz, nach einem Update nur die Bauteile,
     deren MPN die DB noch nicht kennt — vorhandene bleiben unberührt. Ein Fehler hier darf
-    den Start nie verhindern."""
+    den Start nie verhindern — eine beschädigte DB meldet er aber laut (DatabaseCorrupt)."""
     try:
         from partsdb import cli as partsdb_cli
+    except ImportError:
+        return
+    try:
         if partsdb_cli.SEED_PATH.is_file():
             splash.report("Bauteil-Datenbank wird geprüft …", 0.05)
             res = partsdb_cli.import_seed(only_missing=True)
             if res.get("imported"):
                 print(f"Grund-DB: {res['imported']} neue Bauteile übernommen")
+    except partsdb_cli.DatabaseCorrupt as exc:             # nie still: Anwender muss handeln
+        from PySide6.QtWidgets import QMessageBox
+        QMessageBox.critical(None, "Bauteil-Datenbank beschädigt", str(exc))
     except Exception as exc:                               # noqa: BLE001 — Start geht vor
         print(f"Grund-DB nicht eingespielt: {exc}")
 

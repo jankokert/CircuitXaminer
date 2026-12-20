@@ -22,9 +22,9 @@ Lauf überschreibt sie. Aktualität wird über die Datei-mtime der Inputs entsch
 
 Ablauf:
   1. Liest <xaminer>/project.cix  (Manifest + Decision-Log + inputs).
-  2. Löst den referenzierten Schaltplan auf (inputs.schematic, Typ in
-     inputs.schematic_type: Pulsonix-Original oder EDIF-Export; eine Datei = alle
-     Blätter) und prüft alle Inputs auf Existenz (fehlt etwas -> MissingInputs, im
+  2. Löst den referenzierten Schaltplan auf (inputs.schematic, CAD-System in
+     inputs.cad_type; bei Pulsonix Original oder EDIF-Export nach der Endung; eine
+     Datei = alle Blätter) und prüft alle Inputs auf Existenz (fehlt etwas -> MissingInputs, im
      Viewer reparierbar).
   3. Baut L1 je Blatt EINMAL (Cache) und lokalisiert jede IC-Instanz auf ihrem
      Blatt (Refdes -> Blatt automatisch, EDIF trägt alle Seiten).
@@ -126,7 +126,12 @@ import appinfo
 #  30 = SVG: Doppeldiode und ESD-Array als Symbol (Innenschaltung) statt Kasten
 #  31 = KiCad: Beschriftungslage aus dem CAD (labels); Symbolmaßstab je Projekt (symbol_scale)
 #  32 = SVG: Kasten-RefDes, Netznamen, Busnamen, Testpunkte im Symbolmaßstab bzw. nach CAD
-L1_FORMAT = 32
+#  33 = SVG: unbestückte Bauteile (dnp) blass
+#  34 = Layout-Modell: Testpunkte als Bauteile (kind testpoint), anklickbar
+#  35 = Layout-Modell: Seite der Testpunkte aus der (absoluten) Lage des Pads
+#  36 = Layout-Modell: Befestigungsloch ohne Bohrung nur auf der Seite seines Bauteils
+#  37 = Layout-Modell: Form in der Aussparung einer anderen Form entfällt (Logo)
+L1_FORMAT = 37
 PNG_SCALE = 2.0            # Raster-Faktor SVG -> PNG (Punkte * Faktor)
 # Interner Schalter (perspektivisch Programmoption): zu jedem SVG zusätzlich ein PNG
 # rastern. Die App zeigt ausschließlich die SVG; die PNGs waren nur für den Blick
@@ -270,13 +275,13 @@ def pending_instances(xaminer_dir):
 def load_project(xaminer_dir, require=True):
     """Projektdatei aus dem xaminer-Ordner lesen und die Input-Pfade auflösen.
 
-    Rückgabe-dict: manifest, project (Name), xaminer_dir, schematic (Pfad),
-    schematic_type (Schlüssel aus schematic_source.TYPES), bom_report,
+    Rückgabe-dict: manifest, project (Name), xaminer_dir, cad_type (CAD-System aus
+    schematic_source.CAD_TYPES, gilt für Schaltplan, Layout und Library), schematic
+    (Pfad), schematic_format (Schlüssel aus schematic_source.TYPES), bom_report,
     bom_report_unused (deklarierter Report, der nicht gelesen wird), pin_maps (Liste
     absoluter Pfade), missing (Liste {key,index,declared,path}).
-    Der Typ wird bei schematic_source angemeldet: jeder spätere Zugriff auf die Datei
-    liest mit diesem Importer, unabhängig von der Endung. Fehlt er oder ist er
-    unbekannt/noch nicht verfügbar -> ProjectError.
+    Das Format wird bei schematic_source angemeldet: jeder spätere Zugriff auf die Datei
+    liest mit diesem Importer. Fehlt das CAD-System oder ist es unbekannt -> ProjectError.
     Der Attribut-Report gehört zum EDIF-Weg: das Pulsonix-Original trägt Bestückung,
     Testpunkt-RefDes und Ex-Attribute selbst. Bei anderem Typ wird er weder gelesen noch
     verlangt.
@@ -288,23 +293,25 @@ def load_project(xaminer_dir, require=True):
     project = (manifest.get("project")
                or os.path.basename(os.path.dirname(xaminer_dir)) or "Projekt")
 
-    kind = (manifest.get("inputs") or {}).get("schematic_type")
-    if kind not in schematic_source.TYPES:
+    inputs = manifest.get("inputs") or {}
+    cad = inputs.get("cad_type")
+    if cad not in schematic_source.CAD_TYPES:
+        old = [k for k in ("schematic_type", "layout_type") if k in inputs]
         raise ProjectError(
-            f"{PROJECT_FILE}: inputs.schematic_type " + (f"{kind!r} ist unbekannt" if kind
-                                                         else "fehlt")
-            + f" (möglich: {', '.join(schematic_source.TYPES)}).")
+            f"{PROJECT_FILE}: inputs.cad_type " + (f"{cad!r} ist unbekannt" if cad
+                                                   else "fehlt")
+            + f" (möglich: {', '.join(schematic_source.CAD_TYPES)})."
+            + (f" {' und '.join(old)} sind durch cad_type ersetzt: ein Eintrag für "
+               "Schaltplan, Layout und Library." if old else ""))
+    kind = schematic_source.format_for(cad, inputs.get("schematic"))
     try:                                                 # Block `import:` (0 Ω, NetTies)
         import_opts = schematic_source.import_options(manifest.get("import"))
     except ValueError as e:
         raise ProjectError(f"{PROJECT_FILE}: {e}.")
 
-    layout_type = (manifest.get("inputs") or {}).get("layout_type")
-    if (manifest.get("inputs") or {}).get("layout") and layout_type not in build_layout.TYPES:
-        raise ProjectError(
-            f"{PROJECT_FILE}: inputs.layout_type " + (f"{layout_type!r} ist unbekannt"
-                                                      if layout_type else "fehlt")
-            + f" (möglich: {', '.join(build_layout.TYPES)}).")
+    if inputs.get("layout") and cad not in build_layout.TYPES:
+        raise ProjectError(f"{PROJECT_FILE}: Layout aus {cad!r} wird noch nicht gelesen "
+                           f"(möglich: {', '.join(build_layout.TYPES)}).")
     schematic = bom_report = bom_report_unused = layout = None
     pin_maps, missing = [], []
     for key, idx, decl in _declared_inputs(manifest):
@@ -341,10 +348,10 @@ def load_project(xaminer_dir, require=True):
                 missing.append({"key": key, "index": idx, "declared": decl, "path": ap})
 
     proj = {"manifest": manifest, "project": project, "xaminer_dir": xaminer_dir,
-            "schematic": schematic, "schematic_type": kind,
+            "cad_type": cad, "schematic": schematic, "schematic_format": kind,
             "bom_report": bom_report, "bom_report_unused": bom_report_unused,
             "pin_maps": pin_maps,
-            "layout": layout, "layout_type": layout_type,
+            "layout": layout,
             "missing": missing}
     if require and missing:
         raise MissingInputs(missing)
@@ -359,10 +366,11 @@ def _build_layout(proj, gate):
         build_layout.remove_model(l1_dir, proj["project"])
         return
     try:
-        build_layout.write_model(proj["layout"], proj["layout_type"], l1_dir, proj["project"])
+        build_layout.write_model(proj["layout"], proj["cad_type"], l1_dir, proj["project"])
     except Exception as e:
-        gate.setdefault("warnings", []).append(
-            f"Bestückungsplan nicht erzeugt: {type(e).__name__}: {e}")
+        msg = f"Bestückungsplan nicht erzeugt: {type(e).__name__}: {e}"
+        gate.setdefault("warnings", []).append(msg)
+        gate["layout_error"] = msg                       # -> Befund (Import-Befunde)
 
 
 def _seed_ex_bom_if_requested(proj_dir, sheets, ex_spec):
@@ -794,6 +802,18 @@ def _draw_view(proj_dir, project, name, l1v):
     _write_json(os.path.join(proj_dir, IMPORT_L1, f"{project}_{name}_L1.json"), l1v)
 
 
+def _check_parts_db():
+    """Bauteil-DB vor dem Lauf öffnen und prüfen: eine beschädigte DB bricht den Lauf mit
+    partsdb.cli.DatabaseCorrupt ab. Die Checker fangen DB-Fehler sonst einzeln ab und
+    liefern still Befunde ohne Bauteilwissen — eine Regression sähe dann „Änderungen“
+    statt der kaputten DB. Ohne Bauteil-DB (nicht installiert) kein Abbruch."""
+    try:
+        from partsdb import cli as partsdb_cli
+    except ImportError:
+        return
+    partsdb_cli.get_connection().close()
+
+
 def run(proj_dir, report_path=None, dump_l1=True, progress=None, force=False, stages=None):
     """Einen Lauf ausführen. `stages` (Teilmenge von all_stages()) grenzt die TEUREN
     Stufen ein: 'import' (EDIF parsen, alle Blatt-SVGs) und 'views' (Sichten der Plugins,
@@ -812,6 +832,7 @@ def run(proj_dir, report_path=None, dump_l1=True, progress=None, force=False, st
             progress(msg, frac)
     want = set(stages) if stages else set(all_stages())
     proj_dir = os.path.normpath(proj_dir)
+    _check_parts_db()
     proj = load_project(proj_dir, require=True)            # validiert Inputs (headless: MissingInputs)
     manifest = proj["manifest"]
     project = proj["project"]
@@ -822,7 +843,7 @@ def run(proj_dir, report_path=None, dump_l1=True, progress=None, force=False, st
             p.cleanup(proj_dir, project)
 
     conv = conventions.load(manifest.get("conventions"))   # Kunden-/Library-Konventionen
-    src_path = proj["schematic"]                            # inputs.schematic (Typ: schematic_type)
+    src_path = proj["schematic"]                            # inputs.schematic (Format: schematic_format)
     csv_path = proj["bom_report"]                          # aus inputs.bom_report (optional)
 
     # Eigensicherheits-Spezifikation (Gasgruppe/Ui/Ex-Grenze/Netzklassen) — menschliche
@@ -879,7 +900,7 @@ def run(proj_dir, report_path=None, dump_l1=True, progress=None, force=False, st
             ex_bom.apply_to_sheets(sheets, ex_spec)
         skipped_sheets = cached["skipped_sheets"]         # aus .build.json (letzter Neu-Import)
     else:
-        _p(f"{schematic_source.TYPES[proj['schematic_type']]['label']}-Schaltplan importieren "
+        _p(f"{schematic_source.TYPES[proj['schematic_format']]['label']}-Schaltplan importieren "
            f"(L1, alle Blätter) …", 0.02)
         sheets, refdes_sheet, skipped_sheets = build_all_sheets(src_path, conv)
 
@@ -889,13 +910,13 @@ def run(proj_dir, report_path=None, dump_l1=True, progress=None, force=False, st
         # EDIF: der Export ist unvollständig (nur SICHTBARE Attribute). Der Pulsonix-
         # Attribut-Report (CSV) liefert ALLE Attribute inkl. Testpunkt-Ex und TP-RefDes;
         # das Gate prüft strenge RefDes-Deckungsgleichheit. Läuft auch OHNE Report.
-        spec = schematic_source.TYPES[proj["schematic_type"]]
+        spec = schematic_source.TYPES[proj["schematic_format"]]
         if spec.get("original"):
             gate = _original_gate(sheets, spec["label"], proj.get("bom_report_unused"))
         else:
             gate = merge_report.check_sources(src_path, csv_path)
             gate["n_tp"] = gate["n_ex"] = 0
-        if proj["schematic_type"] == "edif" and csv_path and gate["status"] != "no_report":
+        if proj["schematic_format"] == "edif" and csv_path and gate["status"] != "no_report":
             try:
                 idx = merge_report.report_index(merge_report.load(csv_path))
                 for label, l1 in sheets.items():
@@ -1020,7 +1041,7 @@ def run(proj_dir, report_path=None, dump_l1=True, progress=None, force=False, st
     # --- Projekt-Kontext: alles, was die Prüfschritte lesen (project_context.py) ------
     ctx = ProjectContext(
         proj_dir=proj_dir, project=project, manifest=manifest, conv=conv, ex_spec=ex_spec,
-        exbom=exbom, schematic_path=src_path, schematic_type=proj["schematic_type"],
+        exbom=exbom, schematic_path=src_path, schematic_format=proj["schematic_format"],
         csv_path=csv_path, pin_maps=proj["pin_maps"],
         sheets=sheets, refdes_sheet=refdes_sheet, model=model, g2=g2, gate=gate,
         factsheet_dir=FACTSHEETS, repo=REPO, load_factsheet=load_factsheet,

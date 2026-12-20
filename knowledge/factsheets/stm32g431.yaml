@@ -1,10 +1,16 @@
-# CircuitXaminer – Factsheet: STM32G431 (Bestellschlüssel, Beschaltung, Takt)
-# ---------------------------------------------------------------------------
-# Bestellschlüssel (Pinzahl, Flash, Gehäuse, Temperaturbereich; Werte aus
-# knowledge/manufacturers/st.yaml), Entkopplung VDD/VDDA, Reset-Kondensator,
-# LSE/HSE. Kein extends: die STM32-Basis (stm32_base_power.yaml)
-# beschreibt die SMPS-Serie H5 und passt für den G4 nicht.
-# ---------------------------------------------------------------------------
+# STM32G431 — Mikrocontroller
+# Eigenständig: die STM32-Basis beschreibt die SMPS-Serie H5 und passt für den G4 nicht.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "STMicroelectronics"
+category: "MCU (Arm Cortex-M4F), STM32G4-Serie"
+short_description: >
+  STM32G431 (Mainstream, 170 MHz, bis 128 KByte Flash). Erkannt werden die
+  Gehäuse UFBGA (I), LQFP (T), UFQFPN (U) und WLCSP (Y).
+datasheet: STM32G431_datasheet          # Zitierschlüssel in knowledge/documents.yaml
+factsheet_status: "am Datenblatt geprüft (DS12589 Rev 6)"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "STM32G431<pins><flash><package><temp>[<packing>]"
 part_options:                      # Bestellschlüssel, Kap. „Ordering information“
   pins:
@@ -21,19 +27,49 @@ part_options:                      # Bestellschlüssel, Kap. „Ordering informa
     only: ["6", "3"]
   packing:
     values_from: st.packing
-category: "MCU (Arm Cortex-M4F), STM32G4-Serie"
-manufacturer: "STMicroelectronics"
-short_description: >
-  STM32G431 (Mainstream, 170 MHz, bis 128 KByte Flash). Erkannt werden die
-  Gehäuse UFBGA (I), LQFP (T), UFQFPN (U) und WLCSP (Y).
-factsheet_status: "am Datenblatt geprüft (DS12589 Rev 6)"
-sources:
-  - {note: "STM32G431 Datenblatt DS12589 Rev 6, S. 194 (Tab. 101, Ordering information scheme)"}
-last_updated: "2026-11-26"
 
-# --- Beschaltung (pin_circuit_check) --------------------------------------
+# --- Betriebsmodi -------------------------------------------------------------------
+# BOOT0 kommt vom Pin PB8-BOOT0 oder aus dem Option-Bit nBOOT0 (Wahl über nBOOT_SEL);
+# gilt der Pin, wählt er zusammen mit nBOOT1 (ab Werk 1) die Boot-Quelle (Kap. 3.7).
+modes:
+  - mode_id: "BOOT"
+    description: "Boot-Quelle nach dem Reset: User-Flash (BOOT0 = 0) oder Systemspeicher mit ST-Bootloader (BOOT0 = 1, nBOOT1 = 1)."
+    selection_mechanism: "Pin PB8-BOOT0 (bei nBOOT_SEL = 1) bzw. Option-Bit nBOOT0"
+    options: ["USER_FLASH", "ST_BOOTLOADER"]
+
+mode_straps:
+  - sets_mode: "BOOT"
+    straps: {BOOT0: ["PB8-BOOT0", "PB8_BOOT0", "BOOT0"]}
+    encoding:
+      USER_FLASH:    {BOOT0: low}
+      ST_BOOTLOADER: {BOOT0: high}
+    criticality: "FIX"
+    sources: [{cite: STM32G431_datasheet, at: {section: "3.7 Boot modes", page: 19}}]
+
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["VDD"]
+      min_v: 1.71
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "VDD 1,71 … 3,6 V."
+      sources: [{cite: STM32G431_datasheet, at: {table: "17", page: 71}}]
+    - pins: ["VDDA"]
+      min_v: 1.62
+      max_v: 3.6
+      criticality: "FIX"
+      justification: >
+        VDDA 1,62 … 3,6 V mit ADC/Komparator; DAC braucht ≥ 1,71 V, OPAMP ≥ 2,0 V,
+        VREFBUF ≥ 2,4 V. Ohne Analogteile darf VDDA 0 V sein.
+      sources: [{cite: STM32G431_datasheet, at: {table: "17", page: 71}}]
+    - pins: ["VBAT"]
+      min_v: 1.55
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "VBAT 1,55 … 3,6 V."
+      sources: [{cite: STM32G431_datasheet, at: {table: "17", page: 71}}]
   required_parts:
     - id: "vdd_bypass"
       on_pin: "VDD"
@@ -49,7 +85,7 @@ power_topology:
       justification: >
         Abb. 16: „n x 100 nF +1 x 4.7 μF“ an n × VDD; jedes Versorgungspaar ist mit
         keramischen Kondensatoren nah am Pin zu entkoppeln.
-      sources: [{note: "STM32G431 Datenblatt DS12589 Rev 6, S. 68 (Abb. 16, Power supply scheme)"}]
+      sources: [{cite: STM32G431_datasheet, at: {figure: "16", page: 68}}]
     - id: "vdda_bypass"
       on_pin: "VDDA"
       kind: "C"
@@ -62,7 +98,7 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "Abb. 16: VDDA mit „10 nF +1 μF“ gegen VSSA (VREF+ mit 100 nF + 1 µF)."
-      sources: [{note: "STM32G431 Datenblatt DS12589 Rev 6, S. 68 (Abb. 16, Power supply scheme)"}]
+      sources: [{cite: STM32G431_datasheet, at: {figure: "16", page: 68}}]
     - id: "nrst_cap"
       on_pin: "RST"
       kind: "C"
@@ -77,9 +113,9 @@ power_topology:
       justification: >
         NRST hat einen internen Pull-up (R_PU 25…55 kΩ, Tab. 57); Abb. 27 empfiehlt
         0,1 µF als Filter gegen Störungen am Reset-Eingang.
-      sources: [{note: "STM32G431 Datenblatt DS12589 Rev 6, S. 116 (Tab. 57) und S. 117 (Abb. 27, Recommended NRST pin protection)"}]
+      sources: [{cite: STM32G431_datasheet, at: {table: "57", page: 116}}, {cite: STM32G431_datasheet, at: {figure: "27", page: 117}}]
 
-# --- Takt-Oszillatoren (oscillator_check) ------------------------------------
+# --- Takt-Oszillatoren --------------------------------------------------------------
 oscillators:
   - id: "LSE"
     label: "LSE (32,768 kHz)"
@@ -97,7 +133,7 @@ oscillators:
     bypass: {input: "OSC32_IN", freq_max: 1.0e+6}
     supply: ["VBAT", "VDD"]
     justification: "Tab. 41: Gmcritmax je LSEDRV-Stufe; S. 102: „An external resistor is not required between OSC32_IN and OSC32_OUT and it is forbidden to add one.“ Externer Takt bis 1 MHz (S. 99)."
-    sources: [{note: "STM32G431 Datenblatt DS12589 Rev 6, S. 99 (fLSE_ext) und S. 102 (Tab. 41)"}]
+    sources: [{cite: STM32G431_datasheet, at: {section: "fLSE_ext", page: 99}}, {cite: STM32G431_datasheet, at: {table: "41", page: 102}}]
   - id: "HSE"
     label: "HSE (4…48 MHz)"
     in: "OSC_IN"
@@ -111,4 +147,8 @@ oscillators:
     bypass: {input: "OSC_IN", freq_max: 48.0e+6}   # fHSE_ext 8…48 MHz (Range 1)
     supply: ["VDD"]
     justification: "S. 100: Quarz/Resonator 4…48 MHz, Tab. 40: Gm (Startup) max. 1,5 mA/V; REXT je nach Quarz (Abb. 21). Externer Takt an OSC_IN 8…48 MHz (S. 98)."
-    sources: [{note: "STM32G431 Datenblatt DS12589 Rev 6, S. 98 (fHSE_ext), S. 100 (Tab. 40), S. 101 (Abb. 21)"}]
+    sources: [{cite: STM32G431_datasheet, at: {section: "fHSE_ext", page: 98}}, {cite: STM32G431_datasheet, at: {table: "40", page: 100}}, {cite: STM32G431_datasheet, at: {figure: "21", page: 101}}]
+
+sources:
+  - {cite: STM32G431_datasheet, at: {table: "101", page: 194}}
+last_updated: "2026-12-19"

@@ -56,7 +56,7 @@ Library-Export: neu / geändert / entfällt):
 
 Nutzung:
   python partsdb/cli.py init-db
-  python partsdb/cli.py sync-library normalized_library.json --customer KUNDE --source pulsonix_report [--apply]
+  python partsdb/cli.py sync-library normalized_library.json --customer KUNDE --source pulsonix [--apply]
   python partsdb/cli.py query-library --customer KUNDE --name-stem D
   python partsdb/cli.py import normalized_parts.json --source octopart
   python partsdb/cli.py query --category dcdc_converter
@@ -122,8 +122,8 @@ PARTS_COLUMN_FIELDS = (
 # Isolationsfelder) nicht überschreiben. Unbekannte Quellen gelten als Digikey-Rang.
 SOURCE_RANK = {
     "manual": 3, "ex_cert": 3, "datasheet": 3,
-    "pulsonix_report": 2, "pulsonix": 2,
-    "digikey": 1, "octopart": 1,
+    "pulsonix": 2,
+    "digikey": 1, "octopart": 1, "lcsc": 1,
     "parts_list": 0.5,                 # grobe Werte aus einer Bauteilliste: unter Digikey
     "backup": 0,
 }
@@ -188,10 +188,179 @@ def _adopt_legacy_db() -> None:
     print(f"Bauteil-DB übernommen: {LEGACY_DB_PATH} -> {DB_PATH}")
 
 
+# --------------------------------------------------------------------------
+# Schutz der DB: Prüfung beim Öffnen, Sicherung vor dem Schreiben, Wiederherstellen
+# --------------------------------------------------------------------------
+# Anlass (2026-12-20): Die DB war beschädigt (Seitenverweise hinter das Dateiende) und es
+# gab keine Sicherung. Seitdem gilt:
+#   - Jeder Prozess prüft die DB beim ersten Öffnen (PRAGMA quick_check). Ist sie
+#     beschädigt, bricht jeder Zugriff mit DatabaseCorrupt ab — nie still weiterarbeiten
+#     und dabei die Schäden vergrößern; die Meldung nennt die letzte gute Sicherung.
+#   - Vor dem ersten Schreiben eines Prozesses entsteht eine Sicherung (SQLite-Online-
+#     Sicherung, konsistent auch während anderer Zugriffe), höchstens alle
+#     BACKUP_INTERVAL_H Stunden; gesichert wird nur eine geprüfte DB. BACKUP_KEEP
+#     Sicherungen bleiben liegen, dazu je Tag die erste (BACKUP_DAYS Tage).
+#   - Schreiber warten auf einen gerade schreibenden anderen Prozess (BUSY_TIMEOUT_S)
+#     statt abzubrechen.
+#   - `cli.py restore-backup` stellt die letzte gute Sicherung wieder her (die defekte
+#     Datei wird beiseitegelegt, nie gelöscht).
+# Kein WAL-Modus: die DB darf auf einem Netzlaufwerk liegen (CIRCUITXAMINER_PARTS_DB),
+# dort ist WAL nicht zulässig.
+BACKUP_KEEP = 20                 # jüngste Sicherungen, die immer liegen bleiben
+BACKUP_DAYS = 30                 # zusätzlich je Tag die erste Sicherung, so viele Tage
+BACKUP_INTERVAL_H = 1.0          # höchstens eine Sicherung je Stunde vor dem Schreiben
+BUSY_TIMEOUT_S = 30              # so lange wartet ein Zugriff auf einen anderen Schreiber
+
+_checked: set = set()            # DB-Dateien, die dieser Prozess geprüft hat
+_backed_up: set = set()          # DB-Dateien, vor deren Schreiben dieser Prozess gesichert hat
+
+
+class DatabaseCorrupt(sqlite3.DatabaseError):
+    """Die Bauteil-DB ist beschädigt; die Meldung sagt, wie sie wiederhergestellt wird."""
+
+
+def backup_dir() -> Path:
+    return DB_PATH.parent / "parts_backups"
+
+
+def _integrity(conn) -> str:
+    """'ok' oder die ersten Fehlerzeilen von PRAGMA quick_check."""
+    try:
+        rows = conn.execute("PRAGMA quick_check(5)").fetchall()
+    except sqlite3.DatabaseError as e:
+        return str(e)
+    return "\n".join(r[0] for r in rows)
+
+
+def list_backups() -> list[Path]:
+    """Sicherungen der DB, neueste zuerst (nur die automatischen/manuellen, nicht
+    beiseitegelegte defekte Dateien)."""
+    d = backup_dir()
+    return sorted(d.glob("parts_20*.db"), reverse=True) if d.is_dir() else []
+
+
+def _corrupt_message(detail: str) -> str:
+    good = list_backups()
+    hint = (f"Letzte Sicherung: {good[0]}\nWiederherstellen (App vorher schließen):\n"
+            f"  python capabilities/parts/partsdb/cli.py restore-backup"
+            if good else "Es gibt keine Sicherung — Neuaufbau nach capabilities/parts/CONTEXT.md.")
+    return (f"Bauteil-DB beschädigt: {DB_PATH}\n{detail.splitlines()[0] if detail else ''}\n"
+            f"Es wird nichts gelesen oder geschrieben, damit der Schaden nicht wächst.\n{hint}")
+
+
+def _connect(path: Path) -> sqlite3.Connection:
+    """Verbindung mit Wartezeit auf andere Schreiber; ist schon der Dateikopf unlesbar,
+    DatabaseCorrupt."""
+    conn = sqlite3.connect(path, timeout=BUSY_TIMEOUT_S)
+    try:
+        conn.execute("PRAGMA synchronous=FULL")
+    except sqlite3.DatabaseError as e:
+        conn.close()
+        if isinstance(e, sqlite3.OperationalError):        # z.B. gesperrt: kein Schaden
+            raise
+        raise DatabaseCorrupt(_corrupt_message(str(e))) from e
+    return conn
+
+
+def _prune_backups() -> None:
+    """Ältere Sicherungen löschen: es bleiben die BACKUP_KEEP jüngsten und je Tag der
+    letzten BACKUP_DAYS Tage die erste."""
+    from datetime import datetime, timedelta
+    files = list_backups()
+    keep = set(files[:BACKUP_KEEP])
+    first_of_day: dict = {}
+    for f in reversed(files):                              # älteste zuerst
+        first_of_day.setdefault(f.name[6:16], f)           # parts_YYYY-MM-DD_HHMMSS.db
+    limit = (datetime.now() - timedelta(days=BACKUP_DAYS)).strftime("%Y-%m-%d")
+    keep |= {f for day, f in first_of_day.items() if day >= limit}
+    for f in files:
+        if f not in keep:
+            f.unlink(missing_ok=True)
+
+
+def backup_db(force: bool = False) -> Path | None:
+    """Sicherung der DB nach parts_backups/parts_<Datum>_<Zeit>.db (SQLite-Online-
+    Sicherung). Ohne `force` nur, wenn die jüngste älter als BACKUP_INTERVAL_H ist.
+    Gesichert wird nur eine geprüfte DB (sonst DatabaseCorrupt). Rückgabe: Pfad oder None."""
+    import time
+    from datetime import datetime
+    if not DB_PATH.is_file():
+        return None
+    newest = list_backups()[:1]
+    if not force and newest and time.time() - newest[0].stat().st_mtime < BACKUP_INTERVAL_H * 3600:
+        return None
+    src = _connect(DB_PATH)
+    try:
+        detail = _integrity(src)
+        if detail != "ok":
+            raise DatabaseCorrupt(_corrupt_message(detail))
+        backup_dir().mkdir(parents=True, exist_ok=True)
+        dst_path = backup_dir() / f"parts_{datetime.now().strftime('%Y-%m-%d_%H%M%S')}.db"
+        dst = sqlite3.connect(dst_path)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close()
+    finally:
+        src.close()
+    _prune_backups()
+    return dst_path
+
+
+def _before_write() -> None:
+    """Von jeder schreibenden Funktion zuerst aufgerufen: einmal je Prozess und DB eine
+    Sicherung (backup_db, mit Mindestabstand)."""
+    if DB_PATH in _backed_up or not DB_PATH.is_file():     # neue DB: noch nichts zu sichern
+        return
+    backup_db()
+    _backed_up.add(DB_PATH)
+
+
+def restore_backup(path: Path | None = None) -> Path:
+    """Sicherung (Standard: die jüngste, die die Prüfung besteht) als DB einsetzen. Die
+    bisherige DB wird als parts_backups/defekt_<Zeit>.db beiseitegelegt, nie gelöscht.
+    Nur mit geschlossener App aufrufen. Rückgabe: die eingesetzte Sicherung."""
+    from datetime import datetime
+    candidates = [Path(path)] if path else list_backups()
+    for cand in candidates:
+        c = sqlite3.connect(f"file:{cand.as_posix()}?mode=ro", uri=True)
+        try:
+            ok = _integrity(c) == "ok"
+        finally:
+            c.close()
+        if ok:
+            break
+    else:
+        raise FileNotFoundError("Keine heile Sicherung gefunden in " + str(backup_dir()))
+    if DB_PATH.is_file():
+        backup_dir().mkdir(parents=True, exist_ok=True)
+        aside = backup_dir() / f"defekt_{datetime.now().strftime('%Y-%m-%d_%H%M%S')}.db"
+        DB_PATH.replace(aside)
+        for suffix in ("-journal", "-wal", "-shm"):        # Reste gehören zur alten Datei
+            extra = DB_PATH.with_name(DB_PATH.name + suffix)
+            if extra.is_file():
+                extra.replace(aside.with_name(aside.name + suffix))
+    src = sqlite3.connect(f"file:{cand.as_posix()}?mode=ro", uri=True)
+    dst = sqlite3.connect(DB_PATH)
+    try:
+        src.backup(dst)
+    finally:
+        src.close()
+        dst.close()
+    _checked.discard(DB_PATH)
+    return cand
+
+
 def get_connection() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     _adopt_legacy_db()
-    conn = sqlite3.connect(DB_PATH)
+    conn = _connect(DB_PATH)
+    if DB_PATH not in _checked:                  # einmal je Prozess und DB-Datei
+        detail = _integrity(conn)
+        if detail != "ok":
+            conn.close()
+            raise DatabaseCorrupt(_corrupt_message(detail))
+        _checked.add(DB_PATH)
     if DB_PATH not in _migrated:                 # einmal je Prozess und DB-Datei
         _migrated.add(DB_PATH)
         migrate_schema(conn)
@@ -200,6 +369,7 @@ def get_connection() -> sqlite3.Connection:
 
 
 def init_db() -> None:
+    _before_write()                              # Sicherung vor dem Schreiben
     conn = get_connection()
     conn.executescript(
         """
@@ -257,6 +427,7 @@ def init_db() -> None:
             match_checked TEXT,
             generic_category TEXT,
             generic_params_json TEXT,
+            pins_json TEXT,
             source TEXT,
             first_seen TEXT,
             last_verified TEXT,
@@ -299,15 +470,41 @@ def migrate_schema(conn: sqlite3.Connection) -> None:
         # aus der Library-Konvention (set_library_generic)
         ("library_parts", "generic_category", "TEXT"),
         ("library_parts", "generic_params_json", "TEXT"),
+        # Gate-Tabelle des Library-Teils: [[Gate, Symbol, Symbol-Pin, Footprint-Pin(s),
+        # Logic Name], …] (Pulsonix-Report „Part Details“)
+        ("library_parts", "pins_json", "TEXT"),
         ("parts", "ex_approved", "INTEGER"),
         # Lieferstand beim Lieferanten (set_availability): Bestand + Abfragedatum
         ("parts", "stock", "INTEGER"),
         ("parts", "stock_checked", "TEXT"),
+        # Puffer der Online-Pinnings: Prüfsumme des Stands, der ins Factsheet übernommen
+        # (bzw. mit ihm abgeglichen) ist; weicht `checksum` ab, ist der Stand ungeprüft
+        ("part_pinouts", "reviewed_checksum", "TEXT"),
+        ("part_pinouts", "reviewed", "TEXT"),
     ):
         existing = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
         if existing and column not in existing:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
             added.append(f"{table}.{column}")
+    # Pinning aus Online-Quellen (EasyEDA …): Rohdaten je MPN und Quelle, nicht in der
+    # Grund-DB (Lizenz der Quelle); status "ok" oder "not_found" (kein erneuter Abruf)
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS part_pinouts (
+            mpn TEXT NOT NULL,
+            source TEXT NOT NULL,
+            status TEXT NOT NULL,
+            source_id TEXT,
+            source_name TEXT,
+            package TEXT,
+            pins_json TEXT,
+            pads_json TEXT,
+            datasheet_url TEXT,
+            checksum TEXT,
+            fetched TEXT NOT NULL,
+            reviewed_checksum TEXT,
+            reviewed TEXT,
+            PRIMARY KEY (mpn, source)
+        )""")
     if added:
         print(f"Schema ergänzt: {', '.join(added)}")
 
@@ -321,6 +518,7 @@ def reset_parts() -> None:
     CAD-Daten, die nicht ohne Weiteres reproduzierbar sind. Die
     MPN-Verknüpfungen in library_parts.mpn werden mit zurückgesetzt,
     damit keine Verweise auf gelöschte parts stehen bleiben."""
+    _before_write()                              # Sicherung vor dem Schreiben
     conn = get_connection()
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
@@ -443,6 +641,7 @@ def upsert_records(records: list[dict], source: str, dry_run: bool = False) -> d
 
     `dry_run`: validiert + merged wie sonst, schreibt aber nichts. Für Vorschau/
     --dry-run; imported_mpns enthält dann die Records, die geschrieben WÜRDEN."""
+    _before_write()                              # Sicherung vor dem Schreiben
     conn = get_connection()
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
@@ -576,7 +775,8 @@ def upsert_records(records: list[dict], source: str, dry_run: bool = False) -> d
 
 # Stammdatenfelder, die ein Library-Abgleich vergleicht und überschreibt.
 LIBRARY_SYNC_FIELDS = ("description", "family", "name_stem", "part_type", "pin_count",
-                       "footprint", "value_raw", "article_no", "last_saved_pulsonix")
+                       "footprint", "value_raw", "article_no", "last_saved_pulsonix",
+                       "pins_json")
 # Ändert sich eines davon, stimmt die bisherige MPN-Zuordnung womöglich nicht mehr:
 # Verknüpfung lösen, damit der nächste Anreicherungslauf sie neu prüft.
 LIBRARY_RELINK_FIELDS = ("value_raw", "article_no")
@@ -611,6 +811,7 @@ def sync_library_parts(records: list[dict], customer: str, source: str, apply: b
             continue
         incoming[(rec.get("partition"), rec["part_name"])] = {**rec, "customer": customer}
 
+    _before_write()                              # Sicherung vor dem Schreiben
     conn = get_connection()
     conn.row_factory = sqlite3.Row
     existing = {(r["partition"], r["part_name"]): dict(r) for r in conn.execute(
@@ -675,6 +876,8 @@ def sync_library_parts(records: list[dict], customer: str, source: str, apply: b
         for item in result["removed"]:
             conn.execute("DELETE FROM library_parts WHERE customer=? AND partition IS ? AND part_name=?",
                          (customer, item["partition"], item["part_name"]))
+        # Der Export ist die Wahrheit: jede Zeile des Kunden stammt jetzt aus dieser Quelle
+        conn.execute("UPDATE library_parts SET source=? WHERE customer=?", (source, customer))
     conn.close()
     result["applied"] = True
     return result
@@ -738,6 +941,7 @@ def set_library_part_match_status(library_part_id: int, status: str, note: str |
 
     Von Hand gesetzte Status ('manual_...') werden nie überschrieben - eine
     menschliche Beurteilung wiegt schwerer als ein automatischer Lauf."""
+    _before_write()                              # Sicherung vor dem Schreiben
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT match_status FROM library_parts WHERE id=?", (library_part_id,))
@@ -760,6 +964,7 @@ def link_library_part_to_mpn(library_part_id: int, mpn: str) -> None:
     parametrischen Ebene (parts): dieselbe MPN kann an mehreren
     library_parts aus verschiedenen Libraries hängen, dadurch
     bleibt nachvollziehbar, woher ein Bauteil ursprünglich kam."""
+    _before_write()                              # Sicherung vor dem Schreiben
     conn = get_connection()
     cur = conn.cursor()
     # Eine manuelle Beurteilung bleibt unangetastet. Ein automatisch
@@ -806,6 +1011,7 @@ def set_availability(items: dict[str, dict], checked: str | None = None) -> int:
     ein fehlender Status lässt den bisherigen stehen. `checked` = Abfragedatum
     (Standard heute). Rückgabe: Zahl der geänderten Zeilen; unbekannte MPNs zählen nicht."""
     checked = checked or date.today().isoformat()
+    _before_write()                              # Sicherung vor dem Schreiben
     conn = get_connection()
     changed = 0
     for mpn, info in items.items():
@@ -819,6 +1025,75 @@ def set_availability(items: dict[str, dict], checked: str | None = None) -> int:
     conn.commit()
     conn.close()
     return changed
+
+
+def set_pinout(mpn: str, source: str, record: dict | None, fetched: str | None = None) -> None:
+    """Pinning einer Online-Quelle zur MPN ablegen (ersetzt den alten Stand dieser Quelle).
+    record: {source_id, source_name, package, pins: {Pin-Nummer: Name}, pads: [{num, pos:
+    [x, y] mm von oben, size}], datasheet_url} oder None = bei der Quelle nicht gefunden.
+    Die Prüfsumme über Pins und Pads zeigt später, ob sich die Quelle geändert hat; der
+    Prüfvermerk (`reviewed_checksum`, mark_pinout_reviewed) bleibt beim Neuabruf stehen."""
+    import hashlib
+    fetched = fetched or date.today().isoformat()
+    _before_write()                              # Sicherung vor dem Schreiben
+    conn = get_connection()
+    old = conn.execute("SELECT reviewed_checksum, reviewed FROM part_pinouts "
+                       "WHERE mpn = ? AND source = ?", (mpn, source)).fetchone() or (None, None)
+    if record is None:
+        conn.execute("INSERT OR REPLACE INTO part_pinouts (mpn, source, status, fetched, "
+                     "reviewed_checksum, reviewed) VALUES (?, ?, 'not_found', ?, ?, ?)",
+                     (mpn, source, fetched, *old))
+    else:
+        pins = json.dumps(record.get("pins") or {}, ensure_ascii=False, sort_keys=True)
+        pads = json.dumps(record.get("pads") or [], ensure_ascii=False, sort_keys=True)
+        conn.execute(
+            "INSERT OR REPLACE INTO part_pinouts (mpn, source, status, source_id, source_name, "
+            "package, pins_json, pads_json, datasheet_url, checksum, fetched, "
+            "reviewed_checksum, reviewed) VALUES (?, ?, 'ok', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (mpn, source, record.get("source_id"), record.get("source_name"),
+             record.get("package"), pins, pads, record.get("datasheet_url"),
+             hashlib.sha256((pins + pads).encode()).hexdigest()[:16], fetched, *old))
+    conn.commit()
+    conn.close()
+
+
+def mark_pinout_reviewed(mpn: str, source: str, reviewed: str | None = None) -> bool:
+    """Den abgelegten Stand einer Quelle als geprüft vermerken: er ist ins Factsheet
+    übernommen bzw. mit dessen Pins abgeglichen (Prüfsumme + Datum). False, wenn es für
+    MPN und Quelle keinen Stand gibt."""
+    reviewed = reviewed or date.today().isoformat()
+    _before_write()                              # Sicherung vor dem Schreiben
+    conn = get_connection()
+    cur = conn.execute("UPDATE part_pinouts SET reviewed_checksum = checksum, reviewed = ? "
+                       "WHERE mpn = ? AND source = ? AND status = 'ok'", (reviewed, mpn, source))
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
+
+
+def pinout_unreviewed(rec: dict) -> bool:
+    """Liegt ein abgelegter Stand vor, der noch nicht (oder in anderer Fassung) geprüft ist?"""
+    return rec.get("status") == "ok" and rec.get("reviewed_checksum") != rec.get("checksum")
+
+
+def get_pinouts(mpn: str | None) -> list[dict]:
+    """Alle abgelegten Online-Pinnings einer MPN (auch "not_found"), Pins/Pads ausgepackt;
+    mpn None = der ganze Puffer."""
+    conn = get_connection()
+    conn.row_factory = sqlite3.Row
+    if mpn is None:
+        rows = conn.execute("SELECT * FROM part_pinouts ORDER BY mpn, source").fetchall()
+    else:
+        rows = conn.execute("SELECT * FROM part_pinouts WHERE mpn = ? ORDER BY source",
+                            (mpn,)).fetchall()
+    conn.close()
+    out = []
+    for r in rows:
+        d = dict(r)
+        d["pins"] = json.loads(d.pop("pins_json") or "{}")
+        d["pads"] = json.loads(d.pop("pads_json") or "[]")
+        out.append(d)
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -1230,6 +1505,7 @@ def set_library_generic(customer: str, generic: dict) -> int:
     changed = 0
     current = {(r["partition"], r["part_name"]): (r["generic_category"], r["generic_params"])
                for r in library_generic_inputs(customer)}
+    _before_write()                              # Sicherung vor dem Schreiben
     conn = get_connection()
     with conn:
         for key, old in current.items():
@@ -1286,6 +1562,26 @@ def library_part_names(customer: str | None = None) -> list[tuple[str, str, str 
             else conn.execute(sql)).fetchall()
     conn.close()
     return [(r[0], r[1], r[2]) for r in rows]
+
+
+LIBRARY_RECORD_FIELDS = ("part_name", "partition", "article_no", "value_raw", "footprint",
+                         "description", "family", "name_stem", "pin_count", "mpn", "pins_json")
+
+
+def library_records(customer: str) -> list[dict]:
+    """Stammdaten aller library_parts eines Kunden (nur lesend): die Felder aus
+    LIBRARY_RECORD_FIELDS, `pins_json` gelesen als `pins` ([Gate, Symbol, Symbol-Pin,
+    Footprint-Pin(s), Logic Name] je Symbol-Pin, leer ohne Gate-Tabelle), `mpn` = verknüpfte
+    Hersteller-MPN oder None. Grundlage für library_check und das Library-Audit."""
+    conn = get_connection()
+    conn.row_factory = sqlite3.Row
+    rows = [dict(r) for r in conn.execute(
+        f"SELECT {', '.join(LIBRARY_RECORD_FIELDS)} FROM library_parts WHERE customer = ? "
+        f"ORDER BY partition, part_name", (customer,))]
+    conn.close()
+    for r in rows:
+        r["pins"] = json.loads(r.pop("pins_json") or "[]")
+    return rows
 
 
 def resolve_library_part(part_name: str, customer: str | None = None) -> dict | None:
@@ -1492,6 +1788,7 @@ def remove_parts(mpns: list[str], reason: str | None = None) -> dict:
     Gedacht für Fehlzuordnungen, die erst nach dem Import auffallen. Die
     betroffenen library_parts werden wieder freigegeben und mit einem
     Vermerk versehen, damit ein Folgelauf sie nicht blind erneut zieht."""
+    _before_write()                              # Sicherung vor dem Schreiben
     conn = get_connection()
     cur = conn.cursor()
     entfernt, geloest = 0, 0
@@ -1520,6 +1817,7 @@ def rename_category(old: str, new: str, mpns: list[str] | None = None) -> dict:
     Gruppe und wird gemeldet. Generische library_parts der alten Gruppe ziehen bei einer
     vollständigen Umbenennung mit."""
     schema = load_category_schema(new)
+    _before_write()                              # Sicherung vor dem Schreiben
     conn = get_connection()
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
@@ -1734,12 +2032,32 @@ def cmd_coverage(args: argparse.Namespace) -> None:
         print(f"\nBaseline gespeichert: {args.save}")
 
 
+def cmd_check_db() -> None:
+    """DB prüfen und die Sicherungen nennen (ohne get_connection: auch eine beschädigte
+    DB lässt sich so ansehen)."""
+    conn = sqlite3.connect(f"file:{DB_PATH.as_posix()}?mode=ro", uri=True)
+    try:
+        detail = _integrity(conn)
+    finally:
+        conn.close()
+    print(f"{DB_PATH}: {'in Ordnung' if detail == 'ok' else 'BESCHÄDIGT'}")
+    if detail != "ok":
+        print(detail)
+    for f in list_backups():
+        print(f"  Sicherung {f.name}  {f.stat().st_size // 1024} KB")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Bauteildatenbank CLI")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("init-db", help="Legt die SQLite-DB inkl. Tabellen an")
     sub.add_parser("reset-parts", help="Verwirft parts/part_params (library_parts bleibt) und legt sie neu an")
+    sub.add_parser("check-db", help="Bauteil-DB prüfen (quick_check) und Sicherungen auflisten")
+    sub.add_parser("backup", help="Sicherung der Bauteil-DB jetzt anlegen (parts_backups/)")
+    p_restore = sub.add_parser("restore-backup",
+                               help="jüngste heile Sicherung einsetzen (App vorher schließen)")
+    p_restore.add_argument("--file", help="bestimmte Sicherung statt der jüngsten")
 
     p_seed_x = sub.add_parser("export-seed", help="Grund-DB (parts/part_params, ohne Library) schreiben")
     p_seed_x.add_argument("file", nargs="?", default=str(SEED_PATH))
@@ -1818,6 +2136,9 @@ def main() -> None:
         "coverage": lambda: cmd_coverage(args),
         "init-db": lambda: init_db(),
         "reset-parts": lambda: reset_parts(),
+        "check-db": lambda: cmd_check_db(),
+        "backup": lambda: print(f"Sicherung: {backup_db(force=True)}"),
+        "restore-backup": lambda: print(f"Wiederhergestellt aus {restore_backup(args.file)}"),
         "import": lambda: cmd_import(args),
         "export-seed": lambda: print(f"{export_seed(Path(args.file))} Bauteile -> {args.file}"),
         "import-seed": lambda: print(json.dumps(import_seed(Path(args.file)), indent=2,

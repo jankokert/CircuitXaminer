@@ -20,6 +20,7 @@ options:
       "J": "8 Pins"
       "K": "32 Pins"
       "C": "48 Pins"
+      "N": "56 Pins"
       "R": "64 Pins / 68 Pins"
       "M": "80 Pins"
       "V": "100 Pins"
@@ -31,6 +32,7 @@ options:
       "J": {pins: 8}
       "K": {pins: 32}
       "C": {pins: 48}
+      "N": {pins: 56}
       "M": {pins: 80}
       "V": {pins: 100}
       "Z": {pins: 144}
@@ -39,6 +41,7 @@ options:
     sources:
       - {cite: STM32H573_datasheet, at: {section: "7 Ordering information", page: 275}}
       - {note: "Bauteil-DB (Digikey), Gegenprobe über mehrere Serien: STM32C011J6M6 (J, 8-SO), STM32C031K6T3 (K), STM32C542CCT6 (C, 48-LQFP)"}
+      - {cite: STM32U535_datasheet, at: {section: "7 Ordering information", page: 296}}   # N = 56; J = 72 Pins beim U5 (Factsheet)
   flash:
     meaning: "Flash-Größe"
     values:

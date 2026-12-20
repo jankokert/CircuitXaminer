@@ -37,6 +37,7 @@ TYPE_META = {
     "diode":      ("▷│", "Diode"),
     "transistor": ("🔺", "Transistor"),
     "fuse":       ("⚡", "Sicherung"),
+    "battery":    ("🔋", "Batterie / Akku"),
 }
 
 # Farbe je Feld-Gruppe (deterministisch nach sortiertem Namen vergeben). Kräftige,

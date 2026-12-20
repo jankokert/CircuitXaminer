@@ -1,0 +1,29 @@
+{
+  "category": "mpu",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Mikroprozessoren (MPU, Digikey 'Microprocessors'): Prozessorkern mit externem Arbeitsspeicher (DDR) und meist externem Programmspeicher, typisch für Linux-Systeme. Abgrenzung: Mikrocontroller mit internem Flash gehören zu 'mcu', DSPs zu 'dsp'.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "compute.core",
+    "compute.clock_speed",
+    "general.interface"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "general.interface": {
+      "description": "Weitere Schnittstellen als normierte Liste (Digikey 'Additional Interfaces')."
+    }
+  },
+  "fields": {
+    "ram_controller": {
+      "type": "string",
+      "description": "Unterstützter Arbeitsspeicher laut Digikey 'RAM Controllers', z.B. 'LVDDR, LVDDR2, DDR2'."
+    }
+  }
+}

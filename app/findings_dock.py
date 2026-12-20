@@ -86,6 +86,7 @@ class FindingsDock(QDockWidget):
     finding_activated = Signal(object)           # finding-dict (Klick/Doppelklick)
     rerun_requested = Signal()                   # Re-Run-Button gedrückt
     calc_requested = Signal(str)                 # „Rechnung öffnen“ -> Kennung (vorlage@RefDes)
+    source_requested = Signal(dict)              # „Quelle öffnen“ -> interner Betrachter
 
     def __init__(self, parent=None):
         super().__init__("Checker Findings", parent)
@@ -417,21 +418,31 @@ class FindingsDock(QDockWidget):
         menu.addSeparator()
         a_calc = menu.addAction("Rechnung öffnen")
         a_calc.setEnabled(bool(f.get("calc")))
-        # Quelle öffnen ▸ je Quelle ein Eintrag; öffnet das Dokument im Standard-Viewer
-        # (mit #page=N — ob der Viewer die Seite anspringt, liegt an ihm).
+        # Quelle öffnen ▸ je Quelle ein Eintrag: Datenblatt im internen Betrachter, die
+        # Stelle markiert (fehlt die PDF, fragt das Hauptfenster nach dem Laden).
+        # Im PDF-Programm öffnen ▸ dasselbe extern mit #page=N (ob der Viewer springt,
+        # liegt an ihm).
         src_menu = menu.addMenu("Quelle öffnen")
-        open_src = []
+        ext_menu = menu.addMenu("Im PDF-Programm öffnen")
+        open_src, open_ext = [], []
         for s in f.get("sources") or []:
-            act = src_menu.addAction(bibliography.source_label(s, self._docs))
+            label = bibliography.source_label(s, self._docs)
+            act = src_menu.addAction(label)
+            ok = bibliography.openable(s, self._docs)
+            act.setEnabled(ok)
+            act.setToolTip(f"„{s['quote']}“" if ok and s.get("quote") else
+                           "" if ok else "Dokument nicht in knowledge/documents.yaml")
+            open_src.append((act, s))
             url = bibliography.source_url(s, self._docs)
+            act = ext_menu.addAction(label)
             act.setEnabled(bool(url))
             if not url:
                 act.setToolTip("Dokument nicht in knowledge/documents.yaml oder Datei fehlt")
-            elif s.get("quote"):
-                act.setToolTip(f"„{s['quote']}“")
-            open_src.append((act, url))
-        src_menu.setEnabled(bool(open_src))
+            open_ext.append((act, url))
+        src_menu.setEnabled(any(a.isEnabled() for a, _ in open_src))
+        ext_menu.setEnabled(any(a.isEnabled() for a, _ in open_ext))
         src_menu.setToolTipsVisible(True)
+        ext_menu.setToolTipsVisible(True)
         menu.addSeparator()
         # Pivot: bei RefDes-Gruppierung -> "Alle <checker> Meldungen" (auf Checker
         # umschalten); steht die Gruppierung schon auf Checker -> "Alle <refdes>".
@@ -460,7 +471,9 @@ class FindingsDock(QDockWidget):
         elif chosen is a_just:
             QApplication.clipboard().setText(" ".join(str(f.get("justification", "")).split()))
         elif any(chosen is act for act, _ in open_src):
-            QDesktopServices.openUrl(QUrl(next(u for act, u in open_src if act is chosen)))
+            self.source_requested.emit(next(s for act, s in open_src if act is chosen))
+        elif any(chosen is act for act, _ in open_ext):
+            QDesktopServices.openUrl(QUrl(next(u for act, u in open_ext if act is chosen)))
         elif chosen is a_pivot:
             self._set_group(pivot_key)               # _rebuild läuft synchron
             self._select_finding(f)                  # denselben Eintrag erneut markieren

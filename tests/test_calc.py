@@ -119,6 +119,14 @@ def test_xtal_vorschlag_negativ_wenn_parasitaer_zu_gross():
     assert sug.snapped is None and sug.value < 0 and "negativ" in sug.note
 
 
+def test_vorschlag_nennt_die_fehlende_eingabe():
+    vals = {"C_pin,in": 3 * pF, "C_pin,out": 3 * pF, "C_1": 6.8 * pF, "C_2": 6.8 * pF}
+    inst = calcengine.Instance("xtal_load", refs={"Q": "Z5", "IC": "D1"}, values=vals)
+    sug = inst.evaluate().suggests[0]
+    assert sug.value is None and sug.note.startswith("nicht lösbar: es fehlt ")
+    assert "(C_L)" in sug.note and "oder" not in sug.note
+
+
 def test_xtal_optionale_eingabe_fehlt():
     res = _xtal().evaluate()
     assert res.value("Δf/f") is None                     # C_0/C_m nicht bekannt
@@ -156,6 +164,17 @@ def test_seite_und_zustand():
     assert st["q"]["C_2"]["joined"] and st["joints"] == {"C_12": True}
     assert st["any_changed"] and st["vcls"] in ("ok", "warn")
     assert "E12" in st["sugg"][0]["h"] and "C<sub>1,2</sub>" in st["sugg"][0]["h"]
+
+
+def test_quelle_mit_fundstelle_wird_klickbar():
+    """Liefert die Auflösung eine Fundstelle ({cite, at}), trägt die Herkunft sie als
+    data-cite — ein Klick öffnet sie im internen Betrachter (calc_dock.open_source)."""
+    import calchtml
+    inst = _xtal()
+    src = {"cite": "X_datasheet", "at": {"table": "59", "page": 167}}
+    html = calchtml.page(inst, inst.evaluate(), resolve=lambda s: ("Tab. 59", "", None, src))
+    assert 'class="src link"' in html and "data-cite=" in html and "X_datasheet" in html
+    assert "data-cite=" not in calchtml.page(inst, inst.evaluate())   # ohne Bibliografie
 
 
 def test_freier_rechner_alle_eingaben_frei():
@@ -217,19 +236,21 @@ def test_param_source_ueber_mpn():
 
 def test_calc_source_anzeige_tooltip():
     import bibliography
-    label, tip, url = bibliography.calc_source(
+    label, tip, url, cite = bibliography.calc_source(
         {"text": "D1 · Factsheet LSE", "note": "C_IO, typisch",
          "sources": [{"cite": "X_datasheet", "at": {"table": "59", "page": 167}}]}, DOCS)
     assert label == "D1 · Factsheet LSE · Tab. 59 · S. 167"
     assert "DS1 · Rev. 5 · 2025-05" in tip and "Fundstelle: Tab. 59 · S. 167" in tip
     assert "X-gibt-es-nicht_Rev-5.pdf (nicht vorhanden)" in tip and "C_IO, typisch" in tip
     assert url is None                                     # Datei fehlt -> kein Link
-    label, tip, url = bibliography.calc_source(
+    assert cite == {"cite": "X_datasheet", "at": {"table": "59", "page": 167}}  # Betrachter
+    label, tip, url, cite = bibliography.calc_source(
         {"text": "Z5 · Bauteil-DB", "mpn": "Q-107-T", "param": "load_capacitance",
          "url": "https://example.com/q.pdf"}, DOCS)
     assert label == "Z5 · Bauteil-DB · Tab. Std · S. 2" and "max. 4,5 pF" in tip
     assert url == "https://example.com/q.pdf"              # Datei fehlt -> Hersteller-Link
-    assert bibliography.calc_source("Annahme", DOCS) == ("Annahme", "", None)
+    assert cite["cite"] == "Q_datasheet"
+    assert bibliography.calc_source("Annahme", DOCS) == ("Annahme", "", None, None)
 
 
 def test_eingabe_gleich_ausgangswert_ist_nicht_geaendert():

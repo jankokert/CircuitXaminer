@@ -1,42 +1,191 @@
-# CircuitXaminer – Factsheet: LAN8710A (Ethernet-PHY 10/100, MII/RMII)
-# ---------------------------------------------------------------------------
-# Ethernet-Transceiver mit eigenem 1,2-V-Kernregler (Ausgang VDDCR, braucht Kondensatoren
-# nach GND) und Bias-Widerstand an RBIAS. Takt: 25-MHz-Quarz an XTAL1/XTAL2 oder ein
-# externer Takt an XTAL1/CLKIN — im RMII-Betrieb typisch 50 MHz (REF_CLK).
-# PHY-Adresse und Betriebsart werden beim Reset über Straps an den RX-Pins gelesen; sie
-# sind hier noch nicht beschrieben.
-# ---------------------------------------------------------------------------
+# LAN8710A — Ethernet-PHY 10/100, MII/RMII
+# Eigener 1,2-V-Kernregler (VDDCR), Bias-Widerstand an RBIAS; Takt 25-MHz-Quarz oder
+# externer Takt an XTAL1/CLKIN (RMII typisch 50 MHz). Straps an den RX-Pins (PHY-Adresse,
+# Betriebsart, REGOFF, nINTSEL) noch nicht als Straps beschrieben (Pin-Funktionen ja).
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Microchip (SMSC)"
+category: "Ethernet-PHY 10/100 (MII/RMII)"
+datasheet: LAN8710A_datasheet           # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  10BASE-T/100BASE-TX-Transceiver mit MII- und RMII-Schnittstelle, HP-Auto-MDIX und
+  internem 1,2-V-Regler für den Kern (VDDCR). Versorgung VDDIO 1,62 … 3,6 V, analog
+  VDD1A/VDD2A 3,0 … 3,6 V. Digitale Pins nicht 5-V-fest.
+factsheet_status: "aus dem Datenblatt erfasst (Rev. 1.4, 23.08.2012), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "LAN8710A[<temp>]<package>[<packing>]"
-part_options:
+part_options:                      # Order Numbers (S. 2)
   temp:
     meaning: "Temperaturbereich"
     values: {"I": "industriell, –40 … 85 °C"}
   package:
     meaning: "Gehäuse"
     values:
-      "EZC": "QFN-32, 5 × 5 mm, kommerziell 0 … 70 °C"
+      "EZC": "QFN-32, 5 × 5 mm, 0 … 85 °C"
       "EZK": "QFN-32, 5 × 5 mm, industriell –40 … 85 °C"
     specs:
       "EZC": {family: QFN, pins: 32, body: "5x5", ep: true}
       "EZK": {family: QFN, pins: 32, body: "5x5", ep: true}
   packing:
     meaning: "Verpackung"
-    values: {"TR": "Rolle"}
-manufacturer: "Microchip (SMSC)"
-category: "Ethernet-PHY 10/100 (MII/RMII)"
-short_description: >
-  10BASE-T/100BASE-TX-Transceiver mit MII- und RMII-Schnittstelle, HP-Auto-MDIX und
-  internem 1,2-V-Regler für den Kern (VDDCR). Versorgung VDDIO 1,6 … 3,6 V, analog
-  VDD1A/VDD2A 3,3 V.
-factsheet_status: "KI-recherchiert, ungeprüft"
-sources:
-  - {note: "LAN8710A/LAN8710Ai Datenblatt, Microchip, Kap. 2 „Pin Description“ und Kap. 3.7 „Clocking“"}
-last_updated: "2026-12-05"
+    values: {"TR": "Rolle, 4000 Stück"}
 
-modes: []
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: LAN8710A_datasheet, at: {table: "2.8", page: 17}}
+pins:                              # Tab. 2.1–2.8 (S. 10–17), QFN-32 mit Exposed Pad
+  - {name: "VDD2A", pin_type: "PWR", function: "Analogversorgung Kanal 2 und interner Regler, 3,3 V", pin_numbers: ["1"]}
+  - {name: "LED2/nINTSEL", pin_type: "B", signal: "digital", function: "LED 2; beim Reset Strap: Pin 18 als nINT oder TXER", pin_numbers: ["2"]}
+  - {name: "LED1/REGOFF", pin_type: "B", signal: "digital", function: "LED 1; beim Reset Strap: interner Kernregler aus", pin_numbers: ["3"]}
+  - {name: "XTAL2", pin_type: "OCLK", function: "Quarzausgang; bei externem Takt offen", pin_numbers: ["4"]}
+  - {name: "XTAL1/CLKIN", pin_type: "ICLK", function: "Quarzeingang bzw. externer Takt (25 MHz MII, 50 MHz RMII)", pin_numbers: ["5"]}
+  - {name: "VDDCR", pin_type: "OPWR", function: "Kernspannung 1,2 V aus dem internen Regler", pin_numbers: ["6"]}
+  - {name: "RXCLK/PHYAD1", pin_type: "O", signal: "digital", function: "Empfangstakt (MII); beim Reset Strap PHY-Adresse Bit 1", pin_numbers: ["7"]}
+  - {name: "RXD3/PHYAD2", pin_type: "O", signal: "digital", function: "Empfangsdaten 3 (MII); beim Reset Strap PHY-Adresse Bit 2", pin_numbers: ["8"]}
+  - {name: "RXD2/RMIISEL", pin_type: "O", signal: "digital", function: "Empfangsdaten 2 (MII); beim Reset Strap MII oder RMII", pin_numbers: ["9"]}
+  - {name: "RXD1/MODE1", pin_type: "O", signal: "digital", function: "Empfangsdaten 1; beim Reset Strap Betriebsart Bit 1", pin_numbers: ["10"]}
+  - {name: "RXD0/MODE0", pin_type: "O", signal: "digital", function: "Empfangsdaten 0; beim Reset Strap Betriebsart Bit 0", pin_numbers: ["11"]}
+  - {name: "VDDIO", pin_type: "PWR", function: "Versorgung der Ein-/Ausgänge", pin_numbers: ["12"]}
+  - {name: "RXER/RXD4/PHYAD0", pin_type: "O", signal: "digital", function: "Empfangsfehler; beim Reset Strap PHY-Adresse Bit 0", pin_numbers: ["13"]}
+  - {name: "CRS", pin_type: "O", signal: "digital", function: "Carrier Sense (MII)", pin_numbers: ["14"]}
+  - {name: "COL/CRS_DV/MODE2", pin_type: "O", signal: "digital", function: "Kollision (MII) bzw. CRS_DV (RMII); beim Reset Strap Betriebsart Bit 2", pin_numbers: ["15"]}
+  - {name: "MDIO", pin_type: "B", signal: "digital", function: "Management-Daten", pin_numbers: ["16"]}
+  - {name: "MDC", pin_type: "I", signal: "digital", function: "Management-Takt", pin_numbers: ["17"]}
+  - {name: "nINT/TXER/TXD4", pin_type: "B", signal: "digital", function: "Interrupt (Open Drain) oder Sendefehler, je nach Strap nINTSEL", pin_numbers: ["18"]}
+  - {name: "nRST", pin_type: "I", signal: "digital", function: "Reset, aktiv low", pin_numbers: ["19"]}
+  - {name: "TXCLK", pin_type: "O", signal: "digital", function: "Sendetakt (MII)", pin_numbers: ["20"]}
+  - {name: "TXEN", pin_type: "I", signal: "digital", function: "Sendefreigabe", pin_numbers: ["21"]}
+  - {name: "TXD0", pin_type: "I", signal: "digital", function: "Sendedaten 0", pin_numbers: ["22"]}
+  - {name: "TXD1", pin_type: "I", signal: "digital", function: "Sendedaten 1", pin_numbers: ["23"]}
+  - {name: "TXD2", pin_type: "I", signal: "digital", function: "Sendedaten 2 (MII)", pin_numbers: ["24"]}
+  - {name: "TXD3", pin_type: "I", signal: "digital", function: "Sendedaten 3 (MII)", pin_numbers: ["25"]}
+  - {name: "RXDV", pin_type: "O", signal: "digital", function: "Empfangsdaten gültig (MII)", pin_numbers: ["26"]}
+  - {name: "VDD1A", pin_type: "PWR", function: "Analogversorgung Kanal 1, 3,3 V", pin_numbers: ["27"]}
+  - {name: "TXN", pin_type: "B", function: "Sendepaar minus (Auto-MDIX)", pin_numbers: ["28"]}
+  - {name: "TXP", pin_type: "B", function: "Sendepaar plus (Auto-MDIX)", pin_numbers: ["29"]}
+  - {name: "RXN", pin_type: "B", function: "Empfangspaar minus (Auto-MDIX)", pin_numbers: ["30"]}
+  - {name: "RXP", pin_type: "B", function: "Empfangspaar plus (Auto-MDIX)", pin_numbers: ["31"]}
+  - {name: "RBIAS", pin_type: "I", signal: "analog", function: "Bias-Widerstand 12,1 kΩ nach Masse", pin_numbers: ["32"]}
+  - {name: "VSS", pin_type: "GND", function: "Masse, Exposed Pad mit Via-Feld zur Massefläche", pin_numbers: ["EP"],
+     sources: [{cite: LAN8710A_datasheet, at: {table: "2.7", page: 16}}]}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
+function_aliases:
+  VSS: ["GND"]
+
+# --- Betriebsmodi -------------------------------------------------------------------
+# Konfigurations-Straps (Kap. 3.7, S. 36–38), gelatcht bei POR und nRST. Interne Pulls
+# laut Pin-Tabelle: MODE0–2 und nINTSEL Pull-up, PHYAD0–2, RMIISEL, REGOFF Pull-down.
+# REGOFF und nINTSEL teilen sich den Pin mit LED1/LED2; deren Polarität folgt dem Strap
+# (Kap. 3.8.1, Abb. 3.7/3.8). Pull-ups für diese beiden nach VDD2A, sonst nach VDDIO.
+modes:
+  - mode_id: "MAC_INTERFACE"
+    description: "MAC-Schnittstelle MII oder RMII."
+    selection_mechanism: "Strap RMIISEL (RXD2), Default MII über internen Pull-down"
+    options: ["MII", "RMII"]
+  - mode_id: "PHY_ADDRESS"
+    description: "SMI-Adresse 0 … 7 (größere Adressen nur per Register)."
+    selection_mechanism: "Straps PHYAD0–2, Default 0"
+    options: ["ADDR_0", "ADDR_1", "ADDR_2", "ADDR_3", "ADDR_4", "ADDR_5", "ADDR_6", "ADDR_7"]
+  - mode_id: "PHY_MODE"
+    description: >
+      Betriebsart des 10/100-Blocks nach dem Reset (Tab. 3.6): feste Geschwindigkeit und
+      Duplex ohne Autonegotiation, Autonegotiation mit 100BASE-TX Halbduplex, Repeater,
+      Power-Down oder ALL_CAPABLE (Autonegotiation, alle Betriebsarten).
+    selection_mechanism: "Straps MODE0–2, Default 111 = ALL_CAPABLE"
+    options: ["10BT_HD", "10BT_FD", "100BTX_HD", "100BTX_FD", "100BTX_HD_AN", "REPEATER", "POWER_DOWN", "ALL_CAPABLE"]
+  - mode_id: "CORE_REGULATOR"
+    description: "Kernspannung 1,2 V an VDDCR: interner Regler oder extern eingespeist (REGOFF = 1)."
+    selection_mechanism: "Strap REGOFF (LED1), Default intern über internen Pull-down"
+    options: ["INTERNAL", "EXTERNAL"]
+  - mode_id: "INT_SELECT"
+    description: "Pin 18 als Interrupt nINT oder als TXER/TXD4."
+    selection_mechanism: "Strap nINTSEL (LED2), Default nINT über internen Pull-up"
+    options: ["NINT", "TXER"]
+
+mode_straps:
+  - sets_mode: "MAC_INTERFACE"
+    link: "ETH"
+    straps: {RMIISEL: ["RXD2/RMIISEL", "RMIISEL"]}
+    default: "MII"
+    float_level: "low"
+    encoding:
+      MII:  {RMIISEL: low}
+      RMII: {RMIISEL: high}
+    criticality: "FIX"
+    sources: [{cite: LAN8710A_datasheet, at: {section: "3.7.3", page: 37}}]
+  - sets_mode: "PHY_ADDRESS"
+    straps:
+      PHYAD0: ["RXER/RXD4/PHYAD0", "PHYAD0"]
+      PHYAD1: ["RXCLK/PHYAD1", "PHYAD1"]
+      PHYAD2: ["RXD3/PHYAD2", "PHYAD2"]
+    default: "ADDR_0"
+    float_level: "low"
+    encoding:
+      ADDR_0: {PHYAD2: low,  PHYAD1: low,  PHYAD0: low}
+      ADDR_1: {PHYAD2: low,  PHYAD1: low,  PHYAD0: high}
+      ADDR_2: {PHYAD2: low,  PHYAD1: high, PHYAD0: low}
+      ADDR_3: {PHYAD2: low,  PHYAD1: high, PHYAD0: high}
+      ADDR_4: {PHYAD2: high, PHYAD1: low,  PHYAD0: low}
+      ADDR_5: {PHYAD2: high, PHYAD1: low,  PHYAD0: high}
+      ADDR_6: {PHYAD2: high, PHYAD1: high, PHYAD0: low}
+      ADDR_7: {PHYAD2: high, PHYAD1: high, PHYAD0: high}
+    criticality: "FIX"
+    sources: [{cite: LAN8710A_datasheet, at: {section: "3.7.1", table: "3.5", page: 36}}]
+  - sets_mode: "PHY_MODE"
+    straps:
+      MODE0: ["RXD0/MODE0", "MODE0"]
+      MODE1: ["RXD1/MODE1", "MODE1"]
+      MODE2: ["COL/CRS_DV/MODE2", "MODE2"]
+    default: "ALL_CAPABLE"
+    float_level: "high"
+    encoding:
+      10BT_HD:      {MODE2: low,  MODE1: low,  MODE0: low}
+      10BT_FD:      {MODE2: low,  MODE1: low,  MODE0: high}
+      100BTX_HD:    {MODE2: low,  MODE1: high, MODE0: low}
+      100BTX_FD:    {MODE2: low,  MODE1: high, MODE0: high}
+      100BTX_HD_AN: {MODE2: high, MODE1: low,  MODE0: low}
+      REPEATER:     {MODE2: high, MODE1: low,  MODE0: high}
+      POWER_DOWN:   {MODE2: high, MODE1: high, MODE0: low}
+      ALL_CAPABLE:  {MODE2: high, MODE1: high, MODE0: high}
+    criticality: "FIX"
+    sources: [{cite: LAN8710A_datasheet, at: {table: "3.6", page: 37}}]
+  - sets_mode: "CORE_REGULATOR"
+    straps: {REGOFF: ["LED1/REGOFF", "REGOFF"]}
+    default: "INTERNAL"
+    float_level: "low"
+    encoding:
+      INTERNAL: {REGOFF: low}
+      EXTERNAL: {REGOFF: high}
+    criticality: "FIX"
+    justification: "REGOFF high: interner Regler aus, VDDCR muss extern mit 1,2 V versorgt werden (Kap. 3.7.4.1)."
+    sources: [{cite: LAN8710A_datasheet, at: {section: "3.7.4", page: 38}}]
+  - sets_mode: "INT_SELECT"
+    straps: {NINTSEL: ["LED2/nINTSEL", "nINTSEL"]}
+    default: "NINT"
+    float_level: "high"
+    encoding:
+      NINT: {NINTSEL: high}
+      TXER: {NINTSEL: low}
+    criticality: "RANGE"
+    sources: [{cite: LAN8710A_datasheet, at: {section: "3.7.5", page: 38}}]
 
 power_topology:
   applies_in_mode: "ALL"
+  supply_ranges:
+    - pins: ["VDDIO"]
+      min_v: 1.62
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "VDDIO 1,62 … 3,6 V; nach dem Hochlauf ±10 % halten."
+      sources: [{cite: LAN8710A_datasheet, at: {section: "5.2 Operating Conditions", page: 67}}]
+    - pins: ["VDD1A", "VDD2A"]
+      min_v: 3.0
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "VDD1A, VDD2A 3,0 … 3,6 V."
+      sources: [{cite: LAN8710A_datasheet, at: {section: "5.2 Operating Conditions", page: 67}}]
   required_parts:
     - id: "vddcr_bulk"
       on_pin: "VDDCR"
@@ -52,7 +201,7 @@ power_topology:
       justification: >
         VDDCR ist der Ausgang des internen 1,2-V-Reglers. Er braucht 1 µF und 470 pF
         parallel nach GND; ohne den Kondensator regelt der Kernregler nicht stabil.
-      sources: [{note: "LAN8710A Datenblatt, Pin Description: VDDCR"}]
+      sources: [{cite: LAN8710A_datasheet, at: {table: "2.7", page: 16}}]
     - id: "vddcr_hf"
       on_pin: "VDDCR"
       kind: "C"
@@ -64,7 +213,7 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "VDDCR: 470 pF parallel zum 1-µF-Kondensator, für hohe Frequenzen."
-      sources: [{note: "LAN8710A Datenblatt, Pin Description: VDDCR"}]
+      sources: [{cite: LAN8710A_datasheet, at: {table: "2.7", page: 16}}]
     - id: "rbias"
       on_pin: "RBIAS"
       kind: "R"
@@ -79,7 +228,7 @@ power_topology:
       justification: >
         RBIAS setzt den Referenzstrom für Sender und Empfänger: 12,1 kΩ, 1 %, nach GND.
         Ein anderer Wert verschiebt die Sendeamplitude.
-      sources: [{note: "LAN8710A Datenblatt, Pin Description: RBIAS"}]
+      sources: [{cite: LAN8710A_datasheet, at: {table: "2.6", page: 15}}]
     - id: "vddio_bypass"
       on_pin: "VDDIO"
       kind: "C"
@@ -91,8 +240,8 @@ power_topology:
       per: "net"
       count_min: 1
       criticality: "RANGE"
-      justification: "Entkopplung der Ein-/Ausgangsversorgung nahe am Pin."
-      sources: [{note: "LAN8710A Datenblatt, Kap. „Application Diagrams“"}]
+      justification: "Abb. 3.13 zeigt an VDDIO C_F und C_BYPASS ohne Wert; 100 nF nahe am Pin."
+      sources: [{cite: LAN8710A_datasheet, at: {figure: "3.13", page: 46}}]
 
 oscillators:
   - id: "REFCLK"
@@ -107,4 +256,10 @@ oscillators:
     justification: >
       Quarz 25 MHz an XTAL1/XTAL2, oder externer Takt an XTAL1/CLKIN: 25 MHz (MII) bzw.
       50 MHz (RMII, REF_CLK In). XTAL2 bleibt bei externem Takt offen.
-    sources: [{note: "LAN8710A Datenblatt, Kap. 3.7 „Clocking“"}]
+    sources:
+      - {cite: LAN8710A_datasheet, at: {table: "2.5", page: 15}}
+      - {cite: LAN8710A_datasheet, at: {table: "5.13", page: 77}}
+
+sources:
+  - {note: "LAN8710A/LAN8710Ai Datenblatt Rev. 1.4, Kap. 2 „Pin Description“ (S. 9–18), 3.9 „Application Diagrams“ (S. 44–49), 5.2 (S. 67), Tab. 5.13 (S. 77)"}
+last_updated: "2026-12-19"

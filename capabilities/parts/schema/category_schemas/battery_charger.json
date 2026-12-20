@@ -1,0 +1,47 @@
+{
+  "category": "battery_charger",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Lade-ICs für Akkus (Digikey 'Battery Chargers'): Linearlader und Schaltlader für Li-Ion/Li-Polymer, LiFePO4, NiMH, Blei. Ladeverfahren meist Konstantstrom/Konstantspannung; der Ladestrom ist fest oder über einen Programmierwiderstand einstellbar (R_PROG -> I_CHG, Rechenvorlage rprog_current). Abgrenzung: Batterie-Überwachung/Fuel-Gauge und Zellschutz (Protection-IC) gehören nicht hierher.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.protection_features",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "power.supply_voltage_max": {
+      "description": "Größte Eingangsspannung im Betrieb (Digikey 'Voltage - Supply (Max)', LCSC 'Operating Voltage' obere Grenze) - keine Absolute-Maximum-Angabe."
+    }
+  },
+  "fields": {
+    "battery_chemistry": {
+      "type": "string",
+      "enum": ["li-ion", "lifepo4", "nimh", "nicd", "lead-acid", "multi"],
+      "description": "Akkuchemie, für die das Ladeverfahren ausgelegt ist (li-ion umfasst Li-Polymer); multi = mehrere wählbar."
+    },
+    "cell_count": {
+      "type": "integer",
+      "description": "Anzahl der Zellen in Reihe (Digikey 'Number of Cells')."
+    },
+    "charge_voltage": {
+      "type": "number",
+      "unit": "V",
+      "description": "Ladeschlussspannung der Konstantspannungsphase (Digikey 'Battery Pack Voltage'), z. B. 4,2 V je Li-Ion-Zelle. Leer bei einstellbarer Spannung."
+    },
+    "charge_current_max": {
+      "type": "number",
+      "unit": "A",
+      "description": "Größter Ladestrom, den der Baustein liefern kann (Digikey/LCSC 'Charge Current - Max'). Der eingestellte Strom folgt aus der Beschaltung."
+    },
+    "charge_current_setting": {
+      "type": "string",
+      "enum": ["fixed", "programmable"],
+      "description": "Ladestrom werkseitig fest oder extern einstellbar (Programmierwiderstand an PROG/ISET)."
+    }
+  }
+}

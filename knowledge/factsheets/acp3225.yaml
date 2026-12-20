@@ -1,0 +1,34 @@
+# ACP3225 — stromkompensierte Drossel für Versorgungsleitungen, zwei Wicklungen (TDK)
+# Welche Pins eine Wicklung bilden, steht nur im Datenblatt.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "TDK"
+category: "Stromkompensierte Drossel (2 Leitungen, SMD)"
+datasheet: ACP3225_datasheet              # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Stromkompensierte Drossel für DC-Versorgungsleitungen, 3,2 × 2,5 × 1,9 mm, 500 bzw.
+  1000 Ω bei 100 MHz, 2 bzw. 1,5 A, 60 V.
+factsheet_status: "aus dem Datenblatt erfasst (TDK, Stand 20181011), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "ACP3225-<value>-2P<suffix>"
+part_options:
+  value:
+    meaning: "Gleichtakt-Impedanz bei 100 MHz"
+    values: {"102": "1000 Ω, 1,5 A", "501": "500 Ω, 2 A"}
+  suffix:
+    meaning: "Verpackung"
+    values: {"": "ohne Angabe", "-T000": "Gurt", "-TL000": "Gurt"}
+
+# Wicklungen: Pin-Paare, die intern verbunden sind. Ohne `dot`: laut Datenblatt
+# „No polarity“ (symmetrischer Aufbau).
+windings:
+  function: common_mode
+  coils:
+    - pins: ["1", "4"]
+    - pins: ["2", "3"]
+  sources: [{cite: ACP3225_datasheet, at: {page: 3, figure: "CIRCUIT DIAGRAM", note: "1–4, 2–3, No polarity"}}]
+
+sources:
+  - {cite: ACP3225_datasheet, at: {page: 1, table: "CHARACTERISTICS SPECIFICATION TABLE"}}
+last_updated: "2026-12-20"

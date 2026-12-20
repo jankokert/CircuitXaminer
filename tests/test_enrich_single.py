@@ -109,7 +109,7 @@ def test_bestellbar_unter_htn_abweichend_nicht(db):
 def test_verknuepft_library_teil(db):
     db.sync_library_parts([{"part_name": "OPV_DUAL_SOP8", "partition": "OPV.pal",
                             "customer": "ACME", "value_raw": "OPA2333"}],
-                          "ACME", "pulsonix_report", apply=True)
+                          "ACME", "pulsonix", apply=True)
     res = de.enrich_mpn("OPA2333AIDR", client=FakeClient([OPAMP]),
                         library_part={"part_name": "OPV_DUAL_SOP8", "partition": "OPV.pal"})
     assert res["linked"] == 1

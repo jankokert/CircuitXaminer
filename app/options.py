@@ -204,10 +204,6 @@ OPTIONS = [
            "EMIT_UNKNOWN_CLASS", bool, False, True, "Pin-Multiplexing: unklare Netze melden",
            "Für jedes Netz ohne Signalklasse (kein Factsheet am Gegenstück) eine INFO "
            "ausgeben. Zeigt, wo Wissen fehlt — erzeugt aber viele Zeilen."),
-    Option("checks.pinmux_min_variant_score", "Checker", "mcu_pin_multiplexing_check",
-           "MIN_VARIANT_SCORE", float, 0.60, True, "Pin-Multiplexing: Mindest-Konfidenz Variante",
-           "Ab welcher Übereinstimmung der Pin-Nummern die erkannte Gehäusevariante als "
-           "belastbar gilt. Darunter wird das Pinout nicht geprüft (Folgefehler)."),
 
     # --- Runner ------------------------------------------------------------------
     Option("literature.check_on_start", "Literatur", "literature_dialog", "CHECK_ON_START",
@@ -235,14 +231,31 @@ OPTIONS = [
            "Wie weit das Mausrad in eine PDF-Seite hineinzoomt."),
     Option("documents.reveal_scale", "Dokumente", "pdf_panel", "REVEAL_SCALE",
            float, 2.5, False, "Zoom beim Zeigen eines Bauteils (Pixel je Punkt)",
-           "„Im Original zeigen“ vergrößert mindestens so weit, dass der RefDes lesbar ist."),
+           "„Im Original zeigen“ und „Quelle öffnen“ vergrößern mindestens so weit, dass "
+           "der RefDes bzw. die Fundstelle lesbar ist."),
+    Option("factsheet.description_max_px", "Dokumente", "factsheet_dock", "DESCRIPTION_MAX_PX",
+           int, 260, False, "Breite der Spalte „Prüfung/Beschreibung“ im Dock „Factsheet“ (Pixel)",
+           "Längere Pin-Beschreibungen werden gekürzt; der ganze Text steht im Tooltip."),
+    Option("documents.reveal_margin", "Dokumente", "pdf_panel", "REVEAL_MARGIN",
+           float, 24.0, False, "Rand um eine markierte Fundstelle (Punkt)",
+           "Ist die Fundstelle (Tabelle, Abbildung) bei diesem Zoom größer als das Fenster, "
+           "wird sie samt diesem Rand ganz eingepasst."),
     Option("documents.detail_delay_ms", "Dokumente", "pdf_panel", "DETAIL_DELAY_MS",
            int, 120, False, "Scharfzeichnen nach (ms)",
            "So lange müssen Zoomen und Verschieben ruhen, bevor der sichtbare Ausschnitt "
            "scharf nachgezeichnet wird."),
     Option("documents.mark_color", "Dokumente", "pdf_panel", "MARK_COLOR",
-           str, "#ff8c00", False, "Farbe der Markierung",
-           "Rahmen um den gefundenen RefDes im Original (Hex-Farbe)."),
+           str, "#1A78C8", False, "Farbe der Markierung (RGB)",
+           "Rahmen und Fläche um den gefundenen RefDes im Original bzw. die Fundstelle im "
+           "Datenblatt, als RGB-Wert #RRGGBB. Standard ist das Hellblau des Logos; ein "
+           "ungültiger Wert fällt auf den Standard zurück."),
+    Option("documents.mark_fill_percent", "Dokumente", "pdf_panel", "MARK_FILL_PERCENT",
+           int, 10, False, "Deckkraft der markierten Fläche (%)",
+           "Die Fläche der Markierung ist nur schwach eingefärbt, damit der Text darunter "
+           "lesbar bleibt; 0 = nur Rahmen, 100 = deckend."),
+    Option("documents.mark_pen_px", "Dokumente", "pdf_panel", "MARK_PEN_PX",
+           int, 3, False, "Rahmenstärke der Markierung (Pixel)",
+           "Strichstärke des Rahmens um die Fundstelle, unabhängig vom Zoom."),
     Option("runner.write_png", "Runner", "check_project", "WRITE_PNG",
            bool, False, True, "PNG neben jedem SVG",
            "Zu jeder gerenderten Sicht zusätzlich ein PNG rastern. Die App zeigt nur "
@@ -257,11 +270,6 @@ OPTIONS = [
            "beim Öffnen stößt das einen Lauf an. Aus = Instanzen nur über den Assistenten."),
 
     # --- Bedienoberfläche --------------------------------------------------------
-    Option("gui.calc_follows_selection", "Oberfläche", "calc_dock", "FOLLOW_SELECTION",
-           bool, True, False, "Rechnung folgt der Auswahl",
-           "Rechts nur EIN Panel ohne Tabs: vor dem Navigator „Rechnungen“ zeigt ein Klick "
-           "auf ein Bauteil seine Rechnung, sonst die Eigenschaften. Aus = Eigenschaften und "
-           "Rechnung als Tabs (Wirkung nach Neustart)."),
     Option("gui.zoom_max_grid_span", "Oberfläche", "schematic_view", "ZOOM_MAX_GRID_SPAN",
            float, 1.0, False, "Größter Zoom (Raster im Bild)",
            "Weiter hinein zoomt das Mausrad nicht: die kürzere Kante der Ansicht zeigt "
@@ -406,6 +414,11 @@ OPTIONS = [
            "Standard aus, solange die Abfrage über Nexar nicht angebunden ist; "
            "gespeicherte Zugangsdaten bleiben auch ausgeblendet erhalten."),
     # --- Rechnungen (capabilities/calc) -----------------------------------------
+    Option("calc.warmup_delay_ms", "Rechnungen", "calc_dock", "WARMUP_DELAY_MS",
+           int, 1500, False, "Rechnungen nachladen nach (ms)",
+           "So lange nach dem Start der App wartet das Dock „Rechnung“, bevor es "
+           "Rechen-Engine und Anzeige mit Ladebalken nachlädt. Wird vorher eine Rechnung "
+           "gewählt, beginnt das Laden sofort."),
     Option("calc.math_font", "Rechnungen", "calchtml", "MATH_FONT",
            str, '"Cambria Math", "STIX Two Math", math', False, "Formelschrift",
            "CSS-Schriftliste des Formelsatzes. Nur eine OpenType-MATH-Schrift dehnt "
@@ -446,6 +459,21 @@ OPTIONS = [
     Option("pricing.generic_bound_tolerance", "Stückliste", "generic_sourcing",
            "BOUND_TOLERANCE", float, 0.02, False, "Generische Teile: Grenzwert (relativ)",
            "Spielraum der Regeln min/max für gerundete Angaben (0,063 W gegen 1/16 W)."),
+    Option("partsdb.backup_keep", "Bauteil-DB", "partsdb.cli", "BACKUP_KEEP",
+           int, 20, False, "Sicherungen: jüngste behalten",
+           "So viele jüngste Sicherungen der Bauteil-DB (parts_backups/ neben der DB) "
+           "bleiben immer liegen."),
+    Option("partsdb.backup_days", "Bauteil-DB", "partsdb.cli", "BACKUP_DAYS",
+           int, 30, False, "Sicherungen: Tage mit Tagessicherung",
+           "Zusätzlich bleibt je Tag die erste Sicherung liegen, so viele Tage zurück."),
+    Option("partsdb.backup_interval_h", "Bauteil-DB", "partsdb.cli", "BACKUP_INTERVAL_H",
+           float, 1.0, False, "Sicherung vor dem Schreiben: Abstand [h]",
+           "Vor dem ersten Schreiben eines Programmlaufs wird die Bauteil-DB gesichert, wenn "
+           "die jüngste Sicherung älter ist als so viele Stunden."),
+    Option("partsdb.busy_timeout_s", "Bauteil-DB", "partsdb.cli", "BUSY_TIMEOUT_S",
+           int, 30, False, "Warten auf anderen Schreiber [s]",
+           "So lange wartet ein Zugriff, wenn ein anderes Programm gerade in die Bauteil-DB "
+           "schreibt, bevor er mit „database is locked“ abbricht."),
     Option("refsort.range_min", "Oberfläche", "refsort", "RANGE_MIN",
            int, 3, False, "Bezeichner-Bereich ab",
            "Ab so vielen aufeinanderfolgenden Bezeichnern wird ein Bereich geschrieben "

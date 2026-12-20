@@ -40,6 +40,17 @@ def test_unbekannter_optionswert_ist_kein_treffer():
                     "ADIN1100XCPZ") is None
 
 
+def test_leerer_code_nur_wenn_der_kandidat_weitergeht():
+    pat, opt = "DS3231M<package>[V][<packing>]", {"package": {"values": {"Z": "8 SO", "": "16 SO"}},
+                                                   "packing": {"values": {"TRL": "Rolle"}}}
+    assert pp.match(pat, opt, "DS3231MZ+TRL")["options"]["package"] == "Z"
+    assert pp.match(pat, opt, "DS3231M+TRL")["options"]["package"] == ""
+    assert pp.match(pat, opt, "DS3231M+")["options"]["package"] is None   # mehrdeutig: offen
+    found = pp.match(pat, opt, "DS3231M+TRL")["options"]
+    pins = [{"name": "GND", "pin_numbers": {"Z": ["5"], "": ["13"]}}]
+    assert pp.bonding(pat, pins, found)[1].keys() == {"13"}
+
+
 def test_validierung():
     assert pp.validate(TPS, TPS_OPT) == []
     assert any("<code>" in e for e in pp.validate(TPS, {}))
@@ -52,6 +63,12 @@ def test_best_factsheet_db_mpn_vor_library():
     comp = {"part": "LT8440_SO8", "mpn_override": None}
     fs, m, src = pp.best_factsheet(idx, pp.candidates(comp, db_mpn="LT8440RS8E#PBF"))
     assert fs["file"] == "lt.yaml" and m["options"]["grade"] == "R" and src[0] == "Bauteil-DB"
+
+
+def test_kandidat_aus_kicad_symbolnamen():
+    comp = {"part": "Lib_Regulators:TPS62A02ADRLR(SOT-563-6)"}
+    assert pp.candidates(comp) == [("Library", "TPS62A02ADRLR")]
+    assert pp.candidates({"part": "LT8440_SO8"}) == [("Library", "LT8440")]
 
 
 def test_alle_factsheets_haben_gueltiges_muster():

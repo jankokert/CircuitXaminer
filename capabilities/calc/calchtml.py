@@ -153,7 +153,8 @@ def formula(sh, expr):
 def plain_source(src):
     """Herkunft ohne Bibliografie -> (Anzeige, Tooltip, URL): Klartext bzw. `text`/`note`
     eines Herkunfts-Dicts. Die App ersetzt das durch bibliography.calc_source (Fundstelle,
-    Revision, Datei, Sprung ins PDF)."""
+    Revision, Datei; als viertes die Quelle {cite, at}, die ein Klick im internen
+    Betrachter öffnet)."""
     if isinstance(src, dict):
         return str(src.get("text") or ""), str(src.get("note") or ""), src.get("url")
     return str(src or ""), "", None
@@ -388,10 +389,13 @@ def _quantity_row(inst, r, resolve=plain_source):
                 f'<span class="ic"></span></div>'
                 f'<div class="f">{formula(inst.spec.sheet, sp.Eq(q.symbol, q.expr, evaluate=False))}</div>'
                 + (f'<div class="note">{_esc(q.note)}</div>' if q.note else ""))
-    label, tip, url = resolve(r.source)
-    src = (f'<span class="src{" link" if url else ""}"'
+    label, tip, url, *cite = resolve(r.source)
+    cite = cite[0] if cite else None                     # Fundstelle für den Betrachter
+    src = (f'<span class="src{" link" if url or cite else ""}"'
            + (f' title="{_esc(tip)}"' if tip else "")
-           + (f' data-url="{_esc(url)}"' if url else "") + f'>{_esc(label)}</span>')
+           + (f' data-url="{_esc(url)}"' if url else "")
+           + (f' data-cite="{_esc(json.dumps(cite, ensure_ascii=False))}"' if cite else "")
+           + f'>{_esc(label)}</span>')
     if inst.editable(q):
         field = (f'<span class="cell"><input class="in" data-q="{_esc(q.name)}" '
                  f'id="i-{ident}" autocomplete="off" spellcheck="false"></span>{unit}'
@@ -543,7 +547,10 @@ window.addEventListener('DOMContentLoaded', function(){
   $('#savesoll').addEventListener('click', function(){ call('save_soll', []); });
   $('#delsoll').addEventListener('click', function(){ call('delete_soll', []); });
   $$('.src.link').forEach(function(e){
-    e.addEventListener('click', function(){ if(bridge) bridge.open_url(e.dataset.url); });
+    e.addEventListener('click', function(){
+      if(!bridge) return;
+      if(e.dataset.cite) bridge.open_source(e.dataset.cite); else bridge.open_url(e.dataset.url);
+    });
   });
   $$('.sh').forEach(function(h){
     h.addEventListener('click', function(){

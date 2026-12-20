@@ -10,8 +10,9 @@ Tabellenprofil Microchip SAM:
   Kopfzeile 1: Pin | ... | I/O pin | Supply | A | B(1)(2) | C | D | …   (Mux-Buchstaben)
   Kopfzeile 2: SAML21E | SAML21G | SAML21J | | | EIC/RSTC | REF | ADC | …  (Peripherie)
   Datenzeile : je Variante eine Pin-NUMMER, dann Port, Supply, dann die Funktionszellen.
-Die Varianten-Spalten sind genau der Punkt, weshalb EINE Datei die ganze Familie
-abdeckt: identische Funktionen, nur andere Pin-Nummern je Gehäuse/Variante.
+Übernommen werden nur Port, Supply und Funktionen — EINE Datei deckt die ganze Familie ab.
+Die Pin-Nummern sind Bonding und gehören ins Factsheet (`pins[].pin_numbers`, aus dem
+Pinout-Kapitel des Datenblatts, mit Versorgungs- und Sonderpins).
 
 Aufruf:
   python extract_microchip.py <datenblatt.pdf> <ziel.json> --family SAML21 \
@@ -175,7 +176,7 @@ def _parse_fixed(doc, pages):
 
 def extract(pdf, pages, dump=False):
     doc = pymupdf.open(pdf)
-    variants, pins = {}, {}
+    pins = {}
     for p in pages:
         for t in doc[p].find_tables().tables:
             rows = [[_clean(c) for c in r] for r in t.extract()]
@@ -188,7 +189,6 @@ def extract(pdf, pages, dump=False):
                 continue
             h_mux, h_grp = rows[hi], rows[hi + 1]
             port_c, sup_c = h_mux.index("I/O pin"), h_mux.index("Supply")
-            var_names = [h_grp[i] for i in range(port_c)]
             mux, last = [], ""
             for i in range(len(h_mux)):            # Mux-Buchstabe nach rechts fortschreiben
                 cell = _NOTE.sub("", h_mux[i]).strip()
@@ -199,9 +199,6 @@ def extract(pdf, pages, dump=False):
                 port = _NOTE.sub("", r[port_c]).strip()
                 if not re.fullmatch(r"P[A-Z]\d{1,2}", port):
                     continue
-                for i, vname in enumerate(var_names):
-                    if vname and r[i]:
-                        variants.setdefault(vname, {"pins": {}})["pins"][port] = r[i]
                 d = pins.setdefault(port, {"supply": "", "supply_notes": [], "functions": []})
                 d["supply"] = _NOTE.sub("", r[sup_c]).strip() or d["supply"]
                 d["supply_notes"] = sorted(set(d["supply_notes"]) | set(_NOTE.findall(r[sup_c])))
@@ -215,8 +212,8 @@ def extract(pdf, pages, dump=False):
                     if fn not in d["functions"]:
                         d["functions"].append(fn)
             if dump:
-                print(f"  Seite {p+1}: {len(rows)-hi-2} Zeilen, Varianten {var_names}", file=sys.stderr)
-    return variants, pins, _parse_fixed(doc, pages), _parse_notes(doc, pages)
+                print(f"  Seite {p+1}: {len(rows)-hi-2} Zeilen", file=sys.stderr)
+    return pins, _parse_fixed(doc, pages), _parse_notes(doc, pages)
 
 
 def main():
@@ -234,12 +231,7 @@ def main():
 
     lo, _, hi = a.pages.partition("-")
     pages = range(int(lo) - 1, int(hi or lo))
-    variants, pins, fixed, notes = extract(a.pdf, pages, a.dump)
-
-    # Varianten-Muster: Familienname mit der Varianten-Endung (SAML21E -> ATSAML21E…).
-    for name, v in variants.items():
-        v["part_patterns"] = [name]
-        v["max_pin"] = max((int(n) for n in v["pins"].values() if n.isdigit()), default=0)
+    pins, fixed, notes = extract(a.pdf, pages, a.dump)
 
     data = {
         "schema": "pinmux/1",
@@ -252,7 +244,6 @@ def main():
         "peripheral_kinds": PERIPHERAL_KINDS,
         "bus_signals": BUS_SIGNALS,
         "bus_pinouts": BUS_PINOUTS,
-        "variants": dict(sorted(variants.items())),
         "pins": dict(sorted(pins.items())),
         "fixed_functions": fixed,
         "notes": notes,
@@ -260,8 +251,7 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
-    print(f"{a.out}: {len(pins)} Ports, {len(variants)} Varianten "
-          f"({', '.join(sorted(variants))}), {len(fixed)} Festfunktions-Pins, {len(notes)} Fußnoten.")
+    print(f"{a.out}: {len(pins)} Ports, {len(fixed)} Festfunktions-Pins, {len(notes)} Fußnoten.")
 
 
 if __name__ == "__main__":

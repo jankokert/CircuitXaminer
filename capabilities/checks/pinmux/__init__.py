@@ -10,10 +10,10 @@ ABGRENZUNG (wichtig):
   pinmap/  = KONFIGURATION (was hat der Entwickler eingestellt)  -> mcu_pin_mapping_check
   pinmux/  = FÄHIGKEIT     (was kann das Silizium überhaupt)     -> mcu_pin_multiplexing_check
 
-FAMILIE statt Bauteil: Die Tabelle gilt für die ganze Familie; die Varianten
-unterscheiden sich NUR in den Pin-Nummern-Spalten (SAML21E|G|J bzw. LQFP100|
-UFBGA169|…). Genau so ist das Modell gebaut: EINE Funktionsliste je Port +
-je Variante eine Port->Pin-Nummer-Abbildung.
+FAMILIE statt Bauteil: Die Tabelle gilt für die ganze Familie und kennt nur Ports
+(PA00, PB7 …) mit ihren wählbaren Funktionen — was die Firmware einstellt. Das Bonding
+(welcher Port auf welchem Pin/Ball eines Gehäuses liegt, dazu Versorgung, Reset, BOOT …)
+ist fest und steht wie bei jedem IC im Factsheet (`pins[].pin_numbers`).
 
 DATEN: `knowledge/pinmux/<familie>.json`, erzeugt von einem Extraktor
 (extract_microchip.py / extract_st.py) und danach EINMAL gegengelesen. Zur
@@ -25,7 +25,6 @@ Schema (schema: "pinmux/1"):
   peripheral_kinds{PERIPH: kind}       -> analog_in|analog_out|analog_ref|serial|
                                           timer|clock|interrupt|touch|logic|…
                                           (Bedeutung kommt AUS DEN DATEN, nie aus dem Code)
-  variants{<name>: {part_patterns[], pins{PORT: "<nr>"}}}
   pins{<PORT>: {supply, supply_notes[], functions[{mux,group,peripheral,signal}]}}
   bus_signals{<protokoll>: {<Leitung>: "<Regex auf PERIPHERIE/SIGNAL>"}}
                                        -> welche Mux-Funktion eine Busleitung führt
@@ -88,7 +87,6 @@ class PinMuxFamily:
     source: dict = field(default_factory=dict)
     match: dict = field(default_factory=dict)
     peripheral_kinds: dict = field(default_factory=dict)
-    variants: dict = field(default_factory=dict)       # name -> {"pins": {PORT: nr}, "part_patterns": []}
     pins: dict = field(default_factory=dict)           # PORT -> PinDef
     fixed_functions: list = field(default_factory=list)
     bus_signals: dict = field(default_factory=dict)    # protokoll -> {Leitung: Regex}
@@ -164,37 +162,6 @@ class PinMuxFamily:
                 seen.setdefault(s, {})[k] = f.get("port")
         return {s: next(iter(ports.values())) for s, ports in seen.items() if len(ports) == 1}
 
-    # ------------------------------------------------- Varianten-Erkennung
-    def detect_variant(self, sym_pins):
-        """Package-/Bauteilvariante aus den Symbol-Pins bestimmen.
-
-        `sym_pins`: [(pin_nummer, pin_name)] des IC-Symbols aus L1. Bewertet wird
-        rein datengetrieben: (a) stimmen die Pin-NUMMERN der gemeinsamen Ports
-        überein, (b) kennt die Variante alle Ports des Symbols. Rückgabe:
-        (variant|None, score 0..1, evidence-dict) — analog zur MCU-Erkennung.
-        """
-        sym = {}
-        for nr, nm in sym_pins:
-            k = canon_port(nm)
-            if k:
-                sym[k] = str(nr).strip()
-        best = (None, -1.0, {})
-        for name, v in self.variants.items():
-            vp = {canon_port(p): str(n) for p, n in (v.get("pins") or {}).items() if canon_port(p)}
-            common = set(sym) & set(vp)
-            if not common:
-                continue
-            hits = sum(1 for k in common if sym[k] == vp[k])
-            unknown = sorted(f"{k[0]}{k[1]:02d}" for k in set(sym) - set(vp))
-            # Treffer der Nummern (Hauptindiz) minus Strafe für Ports, die diese
-            # Variante gar nicht hat (dann ist es sicher die falsche).
-            score = hits / max(1, len(sym)) - 0.5 * (len(unknown) / max(1, len(sym)))
-            ev = {"matched": hits, "common": len(common), "sym_ports": len(sym),
-                  "unknown_ports": unknown, "variant_ports": len(vp)}
-            if score > best[1]:
-                best = (name, score, ev)
-        return best
-
 
 # ------------------------------------------------------------------ Laden
 def _family_from_dict(d, path=""):
@@ -202,7 +169,6 @@ def _family_from_dict(d, path=""):
         family=d.get("family", ""), vendor=d.get("vendor", ""),
         source=d.get("source", {}) or {}, match=d.get("match", {}) or {},
         peripheral_kinds={k.upper(): v for k, v in (d.get("peripheral_kinds") or {}).items()},
-        variants=d.get("variants", {}) or {},
         fixed_functions=d.get("fixed_functions", []) or [],
         bus_signals={k.lower(): {ln.upper(): rx for ln, rx in (v or {}).items()}
                      for k, v in (d.get("bus_signals") or {}).items()},

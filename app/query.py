@@ -8,8 +8,8 @@ lesbar aus. Kein Wegwerf-Skript mehr je Frage.
 
 Quelle (erstes Argument der Schaltplan-Befehle):
   <xaminer-Ordner>   lädt den Import-Cache des Runners; ist er veraltet oder fehlt er,
-                     wird der Schaltplan des Projekts (inputs.schematic, Typ aus
-                     inputs.schematic_type) im Speicher importiert (der Cache bleibt
+                     wird der Schaltplan des Projekts (inputs.schematic, CAD-System
+                     aus inputs.cad_type) im Speicher importiert (der Cache bleibt
                      unangetastet)
   <datei.sch|.edf>   importiert die Datei im Speicher (alle Blätter, Standard-Konvention;
                      Typ aus der Endung: .sch = Pulsonix, .edf = EDIF)
@@ -21,9 +21,11 @@ Aufruf:
                                                (X18 fasst die Gatter X18A, X18B, … zusammen)
   query.py net     <quelle> <Netz|Muster>      Knoten eines Netzes über alle Blätter (* ? erlaubt)
   query.py cross   <quelle> [--sheet B4]       Netze über Blattgrenzen
-  query.py pinmux  <familie> <Pin|Signal> [--package UFBGA169]
+  query.py pinmux  <familie> <Pin|Signal> [--mpn STM32H573AII3Q]
                                                Alternativfunktionen eines Pins bzw. Pins
-                                               eines Signals (knowledge/pinmux/<familie>.json)
+                                               eines Signals (knowledge/pinmux/<familie>.json);
+                                               mit --mpn die Pin-Nummer im bestellten Gehäuse
+                                               (Bonding aus dem Factsheet)
 Jeder Befehl: --json gibt die Daten maschinenlesbar aus.
 """
 import argparse
@@ -37,6 +39,7 @@ import paths                                             # setzt die Suchpfade (
 import check_project
 import conventions
 import netmodel
+import pinmux
 import project_file
 from refsort import refdes_key, sort_refs
 
@@ -185,6 +188,25 @@ def cmd_cross(model, sheets, a):
     print(f"{len(rows)} Netze über Blattgrenzen")
 
 
+def bonding_by_port(mpn):
+    """{kanonischer Port: Pin-Nummer} im Gehäuse der Bestellnummer, aus dem Bonding des
+    Factsheets (`pins[].pin_numbers`). Ohne passendes Factsheet bzw. Bonding: Abbruch."""
+    import checklib
+    import part_pattern
+    import project_probe
+    hit = part_pattern.best_factsheet(project_probe.factsheet_index(paths.FACTSHEETS),
+                                      [("MPN", mpn)])
+    if not hit:
+        sys.exit(f"{mpn}: kein Factsheet mit passendem Bestellschlüssel")
+    fs, m, _cand = hit
+    full = checklib.load_factsheet(os.path.join(paths.FACTSHEETS, fs["file"])) or {}
+    bond = part_pattern.bonding(fs["part_number"], full.get("pins"), m["options"])
+    if not bond:
+        sys.exit(f"{mpn}: Factsheet {fs['file']} nennt kein Bonding für dieses Gehäuse")
+    return {pinmux.canon_port(p["name"]): num for num, p in bond[1].items()
+            if pinmux.canon_port(p.get("name"))}
+
+
 def cmd_pinmux(a):
     path = os.path.join(paths.KNOWLEDGE, "pinmux", f"{a.family.lower()}.json")
     if not os.path.isfile(path):
@@ -192,41 +214,27 @@ def cmd_pinmux(a):
         sys.exit(f"Keine Mux-Tabelle {a.family} (vorhanden: {', '.join(have)})")
     with open(path, encoding="utf-8") as fh:
         mux = json.load(fh)
-    ball, note = {}, None
-    if a.package:
-        variants = mux.get("variants", {})
-        norm = lambda s: re.sub(r"\s+", "", s).upper()
-        key = next((k for k in variants if norm(k) == norm(a.package)), None)
-        if key is None:
-            sys.exit(f"Gehäuse {a.package} unbekannt (vorhanden: {', '.join(variants)})")
-        ball = variants[key]["pins"]
-        # Gleiches Gehäuse mit/ohne SMPS hat eine ANDERE Ballbelegung — nie still wählen.
-        sib = [k for k in variants if k != key and (norm(k).startswith(norm(key)) or norm(key).startswith(norm(k)))]
-        if sib:
-            note = (f"Variante {key}; es gibt auch {', '.join(sib)} mit anderer Ballbelegung — "
-                    f"Variante am Bestellcode prüfen")
+    ball = bonding_by_port(a.mpn) if a.mpn else {}
     q = a.query.upper()
     if q in mux["pins"]:                                   # Pin -> Funktionen
         p = mux["pins"][q]
-        rows = [{"pin": q, "ball": ball.get(q), "signal": f["signal"], "mux": f["mux"]}
+        rows = [{"pin": q, "ball": ball.get(pinmux.canon_port(q)), "signal": f["signal"], "mux": f["mux"]}
                 for f in p["functions"]]
     else:                                                  # Signal(teil) -> Pins
-        rows = [{"pin": pn, "ball": ball.get(pn), "signal": f["signal"], "mux": f["mux"]}
+        rows = [{"pin": pn, "ball": ball.get(pinmux.canon_port(pn)), "signal": f["signal"], "mux": f["mux"]}
                 for pn, p in mux["pins"].items() for f in p["functions"] if q in f["signal"].upper()]
-        rows += [{"pin": ff["port"], "ball": ball.get(ff["port"]), "signal": ff["signal"], "mux": "fest"}
+        rows += [{"pin": ff["port"], "ball": ball.get(pinmux.canon_port(ff["port"])), "signal": ff["signal"], "mux": "fest"}
                  for ff in mux.get("fixed_functions", []) if q in ff["signal"].upper()]
         rows.sort(key=lambda r: (r["signal"], pin_key(r["pin"])))
     if a.json:
         return rows
     if not rows:
         sys.exit(f"{a.query}: kein Pin und kein Signal in {mux.get('family')}")
-    if note:
-        print(f"# Hinweis: {note}")
     for r in rows:
         b = f"[{r['ball']}]" if r["ball"] else ""
         print(f"  {r['pin']:6} {b:7} {r['mux']:4} {r['signal']}")
-    if a.package and q in mux["pins"] and not ball.get(q):
-        print(f"  Hinweis: {q} ist im Gehäuse {a.package} nicht herausgeführt")
+    if a.mpn and q in mux["pins"] and not ball.get(pinmux.canon_port(q)):
+        print(f"  Hinweis: {q} ist im Gehäuse von {a.mpn} nicht herausgeführt")
 
 
 def main(argv=None):
@@ -248,7 +256,8 @@ def main(argv=None):
     s = add("net", "Knoten eines Netzes"); s.add_argument("source"); s.add_argument("net")
     s = add("cross", "Netze über Blattgrenzen"); s.add_argument("source"); s.add_argument("--sheet")
     s = add("pinmux", "Alternativfunktionen aus knowledge/pinmux")
-    s.add_argument("family"); s.add_argument("query"); s.add_argument("--package")
+    s.add_argument("family"); s.add_argument("query")
+    s.add_argument("--mpn", help="Bestellnummer: Pin-Nummer im bestellten Gehäuse (Factsheet)")
     a = ap.parse_args(argv)
 
     if a.cmd == "pinmux":

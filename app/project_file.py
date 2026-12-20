@@ -15,6 +15,7 @@ Inhalt bleibt unverändert. Die Liste der zuletzt geöffneten Projekte in
 Alles, was den Namen oder die Endung braucht, importiert hier — kein zweiter Ort mit
 `"project.yaml"` im Code.
 """
+import json
 import os
 
 PROJECT_FILE = "project.cix"          # Dateiname im xaminer-Ordner
@@ -54,3 +55,22 @@ def has_project(xaminer_dir):
 def is_project_file(path):
     """Zeigt der Pfad auf eine Projektdatei (Endung .cix)?"""
     return bool(path) and os.path.splitext(str(path))[1].lower() == EXT
+
+
+def load_sheets(xaminer_dir):
+    """Blatt-L1 des letzten Imports: {Blatt-Label: L1} — nur die Schaltplanblätter laut
+    Blatt-Index des Build-Stempels (nicht die ExBD-/Sicht-Dumps im selben Ordner)."""
+    try:
+        with open(os.path.join(xaminer_dir, BUILD_STAMP), encoding="utf-8") as fh:
+            index = json.load(fh).get("sheets") or []
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for e in index:
+        try:
+            with open(os.path.join(xaminer_dir, IMPORT_L1, e["base"] + "_L1.json"),
+                      encoding="utf-8") as fh:
+                out[e["label"]] = json.load(fh)
+        except (OSError, ValueError, KeyError):
+            continue
+    return out

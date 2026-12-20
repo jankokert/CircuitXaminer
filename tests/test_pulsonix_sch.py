@@ -107,26 +107,28 @@ def _project(tmp_path, inputs):
     return str(x)
 
 
-def test_schematic_typ_aus_projekt_nicht_aus_endung(tmp_path):
+def test_schematic_format_aus_cad_system_und_endung(tmp_path):
     import schematic_source
     from check_project import load_project
-    (tmp_path / "a.sch").write_bytes(b"x")
-    proj = load_project(_project(tmp_path, {"schematic": "../a.sch", "schematic_type": "edif",
+    (tmp_path / "a.edf").write_bytes(b"x")
+    proj = load_project(_project(tmp_path, {"schematic": "../a.edf", "cad_type": "pulsonix",
                                             "bom_report": ""}))
-    assert proj["schematic"].endswith("a.sch") and proj["schematic_type"] == "edif"
-    assert schematic_source.type_of(proj["schematic"]) == "edif"   # .sch, aber deklariert EDIF
+    assert proj["cad_type"] == "pulsonix" and proj["schematic_format"] == "edif"
+    assert schematic_source.type_of(proj["schematic"]) == "edif"
+    assert schematic_source.format_for("pulsonix", "x.sch") == "pulsonix"
+    assert schematic_source.format_for("kicad", "x.kicad_pro") == "kicad"
 
 
 def test_attribut_report_nur_beim_edif(tmp_path):
     from check_project import load_project
     (tmp_path / "a.sch").write_bytes(b"x")
-    proj = load_project(_project(tmp_path, {"schematic": "../a.sch", "schematic_type": "pulsonix",
+    proj = load_project(_project(tmp_path, {"schematic": "../a.sch", "cad_type": "pulsonix",
                                             "bom_report": "../fehlt.csv"}))
     assert proj["bom_report"] is None and proj["bom_report_unused"] == "../fehlt.csv"
     assert proj["missing"] == []                                  # wird nicht verlangt
 
 
-def test_schematic_typ_fehlt_oder_unbekannt(tmp_path):
+def test_cad_system_fehlt_oder_unbekannt(tmp_path):
     import pytest
     from check_project import load_project, ProjectError
     (tmp_path / "a.sch").write_bytes(b"x")
@@ -135,13 +137,17 @@ def test_schematic_typ_fehlt_oder_unbekannt(tmp_path):
     x2 = tmp_path / "k"
     x2.mkdir()
     with pytest.raises(ProjectError, match="unbekannt"):
-        load_project(_project(x2, {"schematic": "../a.sch", "schematic_type": "xyz"}))
+        load_project(_project(x2, {"schematic": "../a.sch", "cad_type": "xyz"}))
+    x3 = tmp_path / "alt"
+    x3.mkdir()
+    with pytest.raises(ProjectError, match="durch cad_type ersetzt"):
+        load_project(_project(x3, {"schematic": "../a.sch", "schematic_type": "pulsonix"}))
 
 
 def test_schematic_input_fehlt(tmp_path):
     from check_project import load_project
     proj = load_project(_project(tmp_path, {"schematic": "../fehlt.sch",
-                                            "schematic_type": "pulsonix"}), require=False)
+                                            "cad_type": "pulsonix"}), require=False)
     assert [m["key"] for m in proj["missing"]] == ["schematic"]
 
 

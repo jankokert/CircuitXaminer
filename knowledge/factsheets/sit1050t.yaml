@@ -1,51 +1,58 @@
-# CircuitXaminer – Factsheet: SIT1050T (CAN-Transceiver 5 V, TJA1050-kompatibel)
-# ---------------------------------------------------------------------------
-# Hochgeschwindigkeits-CAN-Transceiver mit 5-V-Versorgung im SO-8, Pinbelegung wie der
-# TJA1050: 1 TXD, 2 GND, 3 VCC, 4 RXD, 5 Vref (Ausgang VCC/2, darf offen bleiben),
-# 6 CANL, 7 CANH, 8 S (Silent: low = normal, high = nur hören).
+# SIT1050T — CAN-Transceiver 5 V, TJA1050-kompatibel
 # Viele Boards zeichnen ein anderes CAN-Symbol mit gleicher Belegung (VDD, VIO, STBY);
-# function_aliases ordnet diese Pin-Namen den Funktionen zu.
-# ---------------------------------------------------------------------------
-part_number: "SIT1050T"
-manufacturer: "SIT (Chipanalog)"
+# siehe `function_aliases`.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "SIT (芯力特, Sitcores)"
 category: "CAN-Transceiver (5 V)"
+datasheet: SIT1050_datasheet            # Zitierschlüssel in knowledge/documents.yaml
 short_description: >
   CAN-Transceiver nach ISO 11898, bis 1 Mbit/s, Versorgung 4,5 … 5,5 V. Pin S wählt
   zwischen Normalbetrieb (low) und Silent-Betrieb (high, Sender aus).
-factsheet_status: "KI-recherchiert, ungeprüft"
-sources:
-  - {note: "SIT1050 Datenblatt, Kap. „Pin Description“ und „Function Description“"}
-last_updated: "2026-12-05"
+factsheet_status: "aus dem Datenblatt erfasst (REC V1.4, 2019-02), ungeprüft"
 
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "SIT1050T"
+
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: SIT1050_datasheet, at: {section: "引脚定义", page: 2}}
+pins:                              # Pin-Tabelle S. 2; Pin 5 ist ein AUSGANG (MCP2562-Platz: VIO)
+  - {name: "TXD", pin_type: "I", signal: "digital", function: "Sendedaten vom Controller", pin_numbers: ["1"]}
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: ["2"]}
+  - {name: "VCC", pin_type: "PWR", function: "Versorgung 5 V", pin_numbers: ["3"]}
+  - {name: "RXD", pin_type: "O", signal: "digital", function: "Empfangsdaten zum Controller", pin_numbers: ["4"]}
+  - {name: "Vref", pin_type: "O", signal: "analog_ref", function: "Referenzausgang VCC/2, darf offen bleiben", pin_numbers: ["5"]}
+  - {name: "CANL", pin_type: "B", function: "CAN-Busleitung low", pin_numbers: ["6"]}
+  - {name: "CANH", pin_type: "B", function: "CAN-Busleitung high", pin_numbers: ["7"]}
+  - {name: "S", pin_type: "I", signal: "digital", function: "Silent: low = normal, high = nur hören", pin_numbers: ["8"]}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
 function_aliases:
   VCC: ["VDD"]
   S: ["STBY"]
   VREF: ["VIO"]
 
+# --- Betriebsmodi -------------------------------------------------------------------
 modes:
   - mode_id: "CAN_MODE"
     description: "Normalbetrieb oder Silent (nur empfangen)"
     selection_mechanism: "Pegel an Pin S"
     options: ["NORMAL", "SILENT", "HOST_CONTROLLED"]
 
-mode_straps:
-  - sets_mode: "CAN_MODE"
-    pin_kind: "level"
-    presence: "required"
-    straps: {S: ["S", "STBY"]}
-    encoding:
-      NORMAL: {S: low}
-      SILENT: {S: high}
-      HOST_CONTROLLED: {S: driven}
-    criticality: "FIX"
-    justification: >
-      Pin S wählt die Betriebsart: low = Normalbetrieb, high = Silent (Sender aus, das
-      Board hört nur mit). Ein offener Pin ist nicht definiert und gehört fest beschaltet
-      oder an einen Port.
-    sources: [{note: "SIT1050 Datenblatt, „Function Description“, Tabelle der Betriebsarten"}]
-
 power_topology:
   applies_in_mode: "ALL"
+  supply_ranges:
+    - pins: ["VCC"]
+      min_v: 4.5
+      max_v: 5.5
+      criticality: "FIX"
+      justification: >
+        VCC 4,5 … 5,5 V (Abs. Max. 6 V). TXD, RXD, Vref, S nur bis VCC + 0,3 V: RXD
+        treibt VCC-Pegel, ein 3,3-V-Controller braucht einen Pegelwandler oder Teiler.
+      sources:
+        - {cite: SIT1050_datasheet, at: {section: "Kennwerte", page: 1}}
+        - {cite: SIT1050_datasheet, at: {section: "极限参数", page: 2}}
   required_parts:
     - id: "vcc_bypass"
       on_pin: "VCC"
@@ -59,4 +66,24 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "Entkopplung der 5-V-Versorgung mit 0,1 µF nahe an VCC und GND."
-      sources: [{note: "SIT1050 Datenblatt, „Application Information“"}]
+      sources: [{note: "Datenblatt ohne Wertangabe; 100 nF ist übliche Praxis"}]
+
+mode_straps:
+  - sets_mode: "CAN_MODE"
+    pin_kind: "level"
+    default: "NORMAL"                # offen = Normalbetrieb (S. 11)
+    straps: {S: ["S", "STBY"]}
+    encoding:
+      NORMAL: {S: low}
+      SILENT: {S: high}
+      HOST_CONTROLLED: {S: driven}
+    criticality: "FIX"
+    justification: >
+      Pin S wählt die Betriebsart: low = Normalbetrieb, high = Silent (Sender aus, das
+      Board hört nur mit). Offen gilt Normalbetrieb; für die EMV empfiehlt das Datenblatt,
+      S bei reinem Normalbetrieb auf Masse zu legen.
+    sources: [{cite: SIT1050_datasheet, at: {section: "高速模式或静音模式 (Betriebsarten)", page: 11}}]
+
+sources:
+  - {note: "SIT1050 Datenblatt REC V1.4 (chinesisch): Kennwerte S. 1, Grenzwerte und Pins S. 2, Betriebsarten S. 11"}
+last_updated: "2026-12-19"

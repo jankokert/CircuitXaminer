@@ -44,3 +44,12 @@
     topology: buck
     output_type: adjustable
     fb_ref_voltage: 0.6
+
+# TPS62740: Abwärtsregler mit wählbarer Ausgangsspannung (VSEL), 300 mA. Digikey führt ihn
+# unter 'Special Purpose Regulators' (Gruppe power_management) und nennt keine Topologie —
+# hier Gruppe dcdc_converter und Topologie laut Datenblatt.
+- mpn: TPS62740DSSR
+  manufacturer: Texas Instruments
+  category: dcdc_converter
+  params:
+    topology: buck

@@ -1,8 +1,14 @@
-# CircuitXaminer – Factsheet: AT24C32 (I²C-EEPROM 32 kBit)
-# ---------------------------------------------------------------------------
-# Adresse 0x50 + A2..A0 (unbeschaltet = 0), Schreibschutz über WP (High = geschützt,
-# unbeschaltet intern nach GND gezogen = schreibbar).
-# ---------------------------------------------------------------------------
+# AT24C32 — serielles EEPROM 32 kBit, I²C
+# Datenblatt Atmel 0336K. Adresse 0x50 + A2…A0.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Microchip (Atmel)"
+category: "EEPROM, I²C"
+datasheet: AT24C32_datasheet             # Zitierschlüssel in knowledge/documents.yaml
+short_description: "AT24C32: serielles EEPROM 4 KByte, I²C 100 kHz (1,8…2,7 V) bzw. 400 kHz (5 V) laut 0336K — die Revision B kann abweichen."
+factsheet_status: "aus dem Datenblatt erfasst (Atmel 0336K, Juli 2003), ungeprüft; Bestellschlüssel der späteren Revisionen B–E nicht aus diesem Datenblatt"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "AT24C32<rev><package>[-<suffix>]"
 part_options:
   rev:
@@ -14,27 +20,71 @@ part_options:
   suffix:
     meaning: "Temperatur/Verpackung"
     pattern: "[A-Z0-9]+"
-category: "EEPROM, I²C"
-manufacturer: "Microchip (Atmel)"
-short_description: "AT24C32: serielles EEPROM 4 KByte, I²C 100 kHz (1,8…2,7 V) bzw. 400 kHz (5 V) laut 0336K — die Revision B kann abweichen."
-factsheet_status: "am Datenblatt geprüft (Atmel 0336K, Juli 2003); Entkopplung nicht im Datenblatt"
-sources:
-  - {note: "AT24C32/64 Datenblatt Atmel Rev. 0336K–SEEPR–7/03"}
-last_updated: "2026-11-26"
 
-bus_interfaces:
-  - protocol: "i2c"
-    role: "target"
-    pins: {SCL: "SCL", SDA: "SDA"}
-    pullup:
-      value_si_min: 1000.0
-      value_si_max: 10000.0
-      criticality: "RANGE"
-      justification: "SDA ist Open-Drain; der Bus braucht externe Pull-ups."
-    sources: [{note: "AT24C32 Datenblatt 0336K, S. 3 (Pin Description)"}]
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: AT24C32_datasheet, at: {section: "Pin Configurations", page: 1}}
+pins:                              # S. 1 Pin Configurations: gleiche Belegung in PDIP, SOIC, TSSOP
+  - {name: "A0", pin_type: "I", signal: "digital", function: "Adressbit 0, unbeschaltet = 0", pin_numbers: ["1"]}
+  - {name: "A1", pin_type: "I", signal: "digital", function: "Adressbit 1, unbeschaltet = 0", pin_numbers: ["2"]}
+  - {name: "A2", pin_type: "I", signal: "digital", function: "Adressbit 2, unbeschaltet = 0", pin_numbers: ["3"]}
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: ["4"]}
+  - {name: "SDA", pin_type: "OCOL", signal: "digital", function: "I²C-Daten, Open Drain", pin_numbers: ["5"]}
+  - {name: "SCL", pin_type: "I", signal: "digital", function: "I²C-Takt", pin_numbers: ["6"]}
+  - {name: "WP", pin_type: "I", signal: "digital", function: "Schreibschutz: high = oberes Viertel geschützt; intern nach GND (offen = schreibbar)", pin_numbers: ["7"]}
+  - {name: "VCC", pin_type: "PWR", function: "Versorgung", pin_numbers: ["8"]}
 
+# --- Betriebsmodi -------------------------------------------------------------------
+modes:
+  - mode_id: "I2C_ADDRESS"
+    description: "I²C-Adresse 1010 A2 A1 A0 (0x50 … 0x57), bis zu acht Bausteine am Bus."
+    selection_mechanism: "Pins A0–A2 fest verdrahtet; offen = 0"
+    options: ["0x50", "0x51", "0x52", "0x53", "0x54", "0x55", "0x56", "0x57"]
+  - mode_id: "WRITE_PROTECT"
+    description: "Schreibschutz des oberen Viertels (8 kbit) über WP."
+    selection_mechanism: "Pegel an WP; HOST_CONTROLLED = vom Controller gesetzt"
+    options: ["DISABLED", "UPPER_QUARTER", "HOST_CONTROLLED"]
+
+mode_straps:
+  - sets_mode: "I2C_ADDRESS"
+    straps: {A0: ["A0"], A1: ["A1"], A2: ["A2"]}
+    default: "0x50"
+    float_level: "low"                   # interne Schaltung zieht offene Pins auf low
+    encoding:
+      "0x50": {A2: low, A1: low, A0: low}
+      "0x51": {A2: low, A1: low, A0: high}
+      "0x52": {A2: low, A1: high, A0: low}
+      "0x53": {A2: low, A1: high, A0: high}
+      "0x54": {A2: high, A1: low, A0: low}
+      "0x55": {A2: high, A1: low, A0: high}
+      "0x56": {A2: high, A1: high, A0: low}
+      "0x57": {A2: high, A1: high, A0: high}
+    criticality: "FIX"
+    sources: [{cite: AT24C32_datasheet, at: {section: "Device Addressing", page: 9}}]
+  - sets_mode: "WRITE_PROTECT"
+    pin_kind: "level"
+    straps: {WP: ["WP"]}
+    default: "DISABLED"
+    float_level: "low"                   # intern nach GND
+    encoding:
+      DISABLED:        {WP: low}
+      UPPER_QUARTER:   {WP: high}
+      HOST_CONTROLLED: {WP: driven}
+    criticality: "RANGE"
+    sources: [{cite: AT24C32_datasheet, at: {section: "Pin Description", page: 3}}]
+
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["VCC"]
+      min_v: 1.8
+      max_v: 5.5
+      criticality: "FIX"
+      justification: "VCC 1,8 … 5,5 V (Option -1.8); Option -2.7 erst ab 2,7 V."
+      sources:
+        - {cite: AT24C32_datasheet, at: {section: "DC Characteristics", page: 4}}
+        - {cite: AT24C32_datasheet, at: {section: "Ordering Information", page: 13}}
   required_parts:
     - id: "vcc_bypass"
       on_pin: "VCC"
@@ -50,6 +100,18 @@ power_topology:
       justification: "Übliche Entkopplung 0,1 µF nah am VCC-Pin; das Datenblatt nennt keinen Wert."
       sources: [{note: "allgemeine Praxis, nicht im Datenblatt 0336K"}]
 
-signal_classes:
-  - pins: ["SCL", "SDA", "WP", "A0", "A1", "A2"]
-    signal_class: "digital"
+# --- I²C ----------------------------------------------------------------------------
+bus_interfaces:
+  - protocol: "i2c"
+    role: "target"
+    pins: {SCL: "SCL", SDA: "SDA"}
+    pullup:
+      value_si_min: 1000.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: "SDA ist Open-Drain; der Bus braucht externe Pull-ups."
+    sources: [{cite: AT24C32_datasheet, at: {section: "Pin Description", page: 3}}]
+
+sources:
+  - {note: "AT24C32/64 Datenblatt Atmel Rev. 0336K–SEEPR–7/03"}
+last_updated: "2026-12-19"

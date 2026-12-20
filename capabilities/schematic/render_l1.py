@@ -58,6 +58,8 @@ STYLE = {
     "ic_pin_num_size":  0.9,    # Schriftgröße Pin-Nummer am Stummel
     "ic_pin_name_min":  0.9,    # kleinste Pin-Namen-Schrift; darunter darf es in Ecken überlappen
     "ic_pin_length":    1.5,    # Länge der Pin-Stummel am IC-Kasten (früher 1,0; Platz für die Pin-Nummer)
+    "dnp_opacity": 0.3,         # unbestücktes Bauteil (L1 dnp): ganzes Symbol samt Beschriftung
+                                # blass (Deckkraft) -> hellgrau, auch im dunklen Design
     "label_gap":   0.3,         # Luft Körperkante -> Oberkante RefDes (liegende 2-Pole, Raster)
 }
 EX_COLOR = STYLE["ex"]
@@ -1620,12 +1622,14 @@ def component_group(c, frag):
     """Bauteil-Elemente in EINE Gruppe <g id="c-R78" color="#111">. Die Symbolfarbe steht
     als currentColor darin: ohne Stylesheet sieht alles aus wie bisher, die App kann aber
     je Bauteil umfärben (Prüfabdeckung, Befunde), ohne neu zu rendern. Der IC-Körper
-    trägt die Klasse „icbody“, der IC-Text „ictext“ (setzt ic_symbol selbst)."""
+    trägt die Klasse „icbody“, der IC-Text „ictext“ (setzt ic_symbol selbst).
+    Unbestückte Bauteile (dnp) zeichnet die Gruppe blass (STYLE dnp_opacity)."""
     sym = STYLE["symbol"]
     body = "\n".join(frag)
     for col in {sym, "#111"}:
         body = body.replace(f'"{col}"', '"currentColor"')
-    return f'<g id="{svg_id(c["refdes"])}" color="{sym}">\n{body}\n</g>'
+    dnp = f' opacity="{STYLE["dnp_opacity"]}" class="dnp"' if c.get("dnp") else ""
+    return f'<g id="{svg_id(c["refdes"])}" color="{sym}"{dnp}>\n{body}\n</g>'
 
 
 def _label_value(c):

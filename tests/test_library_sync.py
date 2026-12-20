@@ -1,4 +1,4 @@
-"""Library-Import: Pulsonix-'Part Details'-Parser und Abgleich sync_library_parts.
+"""Library-Abgleich sync_library_parts (Leser der Library-Dateien: test_pulsonix_pal.py).
 
 Der Abgleich läuft gegen eine Wegwerf-DB in tmp_path (DB_PATH umgebogen)."""
 import os
@@ -7,74 +7,10 @@ import sys
 import pytest
 
 _PARTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "capabilities", "parts")
-for _p in (_PARTS, os.path.join(_PARTS, "skills", "import")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+if _PARTS not in sys.path:
+    sys.path.insert(0, _PARTS)
 
 from partsdb import cli  # noqa: E402
-import pulsonix_report_import as rep  # noqa: E402
-
-REPORT = """\ufeffPart Details
-------------
-
-Report Written : 07.10.2026 09:45:54
-
-C:\\Lib\\LIB\\Regler.pal
----------------------------
-
-ADC_X01_QFN32
--------------
-        Last Saved:     16.01.2026 10:15:55
-        Description:    AD Konverter
-        Family:         Wandler
-        Group:
-        Name Stem:      N
-        Type:           Normal
-        Number of Pins: 33
-
-        Footprints:     Q5FN32_MO-220-VHHD-5
-                        Q5FN32_MO-220-VHHD-5_60PP    (Default)
-
-        Attributes:     Artikelnummer = 47110004
-
-                        Value = ADC_X01
-        Pin Attributes:
-
-        Footprint Pin      Pin Name       Net         Pin Type      Pin Network
-        -------------      --------       ---         --------      -----------
-              1               1
-
-C:\\Lib\\New_Components\\Neu.pal
--------------------------------
-
-LT8440_SO8
-------------
-        Last Saved:     30.07.2026 06:42:46
-        Description:    Power Conditioner
-        Family:         Wandler
-        Group:
-        Name Stem:      N
-        Type:           Normal
-        Number of Pins: 9
-
-        Footprints:     SOIC8    (Default)
-
-        Attributes:     Artikelnummer = 47110005
-                        Value = LT8440
-        Pin Attributes:
-"""
-
-
-def test_part_name_keeps_trailing_space():
-    text = REPORT.replace("LT8440_SO8\n------------\n", "LT8440_SO8 \n-------------\n")
-    text = text.replace("ADC_X01_QFN32\n", "ADC_X01_QFN32   \n")   # Füllung, kein Name
-    _, blocks = rep.parse_report(text)
-    assert [b["part_name"] for b in blocks] == ["ADC_X01_QFN32", "LT8440_SO8 "]
-
-
-def test_rejects_library_contents_report():
-    with pytest.raises(rep.ReportFormatError):
-        rep.parse_report("\ufeffLibrary Contents\n----------------\n")
 
 
 @pytest.fixture
@@ -90,14 +26,14 @@ def _rec(name, lib, value, **kw):
 
 def test_sync_add_change_remove(db):
     db.sync_library_parts([_rec("A", "X.pal", "a"), _rec("B", "X.pal", "b"), _rec("OLD", "Neu.pal", "o")],
-                          "ACME", "pulsonix_report", apply=True)
+                          "ACME", "pulsonix", apply=True)
     conn = db.get_connection()
     conn.execute("UPDATE library_parts SET mpn='MPN-B', match_status='ok' WHERE part_name='B'")
     conn.commit(); conn.close()
 
     new = [_rec("A", "X.pal", "a", footprint="F"), _rec("B", "X.pal", "b2"),
            _rec("C", "X.pal", "c"), _rec("NEU", "Neu.pal", "n")]
-    dry = db.sync_library_parts(new, "ACME", "pulsonix_report")
+    dry = db.sync_library_parts(new, "ACME", "pulsonix")
     assert not dry["applied"]
     assert [i["part_name"] for i in dry["added"]] == ["C", "NEU"]
     assert [i["part_name"] for i in dry["removed"]] == ["OLD"]
@@ -105,12 +41,21 @@ def test_sync_add_change_remove(db):
     assert set(changed["A"]["fields"]) == {"footprint"} and not changed["A"]["relink"]
     assert changed["B"]["relink"]                                # Wert geändert, war verknüpft
 
-    db.sync_library_parts(new, "ACME", "pulsonix_report", apply=True)
+    db.sync_library_parts(new, "ACME", "pulsonix", apply=True)
     conn = db.get_connection()
     rows = dict(conn.execute("SELECT part_name, mpn FROM library_parts").fetchall())
     conn.close()
     assert set(rows) == {"A", "B", "C", "NEU"}
     assert rows["B"] is None                                     # Verknüpfung gelöst
+
+
+def test_sync_setzt_quelle_fuer_alle_zeilen(db):
+    db.sync_library_parts([_rec("A", "X.pal", "a")], "ACME", "alt", apply=True)
+    db.sync_library_parts([_rec("A", "X.pal", "a"), _rec("B", "X.pal", "b")], "ACME", "pulsonix",
+                          apply=True)
+    conn = db.get_connection()
+    assert {r[0] for r in conn.execute("SELECT source FROM library_parts")} == {"pulsonix"}
+    conn.close()
 
 
 def test_sync_blocks_when_library_missing(db):

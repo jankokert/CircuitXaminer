@@ -93,6 +93,7 @@ class SheetIndex:
         self._built = False
         self._l1_cache = {}
         self._layout = None                          # (Modell, Pfad) – lazy
+        self._layout_by_name = None                  # CAD-Name -> Layout-Eintrag – lazy
 
     # ------------------------------------------------------------------ Blätter
     def has(self, name):
@@ -169,10 +170,16 @@ class SheetIndex:
                         self.pin_index[(rd, str(p.get("pin")))] = (base, list(g))
             for tp in l1.get("test_points", []):          # Testpunkte -> Blatt + Position
                 rd, pos = tp.get("refdes"), tp.get("pos_grid")
-                if rd and pos and rd not in self.refdes_index:
+                if not (rd and pos):
+                    continue
+                r = TP_HIT_R
+                bb = [pos[0] - r, pos[1] - r, pos[0] + r, pos[1] + r]
+                if not base.endswith(VIEW_SUFFIXES):       # im Layout heißt er genauso
+                    self.cad_names[rd] = rd
+                    self.cad_symbols.setdefault(rd, []).append((rd, base, bb))
+                if rd not in self.refdes_index:
                     self.refdes_index[rd] = (base, list(pos))
-                    r = TP_HIT_R
-                    self.refdes_bbox[rd] = [pos[0] - r, pos[1] - r, pos[0] + r, pos[1] + r]
+                    self.refdes_bbox[rd] = bb
         for symbols in self.cad_symbols.values():         # erstes Gatter zuerst
             symbols.sort(key=lambda s: refdes_key(s[0]))
 
@@ -194,10 +201,15 @@ class SheetIndex:
             self._layout = (ioutil.read_json(found[-1]) if found else None) or {}
         return self._layout
 
+    def layout_component(self, name):
+        """Eintrag des Layouts zum Bauteil `name` (CAD-Name) oder None."""
+        if self._layout_by_name is None:
+            self._layout_by_name = {c["refdes"]: c for c in self.layout.get("components", [])}
+        return self._layout_by_name.get(name)
+
     def layout_side(self, name):
         """Seite, auf der das Layout das Bauteil `name` (CAD-Name) führt, oder None."""
-        return next((c["side"] for c in self.layout.get("components", [])
-                     if c["refdes"] == name), None)
+        return (self.layout_component(name) or {}).get("side")
 
     def block_sheet(self, refdes):
         """Blatt eines Blocksymbols (RefDes = Blatt-Präfix wie 'B2') oder None."""

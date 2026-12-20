@@ -75,6 +75,19 @@ def test_erkennung_nur_der_vorwiderstand_zur_quelle():
     assert det == [{"z": ["D1"], "r": "R1", "net": "3V3", "far": "N1", "src": "U1"}]
 
 
+def test_pullup_an_einem_eingang_ist_kein_vorwiderstand():
+    """R4 von 3V3 an den einzigen Teilnehmer MON (Eingang laut Factsheet): der Strom fließt
+    von 3V3 in den Pin, nicht durch R4 zur Diode."""
+    m = _model()
+    m["components"].append({"refdes": "R4", "kind": "R", "value_si": 1e3, "part": "1K"})
+    m["nets"][2]["nodes"].append({"refdes": "R4", "pin": "2", "pin_name": "2"})
+    m["nets"].append({"name": "MON", "nodes": [{"refdes": "R4", "pin": "1", "pin_name": "1"},
+                                                {"refdes": "U2", "pin": "4", "pin_name": "MON"}]})
+    assert [d["r"] for d in zc.detect(m)] == ["R1", "R4"]          # ohne Pin-Typ: unbekannt
+    types = {("U2", "MON"): "I"}
+    assert [d["r"] for d in zc.detect(m, pin_type=lambda rd, pn: types.get((rd, pn)))] == ["R1"]
+
+
 def test_diode_mit_anode_an_der_versorgung_ist_keine_klemme():
     m = _model()
     for n in m["nets"]:
@@ -105,3 +118,13 @@ def test_check_mit_annahmen_aus_der_projektdatei():
     tags = {f["tag"].split(".")[-1]: f["level"] for f in res["findings"]}
     assert "MISSING" not in tags
     assert tags["DROP"] == OK and tags["P_R"] == OK
+
+
+def test_eingangsspannung_aus_dem_bereich_der_spannungsebene():
+    """Kleinste/größte Eingangsspannung kommen aus dem Bereich (hier Nennwert ± 10 %)."""
+    lv = {"3V3": {"v_nom": 3.3, "v_min": 2.97, "v_max": 3.63, "range": "toleranz", "tol": 0.1,
+                  "origin": "netzname"}}
+    (calc,) = zc.check(_model(), levels=lv)["calcs"]
+    assert (calc["values"]["V_in,min"], calc["values"]["V_in,max"]) == (2.97, 3.63)
+    assert calc["sources"]["V_in,max"] == ("3V3 · Spannungsebene (aus dem Netznamen, "
+                                           "Nennwert + 10 % (power.v_tol_default))")

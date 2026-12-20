@@ -1,0 +1,38 @@
+{
+  "category": "interface_controller",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Schnittstellen-Controller (Digikey 'Controllers'): setzen ein Protokoll in ein anderes um, z.B. USB-UART-Bridges (CP2102, FT232R), USB-, Ethernet- oder CAN-Controller am Host-Bus. Abgrenzung: Leitungstreiber ohne Protokoll gehören zu 'transceiver', Ethernet-PHYs zu 'ethernet_phy'.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.quiescent_current_typ",
+    "comm.protocol",
+    "general.interface"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "comm.protocol": {
+      "required": true,
+      "description": "Protokoll der Gegenseite, die der Controller bedient (z.B. 'usb'). Vokabular in token_maps.protocol."
+    },
+    "general.interface": {
+      "description": "Schnittstelle zum Host, z.B. 'uart' bei einer USB-UART-Bridge."
+    },
+    "power.quiescent_current_typ": {
+      "description": "Versorgungsstrom laut Digikey 'Current - Supply'."
+    }
+  },
+  "fields": {
+    "function": {
+      "type": "string",
+      "description": "Funktion laut Digikey, z.B. 'Bridge, USB to UART'."
+    }
+  }
+}

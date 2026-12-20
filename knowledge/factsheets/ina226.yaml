@@ -1,9 +1,14 @@
-# CircuitXaminer – Factsheet: INA226 (Strom-/Leistungsmonitor mit I²C)
-# ---------------------------------------------------------------------------
-# High-Side/Low-Side-Messung über einen Shunt (VIN+/VIN−), Busspannung an VBUS
-# (0…36 V), Versorgung VS 2,7…5,5 V. Adresse über A0/A1 (je GND, VS, SDA, SCL).
-# Pin-Namen wie im üblichen Symbol (VS+ = VS des Datenblatts).
-# ---------------------------------------------------------------------------
+# INA226 — Strom-/Leistungsmonitor mit I²C
+# Datenblatt TI SBOS547C. Übliche Symbole nennen die Shunt-Eingänge VIN± (Aliase).
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Texas Instruments"
+category: "Strom-/Leistungsmonitor, I²C"
+datasheet: INA226_datasheet              # Zitierschlüssel in knowledge/documents.yaml
+short_description: "INA226: 16-Bit-Strom-, Spannungs- und Leistungsmonitor, Bus bis 36 V, I²C bis 2,94 MHz."
+factsheet_status: "aus dem Datenblatt erfasst (SBOS547C, Aug. 2026), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "INA226<grade><package>[<packing>]"
 part_options:
   grade:
@@ -15,30 +20,71 @@ part_options:
   packing:
     meaning: "Verpackung"
     values: {"R": "Rolle", "T": "kleine Rolle"}
-category: "Strom-/Leistungsmonitor, I²C"
-manufacturer: "Texas Instruments"
-short_description: "INA226: 16-Bit-Strom-, Spannungs- und Leistungsmonitor, Bus bis 36 V, I²C bis 2,94 MHz."
-factsheet_status: "am Datenblatt geprüft (SBOS547C, Aug. 2026)"
-sources:
-  - {note: "INA226 Datenblatt TI SBOS547C (Juni 2011, überarbeitet Aug. 2026)"}
-last_updated: "2026-11-26"
 
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: INA226_datasheet, at: {table: "4-1", page: 3}}
+pins:                              # Tab. 4-1 (S. 3), Gehäuse DGS (VSSOP-10)
+  - {name: "A1", pin_type: "I", signal: "digital", function: "Adresswahl (GND, VS, SDA oder SCL)", pin_numbers: ["1"]}
+  - {name: "A0", pin_type: "I", signal: "digital", function: "Adresswahl (GND, VS, SDA oder SCL)", pin_numbers: ["2"]}
+  - {name: "ALERT", pin_type: "OCOL", signal: "digital", function: "Alarmausgang, Open Drain", pin_numbers: ["3"]}
+  - {name: "SDA", pin_type: "OCOL", signal: "digital", function: "I²C-Daten, Open Drain", pin_numbers: ["4"]}
+  - {name: "SCL", pin_type: "I", signal: "digital", function: "I²C-Takt", pin_numbers: ["5"]}
+  - {name: "VS", pin_type: "PWR", function: "Versorgung", pin_numbers: ["6"]}
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: ["7"]}
+  - {name: "VBUS", pin_type: "I", signal: "analog", function: "Messeingang Busspannung", pin_numbers: ["8"]}
+  - {name: "IN-", pin_type: "I", signal: "analog", function: "Shunt-Eingang, lastseitig", pin_numbers: ["9"]}
+  - {name: "IN+", pin_type: "I", signal: "analog", function: "Shunt-Eingang, versorgungsseitig", pin_numbers: ["10"]}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
 function_aliases:
   VS: ["VS+"]
+  "IN+": ["VIN+"]
+  "IN-": ["VIN-", "IN–"]
 
-bus_interfaces:
-  - protocol: "i2c"
-    role: "target"
-    pins: {SCL: "SCL", SDA: "SDA"}
-    pullup:
-      value_si_min: 1000.0
-      value_si_max: 10000.0
-      criticality: "RANGE"
-      justification: "S. 20: „both the SDA and SCL lines are pulled high by the pullup resistors“; S. 3: SDA/SCL Open-Drain."
-    sources: [{note: "INA226 Datenblatt SBOS547C, S. 3 (Pin-Tabelle) und S. 20"}]
+# --- Betriebsmodi -------------------------------------------------------------------
+modes:
+  - mode_id: "I2C_ADDRESS"
+    description: "I²C-Adresse 0x40 … 0x4F: A0 und A1 je an GND, VS, SDA oder SCL (Tab. 6-2)."
+    selection_mechanism: "Pins A0, A1; werden bei jeder Buskommunikation abgetastet"
+    options: ["0x40", "0x41", "0x42", "0x43", "0x44", "0x45", "0x46", "0x47", "0x48", "0x49", "0x4A", "0x4B", "0x4C", "0x4D", "0x4E", "0x4F"]
 
+mode_straps:
+  - sets_mode: "I2C_ADDRESS"
+    straps: {A0: ["A0"], A1: ["A1"]}
+    encoding:                            # GND = low, VS = high, SDA/SCL = an diesem Pin
+      "0x40": {A1: low, A0: low}
+      "0x41": {A1: low, A0: high}
+      "0x42": {A1: low, A0: "pin:SDA"}
+      "0x43": {A1: low, A0: "pin:SCL"}
+      "0x44": {A1: high, A0: low}
+      "0x45": {A1: high, A0: high}
+      "0x46": {A1: high, A0: "pin:SDA"}
+      "0x47": {A1: high, A0: "pin:SCL"}
+      "0x48": {A1: "pin:SDA", A0: low}
+      "0x49": {A1: "pin:SDA", A0: high}
+      "0x4A": {A1: "pin:SDA", A0: "pin:SDA"}
+      "0x4B": {A1: "pin:SDA", A0: "pin:SCL"}
+      "0x4C": {A1: "pin:SCL", A0: low}
+      "0x4D": {A1: "pin:SCL", A0: high}
+      "0x4E": {A1: "pin:SCL", A0: "pin:SDA"}
+      "0x4F": {A1: "pin:SCL", A0: "pin:SCL"}
+    criticality: "FIX"
+    sources: [{cite: INA226_datasheet, at: {section: "6.5.5.1", table: "6-2", page: 18}}]
+
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALLE"
+
+  supply_ranges:
+    - pins: ["VS"]
+      min_v: 2.7
+      max_v: 5.5
+      criticality: "FIX"
+      justification: "VS 2,7 … 5,5 V (Pin-Tabelle; PSRR spezifiziert über 2,7 V ≤ VS ≤ 5,5 V)."
+      sources:
+        - {cite: INA226_datasheet, at: {table: "4-1", page: 3}}
+        - {cite: INA226_datasheet, at: {section: "5.5 Electrical Characteristics", page: 5}}
   connectivity_rules:
     - id: "A0_CONNECTED"
       require_connected: "A0"
@@ -61,10 +107,43 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "S. 31: „A typical value for this supply bypass capacitor is 0.1μF.“"
-      sources: [{note: "INA226 Datenblatt SBOS547C, S. 31 (Layout Guidelines)"}]
+      sources: [{cite: INA226_datasheet, at: {section: "8.4.1 Layout Guidelines", page: 31}}]
 
-signal_classes:
-  - pins: ["VIN+", "VIN-", "VBUS"]
-    signal_class: "analog_in"
-  - pins: ["SCL", "SDA", "ALERT", "A0", "A1"]
-    signal_class: "digital"
+# --- I²C ----------------------------------------------------------------------------
+bus_interfaces:
+  - protocol: "i2c"
+    role: "target"
+    pins: {SCL: "SCL", SDA: "SDA"}
+    pullup:
+      value_si_min: 1000.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: "S. 20: „both the SDA and SCL lines are pulled high by the pullup resistors“; S. 3: SDA/SCL Open-Drain."
+    sources:
+      - {cite: INA226_datasheet, at: {table: "4-1", page: 3}}
+      - {cite: INA226_datasheet, at: {page: 20}}
+
+# --- Messeingänge -------------------------------------------------------------------
+pin_voltage_ranges:
+  - pins: ["VBUS", "IN+", "IN-"]
+    min_v: 0.0
+    max_v: 36.0
+    criticality: "FIX"
+    justification: "Busspannung 0 … 36 V, Gleichtakt der Shunt-Eingänge 0 … 36 V (CMRR-Bedingung); Grenzwert −0,3 … 40 V."
+    sources:
+      - {cite: INA226_datasheet, at: {section: "5.5 Electrical Characteristics", page: 5}}
+      - {cite: INA226_datasheet, at: {section: "5.1 Absolute Maximum Ratings", page: 4}}
+
+# --- Analoge Konfiguration ----------------------------------------------------------
+# Der Shunt zwischen IN+ und IN− setzt den Messbereich; Vollausschlag 81,92 mV
+# (Shunt Voltage Register, LSB 2,5 µV).
+analog_config:
+  - calc: "shunt_fullscale"
+    component: {kind: "R", pin: "IN+", to: {pin: "IN-"}, role: "R_SH"}
+    given: {"U_SH,FS": "81.92 mV"}
+    sources:
+      - {cite: INA226_datasheet, at: {section: "5.5 Electrical Characteristics", page: 5}}
+
+sources:
+  - {note: "INA226 Datenblatt TI SBOS547C (Juni 2011, überarbeitet Aug. 2026)"}
+last_updated: "2026-12-19"

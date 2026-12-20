@@ -1,18 +1,22 @@
-# CircuitXaminer – Factsheet: S25FL064L (64-Mbit SPI-/Quad-SPI-NOR-Flash)
-# ---------------------------------------------------------------------------
-# Werte aus Datenblatt 002-12878 Rev. *H (Infineon). Bestellcode
-# S25FL064L AB N F V: AB = 108 MHz SDR / 54 MHz DDR, N = USON 4×4 bzw. WSON 5×6
-# (8 Kontakte + Exposed Pad), F = halogen-/bleifrei, V = Industrial Plus
-# −40…+105 °C (Tab. 58, S. 162).
-#
-# Pin-Funktionen sind Doppelfunktionen; welche gilt, entscheiden nichtflüchtige
-# Register-Bits (Firmware), nicht die Beschaltung:
-#   WP#/IO2    WP# nur, solange QUAD (CR1V[1]) = 0 und QPI (CR2V[3]) = 0.
-#   IO3/RESET# RESET# nur, wenn IO3R (CR2V[7]) = 1 — ab Werk 0 (aus).
-# Alle drei (WP#, IO3/RESET#, RESET#) haben nur SCHWACHE interne Pull-ups
-# (~4,5–6,6 MΩ, Tab. 2 Fußnote, S. 10) — sie halten einen Pegel, ziehen ihn aber nicht
-# zuverlässig hoch (§3.9).
-# ---------------------------------------------------------------------------
+# S25FL064L — 64-Mbit-NOR-Flash, SPI/Quad-SPI (Infineon)
+# Datenblatt 002-12878 Rev. *H. Doppelfunktionen schalten Register-Bits (Firmware):
+#   WP#/IO2    WP# nur bei QUAD (CR1V[1]) = 0 und QPI (CR2V[3]) = 0.
+#   IO3/RESET# RESET# nur bei IO3R (CR2V[7]) = 1, ab Werk 0.
+# WP#, IO3/RESET# und RESET# haben nur schwache interne Pull-ups (~4,5–6,6 MΩ, §3.9).
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Infineon (Cypress)"
+category: "SPI-/Quad-SPI-NOR-Flash 64 Mbit"
+package: "USON-8 4×4 / WSON-8 5×6 (Exposed Pad)"
+datasheet: S25FL064L_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Serieller NOR-Flash 64 Mbit, 2,7–3,6 V, SPI/Dual/Quad/QPI, 108 MHz SDR.
+  Dieser Factsheet deckt Versorgung, Chip-Select beim Einschalten und die
+  Doppelfunktionspins WP#/IO2 und IO3/RESET# ab.
+factsheet_status: "aus dem Datenblatt erfasst (Rev. *H), ungeprüft"
+scope: "Versorgung + Entkopplung, Busanschluss SPI/Quad-SPI mit CS#-Pull-up (Power-up), Quad-Verdrahtung IO2/IO3, IO3/RESET#."
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "S25FL064LAB<package><material><temp>[<model>[<packing>]]"
 part_options:                      # Kap. 13.1 „Ordering part number“, Tab. 58/59
   package:
@@ -21,7 +25,7 @@ part_options:                      # Kap. 13.1 „Ordering part number“, Tab. 
       "M": "SOIC-8 / SOIC-16"
       "N": "USON 4×4 mm / WSON 5×6 mm (Exposed Pad)"
       "B": "BGA-24 6×8 mm, 1 mm Raster"
-    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+    specs:                       # Gehäuse-Kennwerte je Code
       "M": {family: "SOIC"}
       "N": {family: "DFN", ep: true}
       "B": {family: "BGA", pins: 24}
@@ -57,20 +61,22 @@ part_options:                      # Kap. 13.1 „Ordering part number“, Tab. 
       "1": "Tube"
       "3": "13-Zoll-Rolle"
     sources: [{cite: S25FL064L_datasheet, at: {section: "13.1", page: 161}}]
-# AB = 108 MHz SDR / 54 MHz DDR; gültige Kombinationen: Tab. 58 (Standard), 59 (Automotive)
-manufacturer: "Infineon (Cypress)"
-category: "SPI-/Quad-SPI-NOR-Flash 64 Mbit"
-package: "USON-8 4×4 / WSON-8 5×6 (Exposed Pad)"
-datasheet: S25FL064L_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
-short_description: >
-  Serieller NOR-Flash 64 Mbit, 2,7–3,6 V, SPI/Dual/Quad/QPI, 108 MHz SDR.
-  Dieser Factsheet deckt Versorgung, Chip-Select beim Einschalten und die
-  Doppelfunktionspins WP#/IO2 und IO3/RESET# ab.
-factsheet_status: "KI-recherchiert, ungeprüft"
-scope: "Versorgung + Entkopplung, Busanschluss SPI/Quad-SPI mit CS#-Pull-up (Power-up), Quad-Verdrahtung IO2/IO3, IO3/RESET#."
 
-# --- Aliase (Symbol-Pinnamen -> kanonisch) ----------------------------------
-# Pulsonix schreibt das Negationszeichen als ' (CS#, WP'/IO2, IO3/RESET').
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: S25FL064L_datasheet, at: {figure: "3", page: 8}}
+  - {cite: S25FL064L_datasheet, at: {figure: "4", page: 9}}
+pins:
+  - {name: "CS", pin_type: "I", signal: "digital", function: "Chip Select, aktiv low", pin_numbers: {N: ["1"]}}
+  - {name: "IO1", pin_type: "B", signal: "digital", function: "SO (SPI-Datenausgang) bzw. IO1", pin_numbers: {N: ["2"]}}
+  - {name: "IO2", pin_type: "B", signal: "digital", function: "WP# (Schreibschutz) bzw. IO2 im Quad-Betrieb", pin_numbers: {N: ["3"]}}
+  - {name: "VSS", pin_type: "GND", function: "Masse", pin_numbers: {N: ["4"]}}
+  - {name: "IO0", pin_type: "B", signal: "digital", function: "SI (SPI-Dateneingang) bzw. IO0", pin_numbers: {N: ["5"]}}
+  - {name: "SCK", pin_type: "I", signal: "digital", function: "SPI-Takt", pin_numbers: {N: ["6"]}}
+  - {name: "IO3", pin_type: "B", signal: "digital", function: "IO3 im Quad-Betrieb bzw. RESET# (nur mit IO3R = 1)", pin_numbers: {N: ["7"]}}
+  - {name: "VCC", pin_type: "PWR", function: "Versorgung", pin_numbers: {N: ["8"]}}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
 function_aliases:
   "CS":   ["CS#", "CS'", "/CS", "NCS"]
   "IO0":  ["SI/IO0", "SI", "DI"]
@@ -79,10 +85,10 @@ function_aliases:
   "IO3":  ["IO3/RESET#", "IO3/RESET'", "IO3/RESET", "HOLD/IO3"]
   "EP":   ["ExP", "EPAD", "EP(GND)"]
 
-# --- Betriebsmodi (per Register, d.h. Firmware) -----------------------------
+# --- Betriebsmodi -------------------------------------------------------------------
 modes:
   - mode_id: "IO_MODE"
-    mode_type: "spi_io"                # allgemeiner Typ (mode_types.py): SPI-Datenbreite
+    mode_type: "spi_io"                # allgemeiner Typ: SPI-Datenbreite
     description: >
       Datenbreite des Anschlusses, nach der Verdrahtung. SPI / DUAL-SPI: SI/IO0 und
       SO/IO1 am Controller, WP#/IO2 und IO3/RESET# als Steuerpins. QUAD-SPI (auch QPI):
@@ -96,18 +102,7 @@ modes:
     selection_mechanism: "Register CR2NV[7] IO3R_NV (Firmware)."
     options: ["DISABLED", "ENABLED"]
 
-# --- Arbeitsfenster der Pins (pin_range_check) ------------------------------
-pin_voltage_ranges:
-  - pins: ["VCC"]
-    min_v: 2.7
-    max_v: 3.6
-    criticality: "FIX"
-    justification: "S. 2 / Operating Ranges (S. 143): VCC 2,7 V bis 3,6 V (3.0-V-Familie FL-L)."
-    sources:
-      - {cite: S25FL064L_datasheet, at: {page: 2}, quote: "Single supply voltage with CMOS I/O - 2.7 V to 3.6 V"}
-      - {cite: S25FL064L_datasheet, at: {section: "11", page: 143}}
-
-# --- Checkbare Soll-Beschaltung ---------------------------------------------
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALL"
 
@@ -152,6 +147,13 @@ power_topology:
         - {cite: S25FL064L_datasheet, at: {section: "3.9", page: 12},
            quote: "IO3 is used for input and output during Quad mode"}
 
+  supply_ranges:
+    - pins: ["VCC"]
+      min_v: 2.7
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "VCC 2,7 … 3,6 V; Ein-/Ausgänge zwischen VSS und VCC."
+      sources: [{cite: S25FL064L_datasheet, at: {section: "11.4.1 Power supply voltages", page: 143}}]
   required_parts:
     # Das Datenblatt nennt KEINEN Entkopplungswert. 100 nF dicht am VCC-Pin ist
     # allgemeine Praxis für CMOS-Logik — deshalb nur FLEXIBEL (HINWEIS).
@@ -199,10 +201,9 @@ power_topology:
       per: "net"
       count_min: 1
 
-# --- Busanschluss (bus_interfaces.py -> interface_check.check_buses) ----------
+# --- Bus ----------------------------------------------------------------------------
 # QUAD-SPI: CLK, CS#, IO0…IO3 an der Quad-SPI-Peripherie des Controllers. SPI/DUAL-SPI:
-# SI/IO0 = MOSI, SO/IO1 = MISO. Ohne gewählten IO_MODE wird kein Bus angenommen
-# (interface_check meldet das als HINWEIS) — die Verdrahtung legt erst die Wahl fest.
+# SI/IO0 = MOSI, SO/IO1 = MISO.
 # CS#-Pull-up (beide Fälle): CS# muss beim Ein-/Ausschalten VCC folgen. Ein MCU-Pin ist
 # während Reset/Boot hochohmig (STM32: Analog-Modus), der Flash sähe sonst einen
 # undefinierten CS#-Pegel; interne MCU-Pull-ups wirken erst nach der GPIO-Initialisierung.
@@ -237,7 +238,18 @@ bus_interfaces:
     pullup: *cs_pullup
     sources: *cs_sources
 
-# --- Erfahrungs-/Kontextnotizen ---------------------------------------------
+# --- Eingangsbereiche ---------------------------------------------------------------
+pin_voltage_ranges:
+  - pins: ["VCC"]
+    min_v: 2.7
+    max_v: 3.6
+    criticality: "FIX"
+    justification: "S. 2 / Operating Ranges (S. 143): VCC 2,7 V bis 3,6 V (3.0-V-Familie FL-L)."
+    sources:
+      - {cite: S25FL064L_datasheet, at: {page: 2}, quote: "Single supply voltage with CMOS I/O - 2.7 V to 3.6 V"}
+      - {cite: S25FL064L_datasheet, at: {section: "11", page: 143}}
+
+# --- Erfahrung ----------------------------------------------------------------------
 experience_notes:
   - topic: "Quad-Betrieb muss die Firmware einschalten"
     note: >
@@ -272,4 +284,4 @@ experience_notes:
 sources:
   - type: "datasheet"
     reference: "S25FL064L Data Sheet, Infineon, 002-12878 Rev. *H (§3 Signale, §11.5 Power-up, Register SR1NV/CR1NV/CR2NV, Tab. 58 Bestellcode)."
-last_updated: "2026-10-05"
+last_updated: "2026-12-19"

@@ -1,0 +1,34 @@
+# SRF0905 — stromkompensierte Drossel (Line Filter), zwei Wicklungen (Bourns)
+# Welche Pins eine Wicklung bilden und wo sie beginnt, steht nur im Datenblatt.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Bourns"
+category: "Stromkompensierte Drossel (2 Leitungen, SMD)"
+datasheet: SRF0905_datasheet              # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Abgeschirmte Drossel mit zwei Wicklungen zur Gleichtakt-Entstörung, 10 … 6500 µH,
+  bis 1,6 A je Wicklung, 80 V DC, Prüfspannung 500 V AC.
+factsheet_status: "aus dem Datenblatt erfasst (Bourns SRF0905), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "SRF0905-<value>Y"
+part_options:
+  value:
+    meaning: "Induktivität"
+    values: {"100": "10 µH", "250": "25 µH", "400": "40 µH", "500": "50 µH",
+             "251": "250 µH", "471": "470 µH", "501": "500 µH", "102": "1000 µH",
+             "202": "2000 µH", "472": "4700 µH", "652": "6500 µH"}
+
+# Wicklungen: Pin-Paare, die intern verbunden sind; `dot` = Wicklungsanfang.
+windings:
+  function: common_mode
+  coils:
+    - pins: ["1", "4"]          # N1
+      dot: "1"
+    - pins: ["2", "3"]          # N2
+      dot: "2"
+  sources: [{cite: SRF0905_datasheet, at: {page: 1, figure: "Schematic", note: "N1 1–4, N2 2–3, Punkte an 1 und 2"}}]
+
+sources:
+  - {cite: SRF0905_datasheet, at: {page: 1, table: "Electrical Specifications"}}
+last_updated: "2026-12-20"

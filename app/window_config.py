@@ -28,6 +28,7 @@ import project_props
 import project_yaml
 import severity
 from note_dialog import NoteDialog
+from sheet_index import cad_name
 
 from paths import FACTSHEETS
 
@@ -93,7 +94,9 @@ class ConfigMixin:
                                      connector=self._connector_group(rd),
                                      calcs=part_props.calcs_group(
                                          rd, self._calcs(), self._manifest().get("calculations")),
-                                     enrich=True, known_mpn=partmap.known_mpn(comp))
+                                     enrich=True, known_mpn=partmap.known_mpn(comp),
+                                     # Footprint/Seite, sofern es eine PCB gibt
+                                     layout=self.index.layout_component(cad_name(comp)))
 
     def _part_enrich(self, subject, _field, _arg):
         """Knopf „Über DigiKey anreichern“: feststehende MPN (Instanz bzw. verknüpftes
@@ -234,6 +237,11 @@ class ConfigMixin:
             libraries=new_project.libraries(), info=info)
         self.props_dock.show_sheet(sheet, front=True)
 
+    def _show_rails(self):
+        """Navigator „Spannungs-Rails“: Versorgungen je Bezugspotential zum Einstellen."""
+        self.props_dock.show_sheet(project_props.rails_sheet(self._manifest(), self.nets.model()),
+                                   front=True)
+
     def _show_exc_config(self):
         """Ex-Navigator „Ex-Spezifikation“: Angaben zum Gerät + Interfaces-Übersicht."""
         sheet = project_props.ex_spec_sheet(self._manifest())
@@ -243,6 +251,7 @@ class ConfigMixin:
     def _on_panel_edited(self, subject, field, value):
         """Geänderte Zeile -> nach ihrer Ablage schreiben."""
         {"project": self._write_project,
+         project_props.RAILS: self._write_rail,
          ex_interfaces.STORE: self._write_interface,
          "view": self._write_view}[field.target.store](subject, field, value)
 
@@ -256,6 +265,8 @@ class ConfigMixin:
          "iface.member_add": self._iface_member_add,
          "iface.member_remove": self._iface_member_remove,
          "calc.open": self._calc_link,
+         "rails.adopt": self._rail_adopt,
+         "rails.adopt_all": self._rails_adopt_all,
          "part.enrich": self._part_enrich}[name](subject, field, arg)
 
     def _calc_link(self, _subject, _field, calc_id):
@@ -266,6 +277,11 @@ class ConfigMixin:
         """Gegenstand nach einer Änderung neu zeigen (Icons, Ampel, abgeleitete Werte)."""
         show = {"part": lambda: self._show_component_config(subject.id),
                 "project": self._show_project_props,
+                "rails": self._show_rails,
+                "net": lambda: self.props_dock.show_sheet(
+                    self.nets.net_sheet(subject.id, self._exbd_view,
+                                        rails=(self._manifest().get("power") or {})
+                                        .get("rail_voltages") or {})),
                 "ex_spec": self._show_exc_config,
                 "interface": lambda: self._reopen_interface(subject.id),
                 "interfaces": self._on_interfaces_root,
@@ -288,6 +304,52 @@ class ConfigMixin:
             self.statusBar().showMessage(f"{'.'.join(path)} = {value!r} gespeichert ({res}).")
         except Exception as e:
             self.statusBar().showMessage(f"Schreiben fehlgeschlagen: {type(e).__name__}: {e}")
+
+    def _write_rail(self, subject, field, value):
+        """Spannung einer Schiene: Eingabetext -> power.rail_voltages.<Netz> (Zahl oder
+        {nom, min, max}); leer entfernt die Erklärung. Unlesbares wird nicht geschrieben."""
+        net = field.target.path[0]
+        entry, err = project_props.parse_rail_text(value)
+        if err:
+            self.statusBar().showMessage(f"Spannung {net} nicht gespeichert: {err}")
+            self._reshow(subject)                          # Eingabe zurücksetzen
+            return
+        p = project_file.manifest_path(self.proj_dir)
+        try:
+            if entry is None:
+                done = project_yaml.remove_block(p, ["power", "rail_voltages", net])
+                msg = (f"Spannung {net}: Erklärung entfernt — es gilt, was erkannt ist."
+                       if done else None)
+            else:
+                project_yaml.set_path(p, ["power", "rail_voltages", net], entry)
+                msg = f"Spannung {net} = {project_props.rail_text(entry)} V gespeichert."
+            self._manifest_cache = None
+            self._refresh_state()                          # Konfig geändert -> Ampel nachziehen
+            if msg:
+                self.statusBar().showMessage(msg + " Wirkt nach „Projekt prüfen“.")
+        except Exception as e:
+            self.statusBar().showMessage(f"Schreiben fehlgeschlagen: {type(e).__name__}: {e}")
+        self._reshow(subject)
+
+    def _rail_adopt(self, subject, field, text):
+        """Knopf „Übernehmen“: die gerechnete Spannung als erklärtes Soll schreiben."""
+        self._write_rail(subject, field, text)
+
+    def _rails_adopt_all(self, subject, _field, texts):
+        """„Alle übernehmen“: je Schiene die gerechnete bzw. vorgeschlagene Spannung als Soll schreiben."""
+        p = project_file.manifest_path(self.proj_dir)
+        try:
+            for net, text in texts.items():
+                entry, err = project_props.parse_rail_text(text)
+                if entry is not None and not err:
+                    project_yaml.set_path(p, ["power", "rail_voltages", net], entry)
+            self._manifest_cache = None
+            self._refresh_state()
+            self.statusBar().showMessage(f"{len(texts)} Spannungen als Soll übernommen. "
+                                         f"Wirkt nach „Projekt prüfen“.")
+        except Exception as e:
+            self.statusBar().showMessage(f"Schreiben fehlgeschlagen: {type(e).__name__}: {e}")
+        self._reshow(subject)
 
     def _edit_note(self, subject, field, _arg=None):
         """Notizbuch-Icon: Note + Rationale einer Entscheidung (Modus, Rechnung)."""

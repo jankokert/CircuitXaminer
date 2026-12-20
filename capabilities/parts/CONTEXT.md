@@ -75,7 +75,7 @@ capabilities/parts/
 ├── processed/                 # verarbeitete Originaldateien (Audit-Trail)
 ├── data/                      # MANUELLE, versionierte Ebene (ex_parts, regulator_params, ...)
 ├── skills/
-│   ├── import/                # ein Skript pro Quellformat (pulsonix_report, manual_parts)
+│   ├── import/                # ein Skript pro Quellformat (manual_parts, parts_list)
 │   ├── enrich/                # API-Anreicherung (digikey_enrich.py)
 │   └── verify/                # Prüfskripte (iecex_check.py)
 ├── schema/
@@ -99,6 +99,21 @@ wird beim ersten Zugriff einmal übernommen (kopiert, die alte bleibt liegen).
 Sicherungen vor `rebuild` liegen daneben in `parts_backups/`. Angelegt wird die DB von
 `partsdb/cli.py init-db` bzw. beim ersten Zugriff; kein separater DB-Server nötig.
 
+**Schutz der DB** (seit dem Schaden vom 2026-12-20, alles in `partsdb/cli.py`):
+- Jeder Prozess prüft die DB beim ersten Öffnen (`PRAGMA quick_check`, ~5 ms). Ist sie
+  beschädigt, bricht jeder Zugriff mit `DatabaseCorrupt` ab — die App meldet es beim Start,
+  der Runner bricht ab (sonst liefen die Checker still ohne Bauteilwissen weiter).
+- Vor dem ersten Schreiben eines Prozesses entsteht eine Sicherung
+  `parts_backups/parts_<Datum>_<Zeit>.db` (SQLite-Online-Sicherung, nur von einer geprüften
+  DB), höchstens stündlich; es bleiben die 20 jüngsten und je Tag die erste der letzten 30
+  Tage (Schalter `BACKUP_*`). Jede schreibende Funktion ruft dafür `_before_write()` —
+  neue Schreibfunktion ⇒ diesen Aufruf nicht vergessen.
+- Schreiber warten bis zu 30 s auf einen anderen Schreiber (`BUSY_TIMEOUT_S`). Kein
+  WAL-Modus, weil die DB auf einem Netzlaufwerk liegen darf.
+- `cli.py check-db` prüft und listet die Sicherungen; `cli.py restore-backup [--file …]`
+  setzt (bei geschlossener App) die jüngste heile Sicherung ein und legt die defekte Datei
+  als `parts_backups/defekt_<Zeit>.db` beiseite.
+
 Die DB ist eine **generierbare Arbeitsdatei** und daher gitignored (`db/*.db`).
 Sie wird nie eingecheckt – ihre Inhalte lassen sich aus den versionierten Quellen
 neu aufbauen.
@@ -120,7 +135,7 @@ python skills/import/manual_parts_import.py data/ex_parts.yaml   # einzelne Date
 
 **Reihenfolge eines DB-Neuaufbaus** (manuelle Ebene zuletzt, damit sie gewinnt):
 1. `partsdb/cli.py reset-parts` (bzw. `init-db` bei leerer DB),
-2. Library abgleichen (`skills/import/pulsonix_report_import.py … --apply`), dann Digikey (`skills/enrich/…`),
+2. Library abgleichen (`capabilities/schematic/pulsonix_pal.py <Ordner> --sync … --apply`), dann Digikey (`skills/enrich/…`),
 3. `skills/import/manual_parts_import.py --all`.
 
 Neue manuelle Werte also IMMER in die passende `data/*.yaml` eintragen (nicht nur
@@ -145,25 +160,24 @@ Library-Teile enthält.
 Die App ergänzt beim Start fehlende Bauteile aus der Grund-DB (`import_seed(only_missing=True)`):
 eine neuere Grund-DB kommt so auch in bestehende Benutzer-DBs, vorhandene Bauteile bleiben unberührt.
 
-## Library abgleichen (Pulsonix-Report)
-Quelle ist ausschließlich der Pulsonix-Report **„Part Details“** (Library Manager ▸
-Reports), exportiert mit **„include subfolders“** — sonst fehlen Libraries in
-Unterordnern (z.B. `New_Components\Neu.pal`). Der Report „Library Contents (Parts)“
-hat keine Pin-Anzahl/Typ und wird abgelehnt.
+## Library abgleichen (Library-Dateien)
+Quelle sind die Library-Dateien selbst, gelesen nach dem CAD-System des Projekts
+(`inputs.cad_type`; heute Pulsonix `.pal` über `capabilities/schematic/pulsonix_pal.py`,
+Format in `docs/pulsonix-sch-format.md`). Gelesen wird je Ordner ohne Unterordner — jeder
+Library-Ordner wird einzeln genannt.
 
 ```
-python skills/import/pulsonix_report_import.py "<AllLibraries (Part Details).txt>" --customer KUNDE          # Probelauf
-python skills/import/pulsonix_report_import.py "<AllLibraries (Part Details).txt>" --customer KUNDE --apply  # schreiben
+python ../schematic/pulsonix_pal.py <Ordner> … --sync ../../knowledge/customers/<kunde>_conventions.json          # Probelauf
+python ../schematic/pulsonix_pal.py <Ordner> … --sync ../../knowledge/customers/<kunde>_conventions.json --apply  # schreiben
 ```
 In der App dasselbe über **Bauteile ▸ Library neu laden …** (inkl. optionaler
 Digikey-Anreicherung der neuen Teile). Geschrieben wird über `cli.sync_library_parts()`:
 **Abgleich, kein Ergänzen** — neue Teile kommen dazu, geänderte werden aktualisiert,
-Teile, die im Report fehlen, werden entfernt (ihre `parts`-Zeilen bleiben, die hängen an
+Teile, die in den Dateien fehlen, werden entfernt (ihre `parts`-Zeilen bleiben, die hängen an
 der MPN). Ändern sich Wert oder Artikelnummer, wird die MPN-Verknüpfung gelöst und beim
 nächsten Anreichern neu geprüft; eine manuelle Zuordnung (`manual_…`) bleibt. Fehlt eine
 ganze `.pal`, die vorher da war, wird nichts geschrieben (`--allow-missing-libraries`).
-Die Report-Datei bleibt liegen; eine Kopie mit Datum landet in `processed/`. Der
-„neueste Speicherstempel“ im Probelauf zeigt einen veralteten Export sofort.
+Der „neueste Speicherstempel“ im Probelauf zeigt, wie aktuell die Library ist.
 
 **Pseudo-Namen in der Library** (Teil heißt intern anders als die Hersteller-MPN,
 z.B. `ADC_X01_QFN32` = AD7124-8): Zuordnung part_name → MPN im Block
@@ -228,6 +242,19 @@ der Bewertung unter jedem Original (`rank_matches`, `clone_makers`) und zählt n
 exakt. Führt DigiKey eine HTN exakt nur bei einem Clone-Hersteller, ist sie meist zu
 kurz (`BAT54A` statt `BAT54ALT1G`) — die App lässt dann wählen.
 
+**LCSC als Rückfall** (`skills/enrich/lcsc_enrich.py`, Client `partsdb/lcsc_client.py`):
+kennt DigiKey keinen Kandidaten (Status „nicht gefunden“, auch ohne DigiKey-Zugang), wird
+die HTN bei LCSC gesucht — viele asiatische Hersteller und Nachbauten gibt es nur dort.
+MPN → LCSC-Nummer über die EasyEDA-Bauteilsuche (die LCSC-Suche selbst sitzt hinter einer
+Bot-Abwehr und wird nicht benutzt), dann ein Abruf der Produktdaten. Block `lcsc` in
+`knowledge/digikey_map.json` übersetzt Katalog und Parameter auf das DigiKey-Vokabular,
+danach wie DigiKey; Quelle `lcsc` (Rang wie DigiKey). Zwischenspeicher je Benutzer
+(`%LOCALAPPDATA%\<App>\lcsc_cache\`), ≥ 3 s zwischen zwei Abrufen, Sperre = Abbruch.
+Nicht bei nur ähnlichen DigiKey-Treffern (dort wählt der Anwender). Tests sperren LCSC
+(`tests/conftest.py`).
+Benennt LCSC ein Teil anders als die HTN (TP4054-42-SOT25-R = LCSC „TP4054“, C382138),
+bindet `lcsc_enrich.py <HTN> --lcsc C…` die Nummer ausdrücklich — nie automatisch raten.
+
 In der App (`app/part_enrich.py`, Hintergrund-Thread, Fortschritt in der Statuszeile):
 - **BauteilAgent:** Rechtsklick ▸ „Über DigiKey anreichern“ für die gewählten Zeilen
   (`SearchWindow.add_row_action`); Library-Teile ohne MPN bieten ihre Kandidaten an
@@ -265,7 +292,7 @@ Blockname darauf (`"flash": "_memory"`). Umbenannt 2026-10-19: `microcontroller`
 ## Konfliktregel bei mehreren Quellen für dasselbe Bauteil
 Bei widersprüchlichen Werten aus unterschiedlichen Quellen entscheidet
 `SOURCE_RANK` in `partsdb/cli.py`: **manual / ex_cert / datasheet (3) >
-pulsonix_report (2) > digikey / octopart (1) > parts_list (0.5) > backup (0)**. Jeder Datensatz trägt
+pulsonix (2) > digikey / octopart (1) > parts_list (0.5) > backup (0)**. Jeder Datensatz trägt
 ein `source`-Feld, damit die Herkunft nachvollziehbar bleibt. Bei echten
 Widersprüchen lieber im Import-Skript loggen/warnen statt still zu
 überschreiben.

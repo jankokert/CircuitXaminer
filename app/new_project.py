@@ -81,7 +81,7 @@ SOURCE_UI = {
               "text": "Das KiCad-Projekt (.kicad_pro) wird gelesen, mit allen Blättern und den "
                       "darin eingebetteten Symbolen. Es enthält auch Felder und Bestückung (DNP)."},
 }
-SOURCES = [{"key": k, "title": t["label"], "filter": t["filter"],
+SOURCES = [{"key": k, "title": t["label"], "filter": t["filter"] + ";;Alle Dateien (*)",
             **SOURCE_UI[k]} for k, t in schematic_source.TYPES.items()]
 
 # Spalten des Pulsonix-Attribut-Reports (siehe merge_report.py) — so erklärt sie die
@@ -1092,8 +1092,8 @@ def write_project_yaml(state):
     L.append("  # Sie bleiben, wo sie sind; ihre Änderungszeit entscheidet über den Neu-Import.")
     kind = state.get("source_kind")
     L.append(f"  schematic: {_yaml_str(_store_path(d, state['source_path']))}")
-    L.append(f"  schematic_type: {kind}"
-             f"   # {' | '.join(schematic_source.TYPES)} — nicht aus der Endung ableitbar")
+    L.append(f"  cad_type: {schematic_source.TYPES[kind]['cad']}"
+             f"   # {' | '.join(schematic_source.CAD_TYPES)} — Schaltplan, Layout, Library")
     if kind == "edif":                                     # Attribut-Report nur beim EDIF
         if state.get("bom_path"):
             L.append(f"  bom_report: {_yaml_str(_store_path(d, state['bom_path']))}"
@@ -1136,6 +1136,7 @@ def write_project_yaml(state):
     # set_path ihn sauber als Block an.
     L.append("  # rail_voltages:                       # bekannte Versorgungen")
     L.append("  #   3V3: 3.3")
+    L.append("  #   Vin: {nom: 12, min: 9.6, max: 15}  # mit Bereich (sonst ± v_tol_default)")
     L.append("")
 
     for part in plugins.wizard_parts():

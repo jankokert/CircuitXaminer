@@ -1,0 +1,44 @@
+{
+  "category": "ssr",
+  "type": "isolator",
+  "version": "1.0",
+  "description": "Halbleiterrelais (SSR, Digikey 'Solid State Relays (SSR)'), meist Fotorelais (PhotoMOS): eine LED steuert über eine Fotodiodenkette MOSFETs am Ausgang an — galvanisch getrennt wie ein Optokoppler, schaltet aber eine Last wie ein Relaiskontakt. Abgrenzung: Optokoppler mit Transistor-/Logikausgang gehören zu 'optocoupler'.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "switch.switch_circuit",
+    "power.output_voltage_max",
+    "power.output_current_max",
+    "power.on_resistance",
+    "isolation.isolation_withstand_voltage"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "switch.switch_circuit": {
+      "description": "Kontaktform laut Digikey, z.B. 'SPST-NO (1 Form A)'."
+    },
+    "power.output_voltage_max": {
+      "description": "Größte schaltbare Lastspannung (Digikey 'Voltage - Load')."
+    },
+    "power.output_current_max": {
+      "description": "Größter Laststrom (Digikey 'Load Current')."
+    },
+    "power.on_resistance": {
+      "description": "Durchlasswiderstand des Ausgangs, Höchstwert."
+    }
+  },
+  "fields": {
+    "relay_type": {
+      "type": "string",
+      "description": "Bauart laut Digikey, z.B. 'Photo-Coupled Relay (Photorelay)'."
+    },
+    "load_type": {
+      "type": "string",
+      "description": "Schaltbare Last laut Digikey 'Output Type', z.B. 'AC, DC'."
+    }
+  }
+}

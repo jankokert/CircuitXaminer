@@ -20,6 +20,7 @@ V_TOLERANCE = 10.0
 
 
 @calc("divider_tap", title="Spannungsteiler mit Abgriff", chapter=_divider.CHAPTER,
+      mode=_divider.TAP[0], rank=_divider.TAP[1],
       roles={"R_top": "Widerstand Eingang–Abgriff", "R_bot": "Widerstand Abgriff–Masse",
              "IC": "Eingang am Abgriff"},
       main=_divider.MAIN, sources=["Tietze/Schenk, Halbleiter-Schaltungstechnik: Spannungsteiler"])

@@ -1,6 +1,45 @@
 {
   "description": "Übersetzt die Digikey-Taxonomie und -Parameternamen in unsere eigene Gruppen-/Feldstruktur. Bewusst als Datei und nicht im Code, damit neue Gruppen ohne Codeänderung ergänzt werden können. 'category_map' ordnet eine Digikey-Kategorie einer unserer Gruppen (category) zu; 'parameter_map' übersetzt pro Gruppe die Digikey-'ParameterText'-Werte in unsere Feldnamen aus schema/fields/.",
 
+  "lcsc": {
+    "_description": "LCSC-Produktdaten (partsdb/lcsc_client.py) auf das DigiKey-Vokabular dieser Datei übersetzt; danach gelten category_map, category_refine und parameter_map wie bei DigiKey. 'catalogs': LCSC-Katalog (catalogName) -> DigiKey-Kategorie. 'parameters': je LCSC-Katalog (dazu '_common') LCSC-Parametername -> DigiKey-Parameternamen (Liste: ein Wert speist mehrere). LCSC sagt nicht, ob ein Wert min/typ/max ist: nur Kennwerte abbilden, die eindeutig sind.",
+    "catalogs": {
+      "Single FETs, MOSFETs": "Single FETs, MOSFETs",
+      "Drivers, Receivers, Transceivers": "Drivers, Receivers, Transceivers",
+      "Interface Controllers": "Controllers",
+      "Battery Management": "Battery Chargers"
+    },
+    "parameters": {
+      "_common": {
+        "Operating Temperature": ["Operating Temperature"],
+        "Voltage - Supply": ["Voltage - Supply"]
+      },
+      "Single FETs, MOSFETs": {
+        "Type": ["FET Type"],
+        "Drain to Source Voltage": ["Drain to Source Voltage (Vdss)"],
+        "Current - Continuous Drain(Id)": ["Current - Continuous Drain (Id) @ 25°C"],
+        "RDS(on)": ["Rds On (Max) @ Id, Vgs"],
+        "Gate Charge(Qg)": ["Gate Charge (Qg) (Max) @ Vgs"],
+        "Ciss-Input Capacitance": ["Input Capacitance (Ciss) (Max) @ Vds"],
+        "Vgs": ["Vgs (Max)"],
+        "Pd - Power Dissipation": ["Power Dissipation (Max)"]
+      },
+      "Drivers, Receivers, Transceivers": {
+        "Type": ["Protocol", "Type"],
+        "Data Rate": ["Data Rate"],
+        "number of channels": ["Number of Drivers/Receivers"]
+      },
+      "Interface Controllers": {
+        "Applications Function": ["Protocol", "Function"]
+      },
+      "Battery Management": {
+        "Type of Battery": ["Battery Chemistry"],
+        "Charge Current - Max": ["Charge Current - Max"],
+        "Operating Voltage": ["Voltage - Supply"],
+        "Features": ["Current - Charging"]
+      }
+    }
+  },
   "clone_manufacturers": {
     "_description": "Hersteller, die bekannte Bauteile unter der kurzen Grundnummer nachbauen (Clone, ohne eigenes Original-Datenblatt). Ihr Treffer ist nie die erste Wahl und zählt nicht als exakter Treffer: findet DigiKey eine HTN exakt nur bei einem dieser Hersteller, ist die HTN meist zu kurz (z.B. 'BAT54A' statt 'BAT54ALT1G'), und die App lässt aus den Treffern wählen. Vergleich ohne Groß-/Kleinschreibung mit dem Herstellernamen bei DigiKey.",
     "names": ["GOODWORK"]
@@ -21,6 +60,10 @@
     "Voltage References": "voltage_reference",
     "Supervisors": "supervisor",
     "PMIC - Supervisors": "supervisor",
+    "Batteries Non-Rechargeable (Primary)": "battery",
+    "Batteries Rechargeable (Secondary)": "battery",
+    "Battery Chargers": "battery_charger",
+    "PMIC - Battery Chargers": "battery_charger",
     "Analog to Digital Converters (ADC)": "adc",
     "Digital to Analog Converters (DAC)": "dac",
     "Drivers, Receivers, Transceivers": "transceiver",
@@ -84,7 +127,22 @@
     "Multivibrators": "logic",
     "Universal Bus Functions": "logic",
     "Parity Generators and Checkers": "logic",
-    "Specialty Logic": "logic"
+    "Specialty Logic": "logic",
+    "Special Purpose Regulators": "power_management",
+    "Voltage Regulators - Linear + Switching": "power_management",
+    "Current Regulation/Management": "power_management",
+    "Hot Swap Controllers": "power_management",
+    "ADCs/DACs - Special Purpose": "adc",
+    "Real Time Clocks": "rtc",
+    "LED Drivers": "led_driver",
+    "RF Switches": "rf_switch",
+    "Controllers": "interface_controller",
+    "Motor Drivers, Controllers": "motor_driver",
+    "Microprocessors": "mpu",
+    "Sensor and Detector Interfaces": "sensor_interface",
+    "Modems - ICs and Modules": "modem",
+    "Phototransistors": "phototransistor",
+    "Solid State Relays (SSR)": "ssr"
   },
 
   "category_refine": {
@@ -107,6 +165,9 @@
     ],
     "Comparators": [
       {"when_param": "Type", "contains": "magnitude", "category": "logic"}
+    ],
+    "ADCs/DACs - Special Purpose": [
+      {"when_param": "Type", "contains": "dac", "category": "dac"}
     ]
   },
 
@@ -137,7 +198,119 @@
     "power_management": {
       "Applications": "application",
       "Voltage - Supply": "__supply_range",
+      "Voltage - Input": "__supply_range",
       "Current - Supply": "quiescent_current_typ"
+    },
+    "rtc": {
+      "Type": "function",
+      "Features": "features",
+      "Interface": "__tokens:interface",
+      "Voltage - Supply": "__supply_range",
+      "Voltage - Supply, Battery": "__range:battery_voltage_min:battery_voltage_max",
+      "Current - Timekeeping (Max)": "__at_value:quiescent_current_max:uA",
+      "Memory Size": "__ignore",
+      "Time Format": "__ignore",
+      "Date Format": "__ignore",
+      "DigiKey Programmable": "__ignore"
+    },
+    "led_driver": {
+      "Type": "__enum:topology:led_topology",
+      "Topology": "__topology",
+      "Voltage - Supply (Min)": "supply_voltage_min",
+      "Voltage - Supply (Max)": "supply_voltage_max",
+      "Voltage - Output": "__load_range",
+      "Current - Output / Channel": "output_current_max",
+      "Frequency": "switching_freq",
+      "Dimming": "dimming",
+      "Internal Switch(s)": "__ignore",
+      "Applications": "__ignore"
+    },
+    "rf_switch": {
+      "Circuit": "switch_circuit",
+      "Frequency Range": "rf_frequency",
+      "Isolation": "isolation",
+      "Insertion Loss": "insertion_loss",
+      "Voltage - Supply": "__supply_range",
+      "RF Type": "__ignore",
+      "Topology": "__ignore",
+      "Test Frequency": "__ignore",
+      "P1dB": "__ignore",
+      "IIP3": "__ignore",
+      "Features": "__ignore",
+      "Impedance": "__ignore"
+    },
+    "interface_controller": {
+      "Protocol": "__tokens:protocol",
+      "Function": "function",
+      "Interface": "__tokens:interface",
+      "Voltage - Supply": "__supply_range",
+      "Current - Supply": "quiescent_current_typ",
+      "Standards": "__ignore",
+      "DigiKey Programmable": "__ignore"
+    },
+    "motor_driver": {
+      "Motor Type - AC, DC": "motor_type",
+      "Motor Type - Stepper": "stepper_type",
+      "Function": "function",
+      "Output Configuration": "output_configuration",
+      "Interface": "__tokens:interface",
+      "Current - Output": "output_current_max",
+      "Voltage - Supply": "__supply_range",
+      "Voltage - Load": "__load_range",
+      "Technology": "__ignore",
+      "Step Resolution": "__ignore",
+      "Applications": "__ignore"
+    },
+    "mpu": {
+      "Core Processor": "core",
+      "Speed": "clock_speed",
+      "RAM Controllers": "ram_controller",
+      "Additional Interfaces": "__tokens:interface",
+      "Number of Cores/Bus Width": "__ignore",
+      "Co-Processors/DSP": "__ignore",
+      "Graphics Acceleration": "__ignore",
+      "Display & Interface Controllers": "__ignore",
+      "Ethernet": "__ignore",
+      "SATA": "__ignore",
+      "USB": "__ignore",
+      "Voltage - I/O": "__ignore",
+      "Security Features": "__ignore"
+    },
+    "sensor_interface": {
+      "Type": "function",
+      "Input Type": "input_signal",
+      "Output Type": "__enum:output_signal",
+      "Interface": "__tokens:interface",
+      "Voltage - Supply": "__supply_range",
+      "Current - Supply": "quiescent_current_typ",
+      "Applications": "__ignore",
+      "DigiKey Programmable": "__ignore"
+    },
+    "modem": {
+      "Data Format": "__tokens:protocol",
+      "Baud Rates": "data_rate",
+      "Voltage - Supply": "__supply_range"
+    },
+    "phototransistor": {
+      "Voltage - Collector Emitter Breakdown (Max)": "collector_emitter_voltage",
+      "Current - Collector (Ic) (Max)": "collector_current",
+      "Current - Dark (Id) (Max)": "dark_current",
+      "Wavelength": "wavelength_peak",
+      "Viewing Angle": "viewing_angle",
+      "Power - Max": "power_max",
+      "Orientation": "__ignore"
+    },
+    "ssr": {
+      "Relay Type": "relay_type",
+      "Circuit": "switch_circuit",
+      "Output Type": "load_type",
+      "Voltage - Load": "__load_range",
+      "Load Current": "output_current_max",
+      "On-State Resistance (Max)": "on_resistance",
+      "Voltage - Isolation": "isolation_withstand_voltage",
+      "Voltage - Input": "__ignore",
+      "Termination Style": "__ignore",
+      "Approval Agency": "__ignore"
     },
     "crystal": {
       "Frequency": "frequency",
@@ -358,10 +531,18 @@
       "Voltage - Supply, Digital": "__ignore",
       "Configuration": "__ignore",
       "Ratio - S/H:ADC": "__ignore",
-      "Number of A/D Converters": "__ignore"
+      "Number of A/D Converters": "__ignore",
+      "Resolution (Bits)": "resolution",
+      "Voltage - Supply": "__supply_range",
+      "Voltage Supply Source": "__ignore",
+      "Type": "__ignore"
     },
     "dac": {
       "Number of Bits": "resolution",
+      "Resolution (Bits)": "resolution",
+      "Voltage - Supply": "__supply_range",
+      "Voltage Supply Source": "__ignore",
+      "Type": "__ignore",
       "Number of D/A Converters": "__max:channels",
       "Settling Time": "settling_time",
       "Output Type": "__enum:output_signal",
@@ -504,6 +685,17 @@
       "Output Type": "__ignore",
       "Features": "__ignore",
       "Function": "__ignore"
+    },
+    "battery_charger": {
+      "Battery Chemistry": "__enum:battery_chemistry",
+      "Number of Cells": "cell_count",
+      "Battery Pack Voltage": "charge_voltage",
+      "Charge Current - Max": "charge_current_max",
+      "Current - Charging": "__enum:charge_current_setting",
+      "Voltage - Supply (Max)": "supply_voltage_max",
+      "Voltage - Supply": "__supply_range",
+      "Programmable Features": "__ignore",
+      "Interface": "__ignore"
     },
     "supervisor": {
       "Type": "__enum:supervisor_type",
@@ -703,6 +895,15 @@
       "Illumination Type, Color": "__ignore",
       "Illumination Voltage (Nominal)": "__ignore",
       "Features": "__ignore"
+    },
+    "battery": {
+      "Battery Chemistry": "__enum:battery_chemistry",
+      "Battery Cell Size": "cell_size",
+      "Voltage - Rated": "rated_voltage",
+      "Capacity": "capacity",
+      "Termination Style": "termination",
+      "Size / Dimension": "__ignore",
+      "Battery Type": "__ignore"
     },
     "fuse": {
       "Current Rating (Amps)": "current_rating",
@@ -922,6 +1123,7 @@
       "ethernet": "ethernet",
       "profibus": "profibus",
       "modbus": "modbus",
+      "hart": "hart",
       "i2c": "i2c",
       "spi": "spi",
       "uart": "uart"
@@ -936,6 +1138,32 @@
   },
 
   "value_maps": {
+    "battery_chemistry": {
+      "lithium ion": "li-ion",
+      "lithium-ion": "li-ion",
+      "li-ion": "li-ion",
+      "lithium polymer": "li-ion",
+      "lithium battery": "li-ion",
+      "lithium iron phosphate": "lifepo4",
+      "lifepo4": "lifepo4",
+      "nickel metal hydride": "nimh",
+      "nimh": "nimh",
+      "nickel cadmium": "nicd",
+      "lead acid": "lead-acid",
+      "multi-chemistry": "multi",
+      "lithium manganese dioxide": "li-mno2",
+      "lithium thionyl chloride": "li-socl2",
+      "lithium carbon monofluoride": "li-cfx",
+      "lithium polycarbon monofluoride": "li-cfx",
+      "alkaline": "alkaline",
+      "silver oxide": "silver-oxide",
+      "zinc air": "zinc-air",
+      "lead acid, sealed": "lead-acid"
+    },
+    "charge_current_setting": {
+      "programmable": "programmable",
+      "fixed": "fixed"
+    },
     "memory_type": {
       "non-volatile": "non-volatile",
       "volatile": "volatile"
@@ -1138,6 +1366,11 @@
     "dsp_type": {
       "floating point": "floating-point",
       "fixed point": "fixed-point"
+    },
+    "led_topology": {
+      "linear": "linear",
+      "switched capacitor": "charge-pump",
+      "charge pump": "charge-pump"
     }
   }
 }

@@ -2,7 +2,7 @@
 
 Konsolidiert die frühere `importformat-schema.md` und `l1-format-einordnung.md`.
 Beschreibt das **L1-Importformat** und begründet, warum es eigens gebaut wurde.
-Die Ebenen darüber (L2 · Verbindung, L3 · Funktion) beschreibt
+Die Ebenen-Leiter (L1 · Zeichnung, L2 · Funktion, L3 · Design-Intent) beschreibt
 [`zwischenformat-schema.md`](zwischenformat-schema.md).
 
 ## L1 als unterste Ebene
@@ -11,16 +11,17 @@ Die Ebenen darüber (L2 · Verbindung, L3 · Funktion) beschreibt
   Importers – Bauteile, Werte, Netze, Symbol-Boxen + Pin-Positionen, Leitungen,
   Junctions, Netz-Flags, Busse, Bus-Abgänge; alle Koordinaten als Raster-Ganzzahlen.
   So nah wie möglich an CAD-Tool und Netzliste. **Deterministisch, prüfbar.**
-- **L2 · Verbindung:** ohne Geometrie und Blätter – hierarchie-flaches Netzmodell,
-  Masse/Versorgung, galvanische Domänen. Was hängt zusammen?
-- **L3 · Funktion:** ohne Einzelbauteil – Funktionsgruppen (Teiler, Quarz, Bus …).
-  Was tut die Schaltung? Heute in den Checkern erkannt, noch nicht abgelegt.
+  Zu L1 gehört auch die daraus abgeleitete **Konnektivität**: das hierarchie-flache
+  Netzmodell (`netmodel.py`) und die Potential-Tabelle (Masse/Versorgung).
+- **L2 · Funktion:** ohne Einzelbauteil – Funktionsgruppen (Teiler, Quarz, Bus,
+  galvanische Domänen …). Was tut die Schaltung? Heute in den Checkern und in
+  `build_l2.py` erkannt, noch nicht als Modell abgelegt.
+- **L3 · Design-Intent:** was der Mensch will (`project.cix`: Modi, Sollwerte).
 
-**L1 ist die Wahrheit über die Zeichnung.** Alles Abgeleitete (L2, L3) liegt darüber; was der
-Mensch will, steht als Design-Intent in `project.cix`. So bleibt L1 deterministisch
-und testbar.
+**L1 ist die Wahrheit über die Zeichnung.** Die Funktion (L2) liegt darüber, der
+Design-Intent (L3) wird eigens erklärt. So bleibt L1 deterministisch und testbar.
 
-Erzeuger/Verbraucher liegen in `capabilities/schematic/` (Import, L1→L2, L1→SVG);
+Erzeuger/Verbraucher liegen in `capabilities/schematic/` (Import, Netzmodell, L1→SVG, `build_l2`);
 Checker unter `capabilities/checks/`; Runner `app/check_project.py`.
 
 ---
@@ -317,7 +318,7 @@ konzipiert.
    Off-Grid-Leitungen, `Zulassungsrelevant` sind *im Format* – Basis für
    handlungsleitende Findings.
 4. **L1 bleibt frei von Interpretation:** Zeichnung-Wahrheit hier, alles Abgeleitete
-   (L2 · Verbindung, L3 · Funktion) darüber.
+   (L2 · Funktion) darüber, das Gewollte (L3 · Design-Intent) daneben.
 5. **Ein Format, ein Renderer.** L1 trägt die volle Geometrie → speist Bildschirm
    *und* Doku-Export (frame-frei) aus einem Codepfad, ohne das Original-CAD zu berühren.
 
@@ -343,8 +344,8 @@ Werkzeugunabhängigkeit und das Review.
 - **Kein neuer Netzlisten-Standard**, kein Ersatz für EDIF/SPICE – die Eingänge
   bleiben Standards; L1 ist ein *Zwischen*format.
 - **Kein Verhaltens-/Simulationsmodell** (wie EDIF: nur Struktur).
-- **Keine Interpretation** – Bedeutung liegt bewusst darüber: L2 und L3
-  ([`zwischenformat-schema.md`](zwischenformat-schema.md)), dazu der Design-Intent.
+- **Keine Interpretation** – Bedeutung liegt bewusst darüber: L2 · Funktion und
+  L3 · Design-Intent ([`zwischenformat-schema.md`](zwischenformat-schema.md)).
 - Die Neuheit liegt in **Kombination + Zielrichtung** (Review-Eingabe), nicht in
   einer einzelnen bisher unbekannten Datenstruktur.
 

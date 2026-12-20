@@ -11,8 +11,8 @@ Ethernet (LAN8710A), USB-Seriell (CH340X), CAN, zwei Relais, Li-Po-Lader, microS
 - Befunde von CircuitXaminer sind keine Bewertung des Originals.
 
 **Stand:** Das Projekt `xaminer/project.cix` ist eingerichtet; CircuitXaminer öffnet
-das KiCad-Projekt direkt (`schematic_type: kicad`) und zeigt aus der `.kicad_pcb`
-(`layout_type: kicad`) den Bestückungsplan und die Platinenansicht (Kupfer, Pads,
+das KiCad-Projekt direkt (`cad_type: kicad`) und zeigt aus der `.kicad_pcb`
+den Bestückungsplan und die Platinenansicht (Kupfer, Pads,
 Lötstopp, Bestückungsdruck) mit wechselseitiger Markierung zum Schaltplan.
 
 ## Abrufen, öffnen, prüfen
@@ -37,7 +37,7 @@ Lötstopp, Bestückungsdruck) mit wechselseitiger Markierung zum Schaltplan.
 | `instances` | Factsheets für U1 TP4054, U2 TPS62A02A, U3 ESP32-WROOM-32E, U4 LAN8710A, U5 CH340X, U6 SIT1050T — jeweils das bestückte Teil laut Feld Value (U1/U5/U6 sind mit dem Symbol eines pinkompatiblen Bausteins gezeichnet) |
 | `instances.U6.modes` | Design-Intent CAN_MODE = NORMAL (Pin S fest nach GND) |
 | `pcb.solder_mask` | `red`: roter Lötstopplack wie das Original (Platinenansicht) |
-| `inputs.layout` | die `.kicad_pcb` des Originals (`layout_type: kicad`): Bestückungsplan, Platinenansicht, Cross-Select |
+| `inputs.layout` | die `.kicad_pcb` des Originals (`cad_type: kicad`): Bestückungsplan, Platinenansicht, Cross-Select |
 | `power.rail_voltages` | +3.3VLAN = 3,3 V (hinter dem Schalter FET3; der Netzname nennt keine Spannung) |
 
 ## Was CircuitXaminer findet

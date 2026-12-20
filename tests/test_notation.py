@@ -58,7 +58,7 @@ def test_parse_range():
 @pytest.mark.parametrize("part, volt", [
     ("5V60_BZX584C_SOD523", 5.6), ("6V20", 6.2), ("40V0", 40.0),
     ("9V00_TPD1E10B09_X1SON", 9.0),
-    ("100V_MUH1PB-M3/89A_MICROSMP_1A00", None),   # Sperrspannung ohne Nachkomma: kein Klemmwert
+    ("100V_DIODE-X/1A_SMD_1A00", None),   # Sperrspannung ohne Nachkomma: kein Klemmwert
     ("10K0_0805_1%00", None), (None, None),
 ])
 def test_part_vcode(part, volt):

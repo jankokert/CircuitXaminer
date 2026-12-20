@@ -7,7 +7,9 @@ Bezugsquelle, Seitenversatz); die PDF liegt im Cache des Benutzers bzw. – ohne
 Online-Quelle – unter knowledge/ (`doclibrary.local_path`); fehlt sie, verweisen die Links
 auf den Hersteller-Link (`source.url`). Befunde nennen ihre Quellen strukturiert ({cite, at: {section|chapter, figure, table, ref, page}, note,
 quote}); `format_sources` macht daraus Markdown-Verweise mit Sprung auf die PDF-Seite,
-`source_label`/`source_url` dasselbe für die App (Tooltip, „Quelle öffnen“).
+`source_label` dasselbe für die App (Tooltip, Blatt-Icon im Dock „Factsheet“);
+„Quelle öffnen“ zeigt die Stelle im internen Betrachter (`window_documents.show_source`),
+`source_url` ist der Link für das PDF-Programm.
 `quote` ist der wörtlich zitierte Satz aus dem Dokument — er steht neben dem Locator.
 """
 import os
@@ -84,6 +86,12 @@ def source_label(src, docs):
     """Eine Quelle als Anzeigetext: 'S25FL064L Datenblatt · §11.5 · S. 144'."""
     cite = src.get("cite", "?")
     return _locator_label(cite, src.get("at", {}) or {}, docs.get(cite))
+
+
+def openable(src, docs):
+    """Lässt sich die Quelle im Betrachter öffnen? (Schlüssel steht im Katalog; die PDF
+    darf noch fehlen — dann fragt der Betrachter nach dem Laden.)"""
+    return bool(src.get("cite") and docs.get(src["cite"]))
 
 
 def source_url(src, docs):
@@ -167,7 +175,9 @@ def source_tooltip(src, docs):
 
 
 def calc_source(src, docs):
-    """Herkunft einer Rechengröße für das Dock „Rechnung“ -> (Anzeige, Tooltip, URL).
+    """Herkunft einer Rechengröße für das Dock „Rechnung“ -> (Anzeige, Tooltip, URL,
+    Quelle). Quelle = die erste Fundstelle mit Schlüssel im Katalog ({cite, at}) für den
+    internen Betrachter, sonst None; URL = Datei bzw. Hersteller-Link für das PDF-Programm.
 
     `src` ist Klartext („Annahme“) oder ein Dict vom Checker:
       text     Kurzform („D1 · Factsheet LSE“, „Z5 · Bauteil-DB“)
@@ -177,7 +187,7 @@ def calc_source(src, docs):
       note     Zusatz (z.B. „angenommen, nicht in der Bauteil-DB“)
     Die Anzeige hängt an die Kurzform den Locator der ersten Fundstelle („Tab. 59 · S. 167“)."""
     if not isinstance(src, dict):
-        return str(src or ""), "", None
+        return str(src or ""), "", None, None
     cites = list(src.get("sources") or [])
     ps = param_source(src.get("mpn"), src.get("param"), docs)
     if ps:
@@ -196,4 +206,5 @@ def calc_source(src, docs):
     if src.get("note"):
         tips.append(f"Hinweis: {src['note']}")
     url = next((u for u in (source_url(c, docs) for c in cites) if u), None) or src.get("url")
-    return label, "\n\n".join(tips), url
+    cite = next((c for c in cites if openable(c, docs)), None)
+    return label, "\n\n".join(tips), url, cite

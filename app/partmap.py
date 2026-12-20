@@ -69,6 +69,8 @@ def _conventions():
 _CATEGORY_KEYWORDS = [
     ("PHY", "ethernet_phy"), ("ETHERNET", "ethernet_phy"),
     ("TRANSCEIVER", "transceiver"),
+    ("CHARGER", "battery_charger"),
+    ("BATTERIE", "battery"), ("BATTERY", "battery"), ("AKKU", "battery"),
     ("SUPERVISOR", "supervisor"), ("RESET", "supervisor"),
     ("VREF", "voltage_reference"), ("REFERENCE", "voltage_reference"),
     ("ZENER", "diode_zener"),
@@ -85,6 +87,9 @@ _CATEGORY_KEYWORDS = [
     ("TAST", "tactile_switch"),
     ("EEPROM", "eeprom"), ("FRAM", "fram"), ("FLASH", "flash"),
     ("SDRAM", "ram"), ("PSRAM", "ram"),
+    ("LED-DRV", "led_driver"), ("LED_DRV", "led_driver"),
+    ("MOT-DRV", "motor_driver"), ("MOT_DRV", "motor_driver"),
+    ("MODEM", "modem"),
     ("ADC", "adc"), ("DAC", "dac"),
 ]
 

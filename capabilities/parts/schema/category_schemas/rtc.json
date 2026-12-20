@@ -1,0 +1,44 @@
+{
+  "category": "rtc",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Echtzeituhren (RTC, Digikey 'Real Time Clocks'): Uhr und Kalender mit eigenem Takt (meist 32,768-kHz-Quarz), weiterlaufend aus einer Pufferbatterie. Abgrenzung: Oszillatoren und Takterzeuger ohne Kalender gehören zu 'oscillator'.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.interface",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.quiescent_current_max"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "power.quiescent_current_max": {
+      "description": "Zeithaltestrom aus der Pufferbatterie, Höchstwert (Digikey 'Current - Timekeeping (Max)')."
+    }
+  },
+  "fields": {
+    "function": {
+      "type": "string",
+      "description": "Art laut Digikey 'Type', z.B. 'Clock/Calendar'."
+    },
+    "features": {
+      "type": "string",
+      "description": "Zusatzfunktionen laut Digikey, z.B. 'Alarm, Leap Year, Square Wave Output, Trickle-Charger'. Freitext, Suche per LIKE."
+    },
+    "battery_voltage_min": {
+      "type": "number",
+      "unit": "V",
+      "description": "Kleinste Spannung der Pufferbatterie (Digikey 'Voltage - Supply, Battery')."
+    },
+    "battery_voltage_max": {
+      "type": "number",
+      "unit": "V",
+      "description": "Größte Spannung der Pufferbatterie."
+    }
+  }
+}

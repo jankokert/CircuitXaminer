@@ -1,12 +1,22 @@
-# CircuitXaminer – Factsheet: ESP32-WROOM-32E (WLAN-/Bluetooth-Modul mit ESP32)
-# ---------------------------------------------------------------------------
-# Modul mit ESP32-D0WD-V3, Flash, Quarz und Antenne. Von außen braucht es nur die
-# 3,3-V-Versorgung mit Entkopplung und das RC-Glied am Chip-Enable EN; Takt und Flash
-# sitzen im Modul. Die Straps (GPIO0, GPIO2, MTDI/GPIO12, MTDO/GPIO15, GPIO5) sind hier
-# noch nicht beschrieben: auf vielen Boards liegt an GPIO0 zur Laufzeit ein Takt.
-# ---------------------------------------------------------------------------
-part_number: "ESP32-WROOM-32E[<flash>]"
-part_options:
+# ESP32-WROOM-32E — WLAN-/Bluetooth-Modul mit ESP32-D0WD-V3, Flash, Quarz und Antenne
+# Gilt auch für das ESP32-WROOM-32UE (Antennenbuchse statt Leiterplattenantenne).
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Espressif Systems"
+category: "WLAN-/Bluetooth-Modul (ESP32)"
+datasheet: ESP32-WROOM-32E_datasheet    # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  Funkmodul mit ESP32 (zwei Xtensa-LX6-Kerne, WLAN 802.11 b/g/n, Bluetooth), Flash,
+  40-MHz-Quarz und Leiterplattenantenne. Versorgung 3,0 … 3,6 V an 3V3; EN ist der
+  Chip-Enable (high = an) und braucht beim Einschalten eine Verzögerung.
+factsheet_status: "aus dem Datenblatt erfasst (v2.1, 05.08.2026), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "ESP32-WROOM-32[<antenna>]E[<flash>][<psram>]"
+part_options:                      # Tab. 1 und 2 (S. 3)
+  antenna:
+    meaning: "Antenne"
+    values: {"U": "Antennenbuchse (32UE); ohne Buchstabe Leiterplattenantenne"}
   flash:
     meaning: "Flash-Größe und Temperaturbereich"
     values:
@@ -15,22 +25,139 @@ part_options:
       "N16": "16 MB Flash, –40 … 85 °C"
       "H4": "4 MB Flash, –40 … 105 °C"
       "H8": "8 MB Flash, –40 … 105 °C"
-    sources: [{note: "ESP32-WROOM-32E/32UE Datenblatt, Espressif, Kap. 1 „Module Overview“ (Bestellvarianten)"}]
-manufacturer: "Espressif Systems"
-category: "WLAN-/Bluetooth-Modul (ESP32)"
-short_description: >
-  Funkmodul mit ESP32 (zwei Xtensa-LX6-Kerne, WLAN 802.11 b/g/n, Bluetooth), Flash,
-  40-MHz-Quarz und Leiterplattenantenne. Versorgung 3,0 … 3,6 V an 3V3; EN ist der
-  Chip-Enable (high = an) und braucht beim Einschalten eine Verzögerung.
-factsheet_status: "KI-recherchiert, ungeprüft"
-sources:
-  - {note: "ESP32-WROOM-32E/32UE Datenblatt, Espressif, Kap. „Peripheral Schematics“ und „Pin Definitions“"}
-last_updated: "2026-12-05"
+  psram:
+    meaning: "Eingebautes PSRAM"
+    values: {"R2": "2 MB PSRAM (Quad SPI) an IO16; IO16 dann nicht frei"}
 
-modes: []
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: ESP32-WROOM-32E_datasheet, at: {table: "3", page: 11}}
+pins:                              # Tab. 3 (S. 11–12), Pad 39 = P_GND nach Abb. 9 (S. 39)
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: ["1", "15", "38"]}
+  - {name: "3V3", pin_type: "PWR", function: "Versorgung 3,0 … 3,6 V", pin_numbers: ["2"]}
+  - {name: "EN", pin_type: "I", signal: "digital", function: "Chip-Enable, high = an; nicht offen lassen", pin_numbers: ["3"]}
+  - {name: "SENSOR_VP", pin_type: "I", signal: "analog", function: "GPIO36 (nur Eingang), ADC1_CH0", pin_numbers: ["4"]}
+  - {name: "SENSOR_VN", pin_type: "I", signal: "analog", function: "GPIO39 (nur Eingang), ADC1_CH3", pin_numbers: ["5"]}
+  - {name: "IO34", pin_type: "I", signal: "analog", function: "GPIO34 (nur Eingang), ADC1_CH6", pin_numbers: ["6"]}
+  - {name: "IO35", pin_type: "I", signal: "analog", function: "GPIO35 (nur Eingang), ADC1_CH7", pin_numbers: ["7"]}
+  - {name: "IO32", pin_type: "B", function: "GPIO32, 32-kHz-Quarz P, ADC1_CH4, TOUCH9", pin_numbers: ["8"]}
+  - {name: "IO33", pin_type: "B", function: "GPIO33, 32-kHz-Quarz N, ADC1_CH5, TOUCH8", pin_numbers: ["9"]}
+  - {name: "IO25", pin_type: "B", function: "GPIO25, DAC_1, ADC2_CH8, EMAC_RXD0", pin_numbers: ["10"]}
+  - {name: "IO26", pin_type: "B", function: "GPIO26, DAC_2, ADC2_CH9, EMAC_RXD1", pin_numbers: ["11"]}
+  - {name: "IO27", pin_type: "B", function: "GPIO27, ADC2_CH7, TOUCH7, EMAC_RX_DV", pin_numbers: ["12"]}
+  - {name: "IO14", pin_type: "B", function: "GPIO14, MTMS, HSPICLK, SD_CLK, EMAC_TXD2", pin_numbers: ["13"]}
+  - {name: "IO12", pin_type: "B", function: "GPIO12, Strap MTDI (VDD_SDIO), HSPIQ, EMAC_TXD3", pin_numbers: ["14"]}
+  - {name: "IO13", pin_type: "B", function: "GPIO13, MTCK, HSPID, EMAC_RX_ER", pin_numbers: ["16"]}
+  - {name: "NC", pin_type: "NC", function: "nicht belegt (GPIO6 … 11 gehen an den Flash im Modul)", pin_numbers: ["17", "18", "19", "20", "21", "22", "32"]}
+  - {name: "IO15", pin_type: "B", function: "GPIO15, Strap MTDO, HSPICS0, SD_CMD, EMAC_RXD3", pin_numbers: ["23"]}
+  - {name: "IO2", pin_type: "B", function: "GPIO2, Strap Boot-Modus, HSPIWP, SD_DATA0", pin_numbers: ["24"]}
+  - {name: "IO0", pin_type: "B", function: "GPIO0, Strap Boot-Modus, CLK_OUT1, EMAC_TX_CLK", pin_numbers: ["25"]}
+  - {name: "IO4", pin_type: "B", function: "GPIO4, HSPIHD, SD_DATA1, EMAC_TX_ER", pin_numbers: ["26"]}
+  - {name: "IO16", pin_type: "B", function: "GPIO16, U2RXD, EMAC_CLK_OUT; bei PSRAM-Varianten belegt", pin_numbers: ["27"]}
+  - {name: "IO17", pin_type: "B", function: "GPIO17, U2TXD, EMAC_CLK_OUT_180", pin_numbers: ["28"]}
+  - {name: "IO5", pin_type: "B", function: "GPIO5, Strap (SDIO-Timing), VSPICS0, EMAC_RX_CLK", pin_numbers: ["29"]}
+  - {name: "IO18", pin_type: "B", function: "GPIO18, VSPICLK", pin_numbers: ["30"]}
+  - {name: "IO19", pin_type: "B", function: "GPIO19, VSPIQ, U0CTS, EMAC_TXD0", pin_numbers: ["31"]}
+  - {name: "IO21", pin_type: "B", function: "GPIO21, VSPIHD, EMAC_TX_EN", pin_numbers: ["33"]}
+  - {name: "RXD0", pin_type: "B", function: "GPIO3, U0RXD (Download, Log)", pin_numbers: ["34"]}
+  - {name: "TXD0", pin_type: "B", function: "GPIO1, U0TXD (Download, Log), EMAC_RXD2", pin_numbers: ["35"]}
+  - {name: "IO22", pin_type: "B", function: "GPIO22, VSPIWP, U0RTS, EMAC_TXD1", pin_numbers: ["36"]}
+  - {name: "IO23", pin_type: "B", function: "GPIO23, VSPID", pin_numbers: ["37"]}
+  - {name: "P_GND", pin_type: "GND", function: "Exposed Pad; Löten an Masse nicht Pflicht, verbessert die Wärmeabfuhr", pin_numbers: ["39"],
+     sources: [{cite: ESP32-WROOM-32E_datasheet, at: {figure: "9", page: 39}}]}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
+# Symbole nennen die Pins oft mit allen Funktionen („GPIO12/ADC2_CH5/…“).
+function_aliases:
+  SENSOR_VP: ["GPI36/*", "GPIO36/*", "IO36"]
+  SENSOR_VN: ["GPI39/*", "GPIO39/*", "IO39"]
+  IO34: ["GPI34/*", "GPIO34/*"]
+  IO35: ["GPI35/*", "GPIO35/*"]
+  IO32: ["GPIO32/*"]
+  IO33: ["GPIO33/*"]
+  IO25: ["GPIO25/*"]
+  IO26: ["GPIO26/*"]
+  IO27: ["GPIO27/*"]
+  IO14: ["GPIO14/*"]
+  IO12: ["GPIO12/*"]
+  IO13: ["GPIO13/*"]
+  IO15: ["GPIO15/*"]
+  IO2: ["GPIO2/*"]
+  IO0: ["GPIO0/*"]
+  IO4: ["GPIO4/*"]
+  IO16: ["GPIO16/*"]
+  IO17: ["GPIO17/*"]
+  IO5: ["GPIO5/*"]
+  IO18: ["GPIO18/*"]
+  IO19: ["GPIO19/*"]
+  IO21: ["GPIO21/*"]
+  RXD0: ["GPIO3/*", "U0RXD"]
+  TXD0: ["GPIO1/*", "U0TXD"]
+  IO22: ["GPIO22/*"]
+  IO23: ["GPIO23/*"]
+  P_GND: ["THERMAL_PAD", "EPAD"]
+
+# --- Betriebsmodi -------------------------------------------------------------------
+# Straps werden beim Reset gelatcht (Kap. 4, S. 13–16). GPIO5 (mit MTDO) wählt nur das
+# Timing des SDIO-Slave und ist hier nicht beschrieben.
+modes:
+  - mode_id: "BOOT"
+    description: "Boot-Modus nach dem Reset: aus dem Flash (SPI_BOOT) oder Download über UART/SDIO."
+    selection_mechanism: "Straps IO0 und IO2; HOST_CONTROLLED = vom USB-UART (Auto-Programmierung) oder Taster gesetzt"
+    options: ["SPI_BOOT", "DOWNLOAD", "HOST_CONTROLLED"]
+  - mode_id: "VDD_SDIO"
+    description: "Spannung des Flash-Versorgungszweigs VDD_SDIO: 3,3 V aus VDD3P3_RTC oder interner 1,8-V-LDO; muss zum Flash des Moduls passen."
+    selection_mechanism: "Strap MTDI (IO12), überstimmbar per eFuse EFUSE_SDIO_FORCE"
+    options: ["3V3", "1V8"]
+  - mode_id: "BOOT_LOG"
+    description: "Ausgabe der Boot-Meldungen auf U0TXD."
+    selection_mechanism: "Strap MTDO (IO15)"
+    options: ["ENABLED", "DISABLED"]
+
+mode_straps:
+  - sets_mode: "BOOT"
+    straps: {GPIO0: ["IO0"], GPIO2: ["IO2"]}
+    default: "SPI_BOOT"
+    float_level: {GPIO0: "high", GPIO2: "low"}    # Tab. 4: GPIO0 Pull-up, GPIO2 Pull-down
+    encoding:
+      SPI_BOOT:        {GPIO0: high}               # GPIO2 beliebig
+      DOWNLOAD:        {GPIO0: low, GPIO2: low}
+      HOST_CONTROLLED: {GPIO0: driven}
+    criticality: "FIX"
+    sources:
+      - {cite: ESP32-WROOM-32E_datasheet, at: {table: "4", page: 13}}
+      - {cite: ESP32-WROOM-32E_datasheet, at: {table: "6", page: 14}}
+  - sets_mode: "VDD_SDIO"
+    straps: {MTDI: ["IO12"]}
+    default: "3V3"
+    float_level: "low"                             # Tab. 4: MTDI Pull-down
+    encoding:
+      "3V3": {MTDI: low}
+      "1V8": {MTDI: high}
+    criticality: "FIX"
+    justification: "MTDI high beim Reset schaltet VDD_SDIO auf den 1,8-V-LDO (Kap. 4.2)."
+    sources:
+      - {cite: ESP32-WROOM-32E_datasheet, at: {table: "4", page: 13}}
+      - {cite: ESP32-WROOM-32E_datasheet, at: {section: "4.2", page: 15}}
+  - sets_mode: "BOOT_LOG"
+    straps: {MTDO: ["IO15"]}
+    default: "ENABLED"
+    float_level: "high"                            # Tab. 4: MTDO Pull-up
+    encoding:
+      ENABLED:  {MTDO: high}
+      DISABLED: {MTDO: low}
+    criticality: "FLEXIBEL"
+    sources: [{cite: ESP32-WROOM-32E_datasheet, at: {table: "7", page: 16}}]
 
 power_topology:
   applies_in_mode: "ALL"
+  supply_ranges:
+    - pins: ["3V3"]
+      min_v: 3.0
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "VDD33 3,0 … 3,6 V; die Quelle muss mindestens 0,5 A liefern."
+      sources: [{cite: ESP32-WROOM-32E_datasheet, at: {table: "14", page: 28}}]
   required_parts:
     - id: "3v3_bulk"
       on_pin: "3V3"
@@ -48,7 +175,7 @@ power_topology:
         Peripherie-Schaltbild: Pufferkondensator an 3V3. Der Funkteil zieht beim Senden
         Stromspitzen von mehreren hundert Milliampere; ohne Puffer bricht 3V3 ein und das
         Modul setzt zurück (Brown-out).
-      sources: [{note: "ESP32-WROOM-32E Datenblatt, „Peripheral Schematics“"}]
+      sources: [{cite: ESP32-WROOM-32E_datasheet, at: {figure: "9", page: 39}}]
     - id: "3v3_bypass"
       on_pin: "3V3"
       kind: "C"
@@ -61,7 +188,7 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "Peripherie-Schaltbild: 0,1 µF parallel zum Pufferkondensator, nahe am Modul."
-      sources: [{note: "ESP32-WROOM-32E Datenblatt, „Peripheral Schematics“"}]
+      sources: [{cite: ESP32-WROOM-32E_datasheet, at: {figure: "9", page: 39}}]
     - id: "en_pullup"
       on_pin: "EN"
       kind: "R"
@@ -75,7 +202,7 @@ power_topology:
       justification: >
         EN darf erst nach stabiler Versorgung high werden. Empfohlen ist ein RC-Glied mit
         R = 10 kΩ nach 3V3 und C = 1 µF nach GND.
-      sources: [{note: "ESP32-WROOM-32E Datenblatt, „Peripheral Schematics“ (RC-Verzögerung an EN)"}]
+      sources: [{cite: ESP32-WROOM-32E_datasheet, at: {section: "9 Peripheral Schematics", page: 39}}]
     - id: "en_cap"
       on_pin: "EN"
       kind: "C"
@@ -87,4 +214,8 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "RC-Verzögerung an EN: C = 1 µF nach GND zusammen mit R = 10 kΩ nach 3V3."
-      sources: [{note: "ESP32-WROOM-32E Datenblatt, „Peripheral Schematics“ (RC-Verzögerung an EN)"}]
+      sources: [{cite: ESP32-WROOM-32E_datasheet, at: {section: "9 Peripheral Schematics", page: 39}}]
+
+sources:
+  - {note: "ESP32-WROOM-32E/32UE Datenblatt v2.1: Varianten Tab. 1/2 (S. 3), Pins Tab. 3 (S. 11–12), Straps Kap. 4 (S. 13–16), Tab. 14 (S. 28), Peripherie Abb. 9 (S. 39)"}
+last_updated: "2026-12-19"

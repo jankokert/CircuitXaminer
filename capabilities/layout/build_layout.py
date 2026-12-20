@@ -27,8 +27,8 @@ import pulsonix_pcb
 from refsort import refdes_key                       # Suchpfad: pulsonix_pcb
 
 SCHEMA = "layout/1"
-TYPES = ("pulsonix", "altium", "kicad")              # inputs.layout_type
-# Dateifilter je Typ (Dialog „Projekt-Pfade“); die Endung schlägt den Typ vor
+TYPES = ("pulsonix", "altium", "kicad")              # lesbare CAD-Systeme (inputs.cad_type)
+# Dateifilter je CAD-System (Dialog „Projekt-Pfade“)
 FILTERS = {"pulsonix": "Pulsonix-Layout (*.pcb)", "altium": "Altium-Layout (*.PcbDoc)",
            "kicad": "KiCad-Layout (*.kicad_pcb)"}
 # Lagennamen der Pulsonix-Vorgabe je Seite: (Umrisse, Beschriftung)
@@ -126,8 +126,58 @@ class _Builder:
                 "outline": [self.polyline(s) for s in shapes if s.get("layer") == outline],
                 "label": refdes_text, "texts": texts, "pins": pins}
 
+    def pad_outline(self, p) -> dict | None:
+        """Umriss eines Pads aus seinem Pad-Style (rund als Vieleck, sonst Rechteck)."""
+        st = self.doc.pad_styles.get(p.get("style"))
+        if not st or not st["w"]:
+            return None
+        k = pulsonix_pcb.sch.UNIT_M * 1000
+        w, h = st["w"] * k / 2, (st["h"] or st["w"]) * k / 2
+        if st["shape"] == 1:
+            pts = [(w * math.cos(a * math.pi / 8), w * math.sin(a * math.pi / 8))
+                   for a in range(16)]
+        else:
+            pts = [(-w, -h), (w, -h), (w, h), (-w, h)]
+        r = math.radians(p.get("rot") or 0)
+        cx, cy = self.mm(p["x"], p["y"])
+        return {"pts": [[round(cx + x * math.cos(r) - y * math.sin(r), 4),
+                         round(cy + x * math.sin(r) + y * math.cos(r), 4)] for x, y in pts],
+                "closed": True}
+
+    def testpoints(self, taken: set) -> list[dict]:
+        """Testpunkte: freie Symbole ohne Bauteil, deren Pad auf ein `TestPoint` mit Namen
+        (TP<n>) verweist - wie Bauteile, damit sie anklickbar sind und der Schaltplan sie
+        findet. Seite aus der Lage des Pads (gespiegelte Testpunkte liegen nicht immer
+        unten), ohne Lage aus der Spiegelung."""
+        pad_side = build_surface.pad_sides(self.doc)     # dieselbe Seite wie das Kupfer
+        out = []
+        for inst in self.doc.free_instances():
+            pads = [p for p in self.items(inst, "pads") if "x" in p]
+            # Verweis (Index) oder beim ersten Auftreten das eingebettete Objekt
+            refs = [p.get("testpoint") for p in pads if p.get("testpoint")]
+            tps = [self.doc.get(t) if isinstance(t, int) else t for t in refs]
+            name = next((t.get("name") for t in tps if isinstance(t, dict)), None)
+            if not name or name in taken:
+                continue
+            taken.add(name)
+            side = pad_side.get(pads[0].get("layer"),
+                                "bottom" if inst["mirror"] else "top")
+            layer = self.names.get(SIDE_LAYERS[side][0])
+            outline = [self.polyline(s) for s in self.items(inst, "shapes")
+                       if s.get("pts") and s.get("layer") == layer]
+            out.append({"refdes": name, "side": side, "kind": "testpoint",
+                        "pos": self.mm(inst["x"], inst["y"]), "angle": inst["angle"],
+                        "footprint": (self.doc.get(inst["symdef"]) or {}).get("name"),
+                        # ohne Bestückungsumriss die Pad-Form, sonst bliebe er unsichtbar
+                        "outline": outline or [o for p in pads if (o := self.pad_outline(p))],
+                        "label": None, "texts": [],
+                        "pins": [{"num": p.get("num"), "pos": self.mm(p["x"], p["y"])}
+                                 for p in pads]})
+        return out
+
     def build(self) -> dict:
-        comps = sorted((self.component(c, i) for c, i in self.doc.components()),
+        comps = [self.component(c, i) for c, i in self.doc.components()]
+        comps = sorted(comps + self.testpoints({c["refdes"] for c in comps}),
                        key=lambda c: refdes_key(c["refdes"]))
         if not comps:
             raise pulsonix_pcb.FormatError("keine Bauteile gelesen")
@@ -148,28 +198,19 @@ class _Builder:
                 "components": comps, "texts": free, "surface": build_surface.build(self)}
 
 
-def build(path: str, layout_type: str = "pulsonix") -> dict:
-    """Layout-Datei lesen -> Modell (docs/layout-schema.md)."""
-    if layout_type not in TYPES:
-        raise ValueError(f"layout_type {layout_type!r} wird nicht gelesen "
+def build(path: str, cad_type: str = "pulsonix") -> dict:
+    """Layout-Datei des CAD-Systems `cad_type` lesen -> Modell (docs/layout-schema.md)."""
+    if cad_type not in TYPES:
+        raise ValueError(f"Layout aus {cad_type!r} wird nicht gelesen "
                          f"(möglich: {', '.join(TYPES)})")
-    if layout_type == "altium":
+    if cad_type == "altium":
         model = altium_pcbdoc.build(path)
-    elif layout_type == "kicad":
+    elif cad_type == "kicad":
         model = kicad_pcb.build(path)
     else:
         model = _Builder(pulsonix_pcb.load(path)).build()
     model["source"] = os.path.basename(path)
     return model
-
-
-def type_for(path: str) -> str:
-    """Layout-Typ zur Datei: `.PcbDoc` ist eindeutig Altium, `.kicad_pcb` KiCad, sonst
-    Pulsonix."""
-    low = str(path).lower()
-    if low.endswith(".pcbdoc"):
-        return "altium"
-    return "kicad" if low.endswith(".kicad_pcb") else "pulsonix"
 
 
 def model_path(l1_dir: str, project: str) -> str:
@@ -184,11 +225,11 @@ def remove_model(l1_dir: str, project: str):
         os.remove(path)
 
 
-def write_model(path: str, layout_type: str, l1_dir: str, project: str) -> dict:
+def write_model(path: str, cad_type: str, l1_dir: str, project: str) -> dict:
     """Layout lesen und das Modell schreiben -> Modell. Ein altes Modell wird zuerst
     entfernt (nie ein veralteter Stand)."""
     remove_model(l1_dir, project)
-    model = build(path, layout_type)
+    model = build(path, cad_type)
     os.makedirs(l1_dir, exist_ok=True)
     with open(model_path(l1_dir, project), "w", encoding="utf-8") as f:
         json.dump(model, f, ensure_ascii=False)
@@ -199,7 +240,9 @@ def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print(__doc__)
         return 2
-    model = build(argv[1], type_for(argv[1]))
+    low = argv[1].lower()                                 # CLI ohne Projekt: CAD aus der Endung
+    cad = "altium" if low.endswith(".pcbdoc") else "kicad" if low.endswith(".kicad_pcb") else "pulsonix"
+    model = build(argv[1], cad)
     with open(argv[2], "w", encoding="utf-8") as f:
         json.dump(model, f, ensure_ascii=False)
     sides = [c["side"] for c in model["components"]]

@@ -1,0 +1,312 @@
+# STM32U535 — Mikrocontroller (Arm Cortex-M33, ultra-low-power), Gehäuse LQFP64
+# Eigenständig: die STM32-Basis beschreibt die SMPS-Serie H5. Erfasst ist das Bonding des
+# LQFP64 mit LDO (Schlüssel RT) und mit SMPS (Q-Pinout, RTQ); die Beschaltung unten gilt
+# für die LDO-Ausführung (VCAP).
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "STMicroelectronics"
+category: "MCU (Arm Cortex-M33), STM32U5-Serie"
+package: "LQFP64"
+datasheet: STM32U535_datasheet          # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  STM32U535 (ultra-low-power, 160 MHz, bis 512 KByte Flash, USB FS) im LQFP64, mit LDO oder SMPS (Q);
+  VDD 1,71 … 3,6 V, VCORE an VCAP (4,7 µF). Boot-Quelle über PH3-BOOT0 bzw. Option-Bits.
+factsheet_status: "aus dem Datenblatt erfasst (DS14217 Rev 5), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "STM32U535<pins><flash><package><temp>[<pinout>][<packing>]"
+part_options:                      # Kap. 7 „Ordering information“ (S. 296)
+  pins:
+    values_from: st.pins           # knowledge/manufacturers/st.yaml
+    only: ["R"]
+  flash:
+    values_from: st.flash
+    only: ["B", "C", "E"]
+  package:
+    values_from: st.package
+    only: ["T"]
+  temp:
+    values_from: st.temp
+    only: ["6", "3"]
+    values:
+      "6": "−40 … 85 °C (Sperrschicht 105 °C)"
+      "3": "−40 … 125 °C (Sperrschicht 130 °C)"
+  pinout:
+    meaning: "Dedicated Pinout"
+    values:
+      "Q": "Pinout mit SMPS-Abwärtswandler"
+    sources: [{cite: STM32U535_datasheet, at: {section: "7 Ordering information", page: 296}}]
+  packing:
+    values_from: st.packing
+
+# --- Pins ---------------------------------------------------------------------------
+# Tab. 26 „pin/ball definitions“ (S. 97–113), Spalten LQFP64 (RT) und LQFP64 SMPS (RTQ); Name wie im Datenblatt ohne
+# die Klammer-Zusätze. Zusatzfunktionen aus derselben Tabelle, Sonderpins nach Kap. 3.9.1
+# (S. 32/33), SMPS-Pins nach Abb. 24 (S. 128). Die Port-Funktionen wählt die Firmware.
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: STM32U535_datasheet, at: {table: "26", page: 97}}
+pins:
+  - {name: "VBAT", pin_type: "PWR", function: "Versorgung von RTC, TAMP, 32-kHz-Oszillatoren und Backup-Registern über den Leistungsschalter, wenn VDD fehlt", pin_numbers: {RT: ["1"], RTQ: ["1"]}}
+  - {name: "PC13", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: WKUP2, RTC_TS, RTC_OUT1, TAMP_IN1, TAMP_OUT2", pin_numbers: {RT: ["2"], RTQ: ["2"]}}
+  - {name: "PC14-OSC32_IN", pin_type: "B", signal: "digital", function: "Port; OSC32_IN", pin_numbers: {RT: ["3"], RTQ: ["3"]}}
+  - {name: "PC15-OSC32_OUT", pin_type: "B", signal: "digital", function: "Port; OSC32_OUT", pin_numbers: {RT: ["4"], RTQ: ["4"]}}
+  - {name: "PH0-OSC_IN", pin_type: "B", signal: "digital", function: "Port; OSC_IN", pin_numbers: {RT: ["5"], RTQ: ["5"]}}
+  - {name: "PH1-OSC_OUT", pin_type: "B", signal: "digital", function: "Port; OSC_OUT", pin_numbers: {RT: ["6"], RTQ: ["6"]}}
+  - {name: "NRST", pin_type: "B", signal: "digital", function: "Reset-Eingang (low aktiv) mit permanentem Pull-up R_PU 30 … 50 kΩ; Schmitt-Trigger mit Filter", pin_numbers: {RT: ["7"], RTQ: ["7"]}}
+  - {name: "PC0", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: ADC1_IN1, ADC4_IN1", pin_numbers: {RT: ["8"], RTQ: ["8"]}}
+  - {name: "PC1", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: ADC1_IN2, ADC4_IN2", pin_numbers: {RT: ["9"], RTQ: ["9"]}}
+  - {name: "PC2", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: ADC1_IN3, ADC4_IN3", pin_numbers: {RT: ["10"], RTQ: ["10"]}}
+  - {name: "PC3", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: ADC1_IN4, ADC4_IN4", pin_numbers: {RT: ["11"], RTQ: ["11"]}}
+  - {name: "VSSA", pin_type: "GND", function: "Masse der Analogversorgung; im LQFP64 auch VREF− (intern gebondet)", pin_numbers: {RT: ["12"], RTQ: ["12"]}}
+  - {name: "VDDA", pin_type: "PWR", function: "Analogversorgung für ADC, DAC, VREFBUF, OPAMP und COMP, unabhängig von VDD; ohne diese Peripherie an VDD oder VSS (bevorzugt VDD). Im LQFP64 auch VREF+ (intern gebondet)", pin_numbers: {RT: ["13"], RTQ: ["13"]}}
+  - {name: "PA0", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: OPAMP1_VINP, ADC1_IN5, WKUP1, TAMP_IN2, TAMP_OUT1", pin_numbers: {RT: ["14"], RTQ: ["14"]}}
+  - {name: "PA1", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: OPAMP1_VINM, ADC1_IN6, WKUP3, TAMP_IN5, TAMP_OUT4", pin_numbers: {RT: ["15"], RTQ: ["15"]}}
+  - {name: "PA2", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: COMP1_INP3, ADC1_IN7, WKUP4, LSCO", pin_numbers: {RT: ["16"], RTQ: ["16"]}}
+  - {name: "PA3", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: OPAMP1_VOUT, ADC1_IN8, WKUP5", pin_numbers: {RT: ["17"], RTQ: ["17"]}}
+  - {name: "VSS", pin_type: "GND", function: "Masse", pin_numbers: {RT: ["18", "31", "47", "63"], RTQ: ["18", "32", "47", "63"]}}
+  - {name: "VDD", pin_type: "PWR", function: "Externe Versorgung der I/Os, des internen Reglers und der Systemanalogik (Reset, Power-Management, interne Takte)", pin_numbers: {RT: ["19", "32", "64"], RTQ: ["19", "33", "64"]}}
+  - {name: "PA4", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: ADC1_IN9, ADC4_IN9, DAC1_OUT1, WKUP2", pin_numbers: {RT: ["20"], RTQ: ["20"]}}
+  - {name: "PA5", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: ADC1_IN10, ADC4_IN10, DAC1_OUT2, WKUP6", pin_numbers: {RT: ["21"], RTQ: ["21"]}}
+  - {name: "PA6", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: ADC1_IN11, ADC4_IN11, WKUP7", pin_numbers: {RT: ["22"], RTQ: ["22"]}}
+  - {name: "PA7", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: ADC1_IN12, ADC4_IN20, WKUP8", pin_numbers: {RT: ["23"], RTQ: ["23"]}}
+  - {name: "PC4", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: COMP1_INM2, ADC1_IN13, ADC4_IN22", pin_numbers: {RT: ["24"]}}
+  - {name: "PC5", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: COMP1_INP1, ADC1_IN14, ADC4_IN23, WKUP5, TAMP_IN4, TAMP_OUT5", pin_numbers: {RT: ["25"]}}
+  - {name: "PB0", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: ADC1_IN15, ADC4_IN18", pin_numbers: {RT: ["26"], RTQ: ["24"]}}
+  - {name: "PB1", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: COMP1_INM1, ADC1_IN16, ADC4_IN19, WKUP4", pin_numbers: {RT: ["27"], RTQ: ["25"]}}
+  - {name: "PB2", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: COMP1_INP2, ADC1_IN17, WKUP1, RTC_OUT2", pin_numbers: {RT: ["28"], RTQ: ["26"]}}
+  - {name: "PB10", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: WKUP8", pin_numbers: {RT: ["29"], RTQ: ["27"]}}
+  - {name: "VCAP", pin_type: "OPWR", function: "Ausgang des LDO für VCORE; externer Kondensator 4,7 µF (oder 2 × 2,2 µF)", pin_numbers: {RT: ["30"]}}
+  - {name: "PB12", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["33"]}}
+  - {name: "PB13", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["34"], RTQ: ["34"]}}
+  - {name: "PB14", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["35"], RTQ: ["35"]}}
+  - {name: "PB15", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: WKUP7", pin_numbers: {RT: ["36"], RTQ: ["36"]}}
+  - {name: "PC6", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["37"], RTQ: ["37"]}}
+  - {name: "PC7", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["38"], RTQ: ["38"]}}
+  - {name: "PC8", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["39"], RTQ: ["39"]}}
+  - {name: "PC9", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["40"], RTQ: ["40"]}}
+  - {name: "PA8", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["41"], RTQ: ["41"]}}
+  - {name: "PA9", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["42"], RTQ: ["42"]}}
+  - {name: "PA10", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["43"], RTQ: ["43"]}}
+  - {name: "PA11", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: USB_DM(boot)", pin_numbers: {RT: ["44"], RTQ: ["44"]}}
+  - {name: "PA12", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: USB_DP(boot)", pin_numbers: {RT: ["45"], RTQ: ["45"]}}
+  - {name: "PA13", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["46"], RTQ: ["46"]}}
+  - {name: "VDDUSB", pin_type: "PWR", function: "Versorgung der USB-Transceiver, unabhängig von VDD; ohne USB an VDD oder VSS (bevorzugt VDD)", pin_numbers: {RT: ["48"], RTQ: ["48"]}}
+  - {name: "PA14", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["49"], RTQ: ["49"]}}
+  - {name: "PA15", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["50"], RTQ: ["50"]}}
+  - {name: "PC10", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["51"], RTQ: ["51"]}}
+  - {name: "PC11", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["52"], RTQ: ["52"]}}
+  - {name: "PC12", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["53"], RTQ: ["53"]}}
+  - {name: "PD2", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["54"], RTQ: ["54"]}}
+  - {name: "PB3", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: COMP1_INP4", pin_numbers: {RT: ["55"], RTQ: ["55"]}}
+  - {name: "PB4", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: COMP1_INP5", pin_numbers: {RT: ["56"], RTQ: ["56"]}}
+  - {name: "PB5", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: WKUP6", pin_numbers: {RT: ["57"], RTQ: ["57"]}}
+  - {name: "PB6", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: COMP1_INP6, WKUP3", pin_numbers: {RT: ["58"], RTQ: ["58"]}}
+  - {name: "PB7", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: PVD_IN, WKUP4", pin_numbers: {RT: ["59"], RTQ: ["59"]}}
+  - {name: "PH3-BOOT0", pin_type: "B", signal: "digital", function: "Port; nach dem Reset BOOT0-Eingang (Boot-Quelle), sofern das Option-Bit nSWBOOT0 den Pin wählt", pin_numbers: {RT: ["60"], RTQ: ["60"]}}
+  - {name: "PB8", pin_type: "B", signal: "digital", function: "Port; Zusatzfunktionen: WKUP5", pin_numbers: {RT: ["61"], RTQ: ["61"]}}
+  - {name: "PB9", pin_type: "B", signal: "digital", function: "Port", pin_numbers: {RT: ["62"]}}
+  - {name: "VLXSMPS", pin_type: "OPWR", function: "Geschalteter Ausgang des SMPS-Abwärtswandlers; über die Spule (typ. 2,2 µH) an VDD11", pin_numbers: {RTQ: ["28"]}}
+  - {name: "VDDSMPS", pin_type: "PWR", function: "Versorgung des SMPS-Abwärtswandlers; an dieselbe Versorgung wie VDD", pin_numbers: {RTQ: ["29"]}}
+  - {name: "VSSSMPS", pin_type: "GND", function: "Masse des SMPS-Abwärtswandlers", pin_numbers: {RTQ: ["30"]}}
+  - {name: "VDD11", pin_type: "PWR", function: "VCORE-Versorgung aus dem SMPS (gefiltertes VLXSMPS), zusammen 4,7 µF; bei aktivem LDO regelt dieser über dieselben Kondensatoren. 100 nF je Pin empfohlen, nicht zwingend", pin_numbers: {RTQ: ["31", "62"]}}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
+function_aliases:
+  "PH3-BOOT0": ["BOOT0", "PH3_BOOT0"]
+
+# --- Betriebsmodi -------------------------------------------------------------------
+# BOOT0 kommt vom Pin PH3-BOOT0 (Option-Bit nSWBOOT0 = 1, ab Werk) oder aus nBOOT0;
+# ohne TrustZone wählt BOOT0 zwischen NSBOOTADD0 (ab Werk Flash) und NSBOOTADD1 (ab Werk
+# Bootloader), Tab. 6.
+modes:
+  - mode_id: "BOOT"
+    description: "Boot-Quelle nach dem Reset: User-Flash (BOOT0 = 0) oder Systemspeicher mit ST-Bootloader (BOOT0 = 1), jeweils mit den Option-Bytes ab Werk."
+    selection_mechanism: "Pin PH3-BOOT0 (bei nSWBOOT0 = 1) bzw. Option-Bit nBOOT0"
+    options: ["USER_FLASH", "ST_BOOTLOADER"]
+
+mode_straps:
+  - sets_mode: "BOOT"
+    straps: {BOOT0: ["PH3-BOOT0"]}
+    encoding:
+      USER_FLASH:    {BOOT0: low}
+      ST_BOOTLOADER: {BOOT0: high}
+    criticality: "FIX"
+    sources:
+      - {cite: STM32U535_datasheet, at: {section: "3.5 Boot modes", page: 28}}
+      - {cite: STM32U535_datasheet, at: {table: "6", page: 29}}
+
+# --- Beschaltung --------------------------------------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["VDD"]
+      min_v: 1.71
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "Tab. 32: VDD 1,71 … 3,6 V (mit IO_VDD_HSLV = 1 bis 2,7 V)."
+      sources: [{cite: STM32U535_datasheet, at: {table: "32", page: 132}}]
+    - pins: ["VDDA"]
+      min_v: 1.62
+      max_v: 3.6
+      criticality: "FIX"
+      justification: >
+        Tab. 32: VDDA mit ADC 1,62 … 3,6 V (COMP ab 1,58 V, DAC/OPAMP ab 1,60 V, VREFBUF
+        ab 1,8 V); ohne Analogteile 0 … 3,6 V.
+      sources: [{cite: STM32U535_datasheet, at: {table: "32", page: 132}}]
+    - pins: ["VDDUSB"]
+      min_v: 3.0
+      max_v: 3.6
+      criticality: "RANGE"
+      justification: "Tab. 32: VDDUSB 3,0 … 3,6 V, wenn USB genutzt wird; ohne USB 0 … 3,6 V."
+      sources: [{cite: STM32U535_datasheet, at: {table: "32", page: 132}}]
+    - pins: ["VBAT"]
+      min_v: 1.65
+      max_v: 3.6
+      criticality: "FIX"
+      justification: "Tab. 32: VBAT 1,65 … 3,6 V."
+      sources: [{cite: STM32U535_datasheet, at: {table: "32", page: 132}}]
+  required_parts:
+    - id: "vdd_bypass"
+      on_pin: "VDD"
+      kind: "C"
+      role: "VDD-Entkopplung je Pin"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 100}
+      to_net: "VSS"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        Abb. 23: „n x 100 nF + 1 x 10 μF“ an n × VDD; jedes Versorgungspaar mit keramischen
+        Kondensatoren so nah wie möglich am Pin entkoppeln (S. 126/127).
+      sources: [{cite: STM32U535_datasheet, at: {figure: "23", page: 127}}]
+    - id: "vdd_bulk"
+      on_pin: "VDD"
+      kind: "C"
+      role: "VDD-Pufferkondensator"
+      value_display: "10uF"
+      value_si: 10.0e-6
+      tol: {down: 2, up: 3}
+      to_net: "VSS"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Abb. 23: zusätzlich 1 × 10 µF an der VDD-Schiene."
+      sources: [{cite: STM32U535_datasheet, at: {figure: "23", page: 127}}]
+    - id: "vdda_bypass"
+      on_pin: "VDDA"
+      kind: "C"
+      role: "VDDA-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 2, up: 2}
+      to_net: "VSSA"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Abb. 23: VDDA mit 100 nF + 1 µF gegen VSSA."
+      sources: [{cite: STM32U535_datasheet, at: {figure: "23", page: 127}}]
+    - id: "vddusb_bypass"
+      on_pin: "VDDUSB"
+      kind: "C"
+      role: "VDDUSB-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 2, up: 2}
+      to_net: "VSS"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Abb. 23: VDDUSB mit 100 nF."
+      sources: [{cite: STM32U535_datasheet, at: {figure: "23", page: 127}}]
+    - id: "vcap"
+      on_pin: "VCAP"
+      kind: "C"
+      role: "Kondensator am LDO-Ausgang (VCORE)"
+      value_display: "4.7uF"
+      value_si: 4.7e-6
+      value_si_min: 3.76e-6
+      value_si_max: 5.64e-6
+      to_net: "VSS"
+      per: "net"
+      count_min: 1
+      criticality: "FIX"
+      justification: >
+        S. 127: C_OUT = 4,7 µF oder 2 × 2,2 µF ±20 %, ESR < 20 mΩ bei 3 MHz,
+        Nennspannung ≥ 10 V.
+      sources: [{cite: STM32U535_datasheet, at: {figure: "23", page: 127}}]
+    - id: "nrst_cap"
+      on_pin: "NRST"
+      kind: "C"
+      role: "Filterkondensator am Reset"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 2, up: 2}
+      to_net: "VSS"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        NRST hat einen permanenten Pull-up (R_PU 30 … 50 kΩ, Tab. 100); Abb. 37 empfiehlt
+        0,1 µF so nah wie möglich am Baustein gegen ungewollte Resets.
+      sources:
+        - {cite: STM32U535_datasheet, at: {table: "100", page: 211}}
+        - {cite: STM32U535_datasheet, at: {figure: "37", page: 212}}
+  connectivity_rules:
+    - id: "VDD_ALL"
+      require_single_net: "VDD"
+      criticality: "FIX"
+      justification: "Kap. 3.9.1: VDD ist die eine externe Versorgung über die VDD-Pins."
+    - id: "VSS_ALL"
+      require_single_net: "VSS"
+      criticality: "FIX"
+      justification: "Alle VSS-Pins auf eine Masse."
+
+# --- Takt-Oszillatoren --------------------------------------------------------------
+oscillators:
+  - id: "LSE"
+    label: "LSE (32,768 kHz)"
+    in: "OSC32_IN"
+    out: "OSC32_OUT"
+    freq_min: 32768
+    freq_max: 32768
+    pin_capacitance:
+      in: 5.0e-12
+      out: 5.0e-12
+      note: "C_IO, typisch (Tab. 93); Streukapazität am Quarz CS_PARA typ. 3 pF (Tab. 80)"
+      sources: [{cite: STM32U535_datasheet, at: {table: "93", page: 203}}]
+    series_resistor: "forbidden"
+    gm_crit_max:
+      - {stage: "LSEDRV Low (00)", value: 0.5e-6}
+      - {stage: "LSEDRV Medium Low (01)", value: 0.75e-6}
+      - {stage: "LSEDRV Medium High (10)", value: 1.7e-6}
+      - {stage: "LSEDRV High (11)", value: 2.7e-6}
+    supply: ["VBAT", "VDD"]
+    justification: "Tab. 80: Gmcritmax je LSEDRV-Stufe; S. 189: ein Widerstand zwischen OSC32_IN und OSC32_OUT ist nicht nötig und verboten."
+    sources:
+      - {cite: STM32U535_datasheet, at: {table: "80", page: 188}}
+      - {cite: STM32U535_datasheet, at: {figure: "32", page: 189}}
+  - id: "HSE"
+    label: "HSE (4…50 MHz)"
+    in: "OSC_IN"
+    out: "OSC_OUT"
+    freq_min: 4.0e+6
+    freq_max: 50.0e+6
+    pin_capacitance:
+      in: 5.0e-12
+      out: 5.0e-12
+      note: "C_IO, typisch (Tab. 93)"
+      sources: [{cite: STM32U535_datasheet, at: {table: "93", page: 203}}]
+    series_resistor: "allowed"
+    gm_crit_max:
+      - {stage: "HSE", value: 1.5e-3}
+    supply: ["VDD"]
+    justification: "Tab. 79: Quarz/Resonator 4 … 50 MHz, Gmcritmax 1,5 mA/V beim Anschwingen; R_EXT je nach Quarz (Abb. 31)."
+    sources:
+      - {cite: STM32U535_datasheet, at: {table: "79", page: 187}}
+      - {cite: STM32U535_datasheet, at: {figure: "31", page: 188}}
+
+sources:
+  - {note: "STM32U535xx Datenblatt ST DS14217 Rev 5 (Mai 2025)"}
+last_updated: "2026-12-20"

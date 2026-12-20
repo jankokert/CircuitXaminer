@@ -1,11 +1,16 @@
-# CircuitXaminer – Herstellerwissen: Microchip (SAM-Schema, ehemals Atmel)
+# CircuitXaminer – Herstellerwissen: Microchip (mit Atmel und Micrel)
 # ---------------------------------------------------------------------------
-# Codes der ATSAM…-Bestellschlüssel; Factsheets holen sie mit
-# `values_from: microchip.<option>` (docs/factsheet-schema.md).
+# Codes der Microchip-Bestellschlüssel; Factsheets holen sie mit
+# `values_from: microchip.<option>` (docs/factsheet-schema.md). Microchip führt drei
+# Schemata nebeneinander, deshalb je Schema eigene Optionen:
 #
-# Aufbau: ATSAM<Familie><Serie><pins><flash><revision>-<package><temp>[<packing>],
-# z.B. ATSAML21E17B-MUT. Flash-Code und Pin-Buchstabe hängen an der Serie und stehen
-# deshalb im Factsheet.
+#   SAM (ehemals Atmel): ATSAM<Familie><Serie><pins><flash><revision>-<package><temp>[<packing>],
+#     z.B. ATSAML21E17B-MUT → revision, package, temp, packing. Flash-Code und
+#     Pin-Buchstabe hängen an der Serie und stehen im Factsheet.
+#   Microchip klassisch (Speicher, Analog): <Gerät>[T]-<Temperatur>/<Gehäuse>,
+#     z.B. 24AA64FT-I/OT → package_classic (T = Rolle und Temperatur im Factsheet).
+#   Micrel: <Gerät><Temperatur><Gehäuse>-<Verpackung>, z.B. MIC2860-2PYC6-TR →
+#     package_micrel.
 # ---------------------------------------------------------------------------
 manufacturer: "Microchip"
 
@@ -42,3 +47,31 @@ options:
       "T": "Rolle (Tape and Reel)"
     sources:
       - {cite: SAML21_datasheet, at: {section: "3 Ordering Information", page: 17}}
+  package_classic:
+    meaning: "Gehäuse (Schema <Gerät>[T]-<Temperatur>/<Gehäuse>)"
+    values:
+      "P": "PDIP-8 (300 mil)"
+      "SN": "SOIC-8 (3,90 mm)"
+      "ST": "TSSOP-8 (4,4 mm)"
+      "MS": "MSOP-8"
+      "MNY": "TDFN-8 (2 × 3 mm), NiPdAu"
+      "OT": "SOT-23-5"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "P": {pins: 8}                # DIP steht nicht im Gehäuse-Katalog
+      "SN": {family: "SOIC", pins: 8}
+      "ST": {family: "TSSOP", pins: 8}
+      "MS": {family: "MSOP", pins: 8}
+      "MNY": {family: "DFN", pins: 8, body: "2x3"}
+      "OT": {family: "SOT23", pins: 5}
+    sources:
+      - {cite: 24AA64F_datasheet, at: {section: "Product Identification System", page: 33}}
+  package_micrel:
+    meaning: "Gehäuse (Micrel-Schema <Gerät><Temperatur><Gehäuse>-<Verpackung>)"
+    values:
+      "C6": "SC-70-6"
+      "D6": "TSOT-23-6 (Thin SOT-23)"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "C6": {family: "SC70", pins: 6}
+      "D6": {family: "SOT23", pins: 6}
+    sources:
+      - {cite: MIC2860_datasheet, at: {section: "Product Identification System", page: 17}}

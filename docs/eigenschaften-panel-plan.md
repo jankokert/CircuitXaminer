@@ -191,10 +191,8 @@ Ist „Rechnung“ gerade vorn und der Nutzer klickt ein Bauteil, das nicht zur 
 Rechnung gehört, bleibt der Tab, wo er ist (keine Sprünge), die Eigenschaften werden aber
 im Hintergrund gefüllt.
 
-> **Seit 2026-12-16 abgelöst** (Schalter `gui.calc_follows_selection`, Standard an): rechts
-> steht nur EIN Panel ohne Tabs; vor dem Navigator „Rechnungen“ zeigt ein Klick auf ein
-> Bauteil seine Rechnung, sonst die Eigenschaften, vor anderen Navigatoren nie eine
-> Rechnung. Die Tabelle oben gilt nur noch mit ausgeschaltetem Schalter. Maßgeblich:
+> Die Kopplung an den Navigator (2026-12-16, Schalter `gui.calc_follows_selection`) ist
+> seit 2026-12-19 wieder entfernt; die Tabelle oben gilt. Maßgeblich:
 > [rechnungen-konzept.md](rechnungen-konzept.md), „Oberfläche“.
 
 ## 8 Rechnung – was geteilt wird, was nicht

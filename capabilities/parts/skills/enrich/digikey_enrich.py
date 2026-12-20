@@ -76,6 +76,7 @@ from partsdb.digikey_values import (  # noqa: E402,F401
     parse_value,
     to_target_unit,
 )
+from partsdb.config import CredentialsMissing  # noqa: E402
 from partsdb.digikey_client import (  # noqa: E402
     DigikeyClient,
     RateLimitReached,
@@ -234,6 +235,7 @@ def looks_like_package(token: str) -> bool:
 GENERIC_NAME_PREFIXES = {
     "FERRIT", "FERRITE", "SPULE", "DROSSEL", "TRAFO", "UEBTR", "INDU", "XXXX",
     "CNETZ", "DNETZ", "RNETZ", "LNETZ", "SHLT", "TAST", "EASY", "BALUN",
+    "OPTOKOP", "FOTOTRANS",
 }
 
 
@@ -409,12 +411,59 @@ def value_candidate(text: str | None) -> str | None:
     return None
 
 
+def looks_like_mpn(token: str) -> bool:
+    """Sieht ein Abschnitt eines Werts wie eine Teilenummer aus? JEDEC-Nummer ('1N5822')
+    oder Buchstabe vor einer Ziffer und mindestens zwei Buchstaben ('SS34', 'IR333-A');
+    nicht Zahl mit Einheit ('6.3V', '25ppm', '47uF') oder Maß ('5x3.2mm'), nicht
+    Gehäuse-Kürzel mit einem Buchstaben ('C0805')."""
+    t = str(token or "")
+    if re.match(r"\d[A-Za-z]\d{3,}", t):              # JEDEC: 1N5822, 2N7002
+        return True
+    return bool(re.search(r"[A-Za-z].*\d", t)
+                and len(re.findall(r"[A-Za-z]", t)) >= 2
+                and not re.fullmatch(r"[\d.,]+[A-Za-zµ%]+", t)
+                and not re.match(r"\d+(\.\d+)?x\d", t))
+
+
 def split_bracket(text: str | None) -> list[str]:
     """'X(Y)' -> ['X', 'Y'], sonst [text]: Wert bzw. Name mit einer Angabe in Klammern
     (Bauform, Hersteller-Teilenummer, Bestellnummer) — beide Teile sind Kandidaten."""
     text = str(text or "").strip()
     m = re.match(r"^([^()]+?)\s*\(([^()]+)\)\s*$", text)
     return [m.group(1).strip(), m.group(2).strip()] if m else ([text] if text else [])
+
+
+# Spannungscode in einer Typnummer (Z-Dioden 'BZX84C4V7', 'BZM55B5V1', 'MM5Z4V3';
+# TVS 'SMAJ6.5A', 'SMAJ12A'). Libraries schreiben ihn gern mit fester Nachkommastelle
+# wie im Bauteilnamen ('BZM55B5V10', 'BZX384C10V0', 'SMAJ6V50A'), die Hersteller nicht:
+# nachgestellte Nullen entfallen, ganze Spannungen stehen ohne 'V' ('BZX384C10'), TVS
+# schreiben den Punkt ('SMAJ6.5A'). Vor dem Code steht ein Buchstabe oder Bindestrich,
+# danach höchstens zwei Buchstaben ('A' unidirektional, 'C'/'CA' bidirektional).
+EMBEDDED_VCODE_RE = re.compile(
+    r"^(?P<stem>.*?[A-Za-z-])(?P<whole>\d{1,3})V(?P<frac>\d{1,3})(?P<suffix>[A-Za-z]{0,2})$")
+# Vollständige Typnummer vor dem Code: Buchstabe, mindestens vier Ziffern, ein bis zwei
+# Buchstaben ('ZM4733A', '1N4733A'). Sie nennt die Spannung schon selbst — ein angehängter
+# Code ('ZM4733A5V10') ist dann nur die Library-Schreibweise. Serienkürzel wie 'BZM55B',
+# 'BZX84C', 'MM5Z' brauchen den Code dagegen.
+FULL_TYPE_RE = re.compile(r"[A-Za-z]\d{4,}[A-Za-z]{1,2}-?$")
+
+
+def voltage_code_candidates(token: str) -> list[str]:
+    """Hersteller-Schreibweisen einer Typnummer mit angehängtem Spannungscode, beste
+    zuerst; [] ohne Code. 'BZM55B5V10' -> ['BZM55B5V1'], 'BZX384C10V0' -> ['BZX384C10'],
+    'ZM4733A5V10' -> ['ZM4733A'], 'SMAJ6V50A' -> ['SMAJ6V5A', 'SMAJ6.5A'].
+    Allgemeines Branchenwissen (wie netname_volt.part_vcode), keine Kunden-Konvention."""
+    m = EMBEDDED_VCODE_RE.match(str(token or ""))
+    if not m:
+        return []
+    stem, whole, suffix = m.group("stem"), m.group("whole"), m.group("suffix")
+    frac = m.group("frac").rstrip("0")
+    if FULL_TYPE_RE.search(stem):
+        return [stem.rstrip("-")]
+    out = [f"{stem}{whole}V{frac}{suffix}" if frac else f"{stem}{whole}{suffix}"]
+    if frac and suffix:                     # Punkt nur bei TVS ('SMAJ6.5A', 'P6KE6.8CA')
+        out.append(f"{stem}{whole}.{frac}{suffix}")
+    return [c for c in out if c.upper() != token.upper()]
 
 
 def derive_mpn_candidates(part_name: str, value_raw: str | None,
@@ -455,11 +504,17 @@ def derive_mpn_candidates(part_name: str, value_raw: str | None,
     else:
         candidates[0:0] = keywords
 
-    # Der Wert, bei 'X(Y)' beide Teile ('BH10S(B-D-02x5-LF)').
+    # Der Wert, bei 'X(Y)' beide Teile ('BH10S(B-D-02x5-LF)'). Zählt der Wert mehrere
+    # Angaben auf ('1N5822/SS34/SMA', '600R/2A/UPZ2012E-601-2R0TF', 'TB2 DG306-5.0-2P'),
+    # sind auch die einzelnen Abschnitte Kandidaten — Werte, Gehäuse, Farben und
+    # Bauteilarten fallen wie beim ganzen Wert heraus.
     for part in split_bracket(value_raw):
         cand = value_candidate(part)
         if cand:
             candidates.append(cand)
+        pieces = [t for t in re.split(r"[/\s]+", part) if t]
+        if len(pieces) > 1:
+            candidates += [c for c in map(value_candidate, pieces) if c and looks_like_mpn(c)]
 
     # Bei Passiven steht die Herstellernummer am ENDE des Namens, nicht am
     # Anfang: 'FERRIT_2K20_0603_742792693'. Vorne steht
@@ -471,6 +526,13 @@ def derive_mpn_candidates(part_name: str, value_raw: str | None,
         if (len(last) >= 5 and any(c.isdigit() for c in last)
                 and not looks_like_package(last)):
             candidates.append(last)
+
+    # Typnummer mit Spannungscode in Library-Schreibweise ('BZM55B5V10'): die
+    # Hersteller-Schreibweisen ('BZM55B5V1') direkt hinter der Library-Fassung.
+    for token in list(candidates):
+        if " " not in token:
+            i = candidates.index(token) + 1
+            candidates[i:i] = voltage_code_candidates(token)
 
     # Letzter Versuch: Basisnummer ohne angehängtes Gehäuse-/Grade-Kürzel.
     # In der Library steht z.B. 'LT8606MSE', bestellbar ist aber 'LT8606EMSE#PBF'
@@ -666,8 +728,27 @@ def _digikey_impedance(product: dict) -> float | None:
     return parse_value(str(roh).split("@")[0]) if roh else None
 
 
-def _output_voltage_of(product: dict) -> float | None:
-    return parse_value(digikey_params(product).get("Voltage - Output (Min/Fixed)"))
+def name_voltage_fits(target: float, exact: list, breakdown_min: float | None = None) -> bool | None:
+    """Passt die Spannung aus dem Bauteilnamen (`target`, V) zum Bauteil? `exact` = die
+    Werte, die der Code genau nennen kann (Ausgangsspannung eines Reglers, Zenerspannung,
+    Arbeitsspannung einer TVS-Diode); `breakdown_min` = Mindest-Durchbruchspannung einer
+    TVS-Diode, deren Name die Nenn-Durchbruchspannung trägt ('TGL34-6.8CA': 6,8 V nominal,
+    6,45 V min; Toleranz bis 10 %). None = das Bauteil nennt keinen Vergleichswert."""
+    values = [v for v in exact if v is not None]
+    if not values and breakdown_min is None:
+        return None
+    if any(abs(v - target) < 0.02 for v in values):
+        return True
+    return breakdown_min is not None and breakdown_min <= target <= breakdown_min * 1.12
+
+
+def _name_voltage_fits(product: dict, target: float) -> bool | None:
+    """`name_voltage_fits` mit den DigiKey-Parametern eines Treffers."""
+    dk = digikey_params(product)
+    exact = [parse_value(dk.get(k)) for k in ("Voltage - Output (Min/Fixed)",
+                                              "Voltage - Zener (Nom) (Vz)",
+                                              "Voltage - Reverse Standoff (Typ)")]
+    return name_voltage_fits(target, exact, parse_value(dk.get("Voltage - Breakdown (Min)")))
 
 
 def _digikey_dcr(product: dict) -> float | None:
@@ -735,7 +816,7 @@ def rank_matches(products: list[dict], mpn: str,
                     .upper().replace("-", "").startswith(series)]
 
     def norm(text: str) -> str:
-        return str(text or "").upper().replace("-", "").replace("+", "")
+        return re.sub(r"[-+\s]", "", str(text or "").upper())
 
     target = norm(mpn)
 
@@ -771,10 +852,10 @@ def rank_matches(products: list[dict], mpn: str,
         otype = str(dk.get("Output Type", "")).strip().lower()
 
         if target_voltage is not None:
-            vout = _output_voltage_of(p)
-            if vout is not None and abs(vout - target_voltage) < 0.02:
+            fits = _name_voltage_fits(p, target_voltage)
+            if fits:
                 s += 60
-            elif vout is not None:
+            elif fits is not None:
                 s -= 30
         if adjustable and otype.startswith("adjustable"):
             s += 40
@@ -1365,7 +1446,8 @@ def load_candidates(library: str | None, part_names: list[str], limit: int,
 # --------------------------------------------------------------------------
 
 def _norm_mpn(text: str) -> str:
-    return str(text or "").upper().replace("-", "").replace("+", "")
+    """MPN für den Vergleich: ohne Bindestrich, Plus und Leerzeichen ('SFH 309 FA')."""
+    return re.sub(r"[-+\s]", "", str(text or "").upper())
 
 
 # Ergebnis einer Einzelanreicherung (`enrich_mpn`/`enrich_candidates`, Feld "status").
@@ -1548,7 +1630,7 @@ def part_candidates(part_name: str | None, value_raw: str | None = None,
 
 def write_result(res: dict, library_part: dict | None = None, dry_run: bool = False) -> dict:
     """Den aufbereiteten Datensatz (`prepare_product`) schreiben (upsert_records, source
-    digikey: ein manueller Overlay höheren Rangs bleibt) und auf Wunsch das Library-Teil
+    digikey bzw. res["source"] (lcsc): ein manueller Overlay höheren Rangs bleibt) und auf Wunsch das Library-Teil
     `library_part` = {part_name, partition?, customer?} mit der HTN verknüpfen. Setzt
     status NEW/UPDATED/FAILED und linked (Anzahl verknüpfter Library-Teile)."""
     mpn = res["mpn"]
@@ -1556,7 +1638,7 @@ def write_result(res: dict, library_part: dict | None = None, dry_run: bool = Fa
     res["status"] = UPDATED if _known_mpns([mpn]) else NEW
     if dry_run:
         return res
-    out = upsert_records([res["record"]], source="digikey")
+    out = upsert_records([res["record"]], source=res.get("source") or "digikey")
     if out["errors"] or mpn not in out.get("imported_mpns", [mpn]):
         res.update(status=FAILED, note="; ".join(out["errors"]) or "nicht geschrieben")
         return res
@@ -1567,6 +1649,19 @@ def write_result(res: dict, library_part: dict | None = None, dry_run: bool = Fa
             link_library_part_to_mpn(lp_id, mpn)
         res["linked"] = len(ids)
     return res
+
+
+def lcsc_fallback(candidates, dk_map: dict, library_part: dict | None = None,
+                  dry_run: bool = False) -> dict | None:
+    """Die Kandidaten bei LCSC (lcsc_enrich.enrich_first): asiatische Hersteller und
+    Nachbauten, die DigiKey nicht führt. Ergebnis mit Datensatz bzw. LCSC-Nummer, sonst
+    None (auch bei Sperre oder Netzfehler — dann gilt das DigiKey-Ergebnis)."""
+    try:
+        import lcsc_enrich
+        return lcsc_enrich.enrich_first(candidates, dk_map=dk_map, library_part=library_part,
+                                        dry_run=dry_run)
+    except Exception:                                  # LCSC ist Zugabe, nie fatal
+        return None
 
 
 def enrich_mpn(mpn: str, *, client: "DigikeyClient | None" = None, dk_map: dict | None = None,
@@ -1583,9 +1678,17 @@ def enrich_mpn(mpn: str, *, client: "DigikeyClient | None" = None, dk_map: dict 
     (mpn_relation) und linked (Anzahl verknüpfter Library-Teile)."""
     mpn = str(mpn or "").strip()
     dk_map = dk_map or load_map()
-    client = client or DigikeyClient()
+    try:
+        client = client or DigikeyClient()
+    except CredentialsMissing:                         # ohne DigiKey-Zugang: nur LCSC
+        alt = lcsc_fallback([mpn], dk_map, library_part, dry_run)
+        if alt:
+            return alt
+        raise
     res = lookup_mpn(client, mpn, dk_map)
     res.update(relation=None, linked=0)
+    if res["status"] == NOT_FOUND:
+        return lcsc_fallback([mpn], dk_map, library_part, dry_run) or res
     if res["status"]:
         return res
     res["relation"] = mpn_relation(mpn, res["dk_mpn"])
@@ -1619,8 +1722,14 @@ def enrich_candidates(candidates: list[str], *, client: "DigikeyClient | None" =
     über `enrich_product`) bzw. NOT_FOUND, wenn DigiKey keinen Kandidaten kennt —
     dann wird nichts zugeordnet."""
     dk_map = dk_map or load_map()
-    client = client or DigikeyClient()
     cands = [c for c in (str(c or "").strip() for c in candidates) if c]
+    try:
+        client = client or DigikeyClient()
+    except CredentialsMissing:                         # ohne DigiKey-Zugang: nur LCSC
+        alt = lcsc_fallback(cands, dk_map, library_part, dry_run)
+        if alt:
+            return alt
+        raise
     found = search_candidates(client, cands, dk_map)
     label = cands[0] if cands else ""
     if found["exact"]:
@@ -1639,6 +1748,12 @@ def enrich_candidates(candidates: list[str], *, client: "DigikeyClient | None" =
     offered = [h for h in found["hits"]
                if h["category"] and similar_mpn(h["candidate"], h["dk_mpn"])]
     if not offered:
+        # DigiKey kennt keinen Kandidaten: LCSC. Nicht bei nur ähnlichen Treffern — dort
+        # entscheidet der Anwender (Clone-Hersteller, HTN zu kurz).
+        alt = lcsc_fallback(cands, dk_map, library_part, dry_run)
+        if alt and alt.get("record") is not None:
+            alt["searched"] = found["searched"]
+            return alt
         others = sorted({h["dk_category"] for h in found["hits"] if h["dk_category"]})
         base.update(hits=[], status=NOT_FOUND, note=(
             "bei DigiKey nicht geführt (gesucht: " + ", ".join(found["searched"]) + ")"
@@ -1659,7 +1774,9 @@ def describe(res: dict) -> str:
     if status in (NEW, UPDATED):
         n = len((res.get("record") or {}).get("params") or {})
         line = f"{mpn}: {status} — Gruppe {res.get('category')}, {n} Kennwerte"
-        if res.get("relation") == "bestellbar":
+        if res.get("source") == "lcsc":
+            line += f" (über LCSC {res.get('lcsc')})"
+        elif res.get("relation") == "bestellbar":
             line += f" (DigiKey bestellbar als {res.get('dk_mpn')})"
         if res.get("linked"):
             line += ", mit dem Library-Teil verknüpft"
@@ -1918,8 +2035,10 @@ def main(argv: list[str] | None = None) -> None:
             widerspruch = ("Name enthält 'ADJ' (einstellbar), das gefundene Bauteil "
                            "ist aber eine Festspannungsvariante")
         elif target_voltage is not None:
-            actual = chosen.get("output_voltage_fixed")
-            if actual is not None and abs(actual - target_voltage) > 0.02:
+            exact = [chosen.get(f) for f in ("output_voltage_fixed", "zener_voltage",
+                                             "standoff_voltage")]
+            actual = next((v for v in exact if v is not None), chosen.get("breakdown_voltage"))
+            if name_voltage_fits(target_voltage, exact, chosen.get("breakdown_voltage")) is False:
                 widerspruch = (f"Name nennt {target_voltage} V, das gefundene Bauteil "
                                f"liefert {actual} V")
         elif expected_mounting and chosen.get("mounting_type") not in (None, expected_mounting):

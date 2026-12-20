@@ -2,8 +2,15 @@
 extract_st.py - Datenblatt (STMicroelectronics STM32) -> knowledge/pinmux/<familie>.json
 
 Liest die Pin-Definitionstabelle („Table 15. STM32H573xx pin/ball definition",
-Kapitel 4.2) ins vendor-agnostische pinmux-Schema. Wie beim Microchip-Extraktor
-gilt: SELTEN laufen lassen, Ergebnis EINMAL gegenlesen, dann versionieren.
+Kapitel 4.2) ins vendor-agnostische pinmux-Schema: je Port die Funktionen. Wie beim
+Microchip-Extraktor gilt: SELTEN laufen lassen, Ergebnis EINMAL gegenlesen, dann
+versionieren.
+
+Die Pin-Nummern je Gehäuse sind Bonding und gehören ins Factsheet (`pins[].pin_numbers`).
+Mit `--bonding <Spalte>[=<Schlüssel>]` (mehrfach) gibt der Extraktor dafür die Pinliste
+aller Pins aus — Ports, Versorgung, Reset, BOOT0 —, als Vorlage für das Factsheet
+(`--bonding-out`); die Funktionstexte der Sonderpins kommen von Hand aus dem Datenblatt.
+Ein Gehäuse: Liste; mehrere: Abbildung je Schlüssel des Bestellschlüssels (z.B. AIQ).
 
 Tabellenprofil ST:
   Kopfzeile 1: Pin number(1)(2) | … | Pin name | Pin type | I/O structure | Notes |
@@ -19,7 +26,7 @@ zum k-ten reparablen Leerzeichen (= Leerzeichen, das nicht auf ein Komma folgt).
 
 Aufruf:
   python extract_st.py <datenblatt.pdf> <ziel.json> --family STM32H5 --pages 81-108 \
-         [--part-pattern "STM32H5"]
+         [--part-pattern "STM32H5"] [--bonding "UFBGA169 SMPS" --bonding-out <pins.yaml>]
 """
 import argparse
 import datetime
@@ -104,9 +111,18 @@ def _peripheral(signal):
     return signal.split("_", 1)[0] if "_" in signal else signal
 
 
+def _pin_type(name, kind):
+    """Pin-Typ des Factsheets aus der Spalte „Pin type“ (S, I/O, I) und dem Namen."""
+    if kind == "S":
+        if name.startswith("VSS") or name == "VREF-":
+            return "GND"
+        return "OPWR" if name in ("VCAP", "VLXSMPS") else "PWR"
+    return "B" if kind == "I/O" else ("O" if kind == "O" else "I")
+
+
 def extract(pdf, pages):
     doc = pymupdf.open(pdf)
-    variants, pins, fixed = {}, {}, []
+    bonding, pins, fixed = {}, {}, []           # bonding: Gehäuse -> [(Name, Typ, Nummer)]
     for p in pages:
         for t in doc[p].find_tables().tables:
             rows = [[_repair(c) for c in r] for r in t.extract()]
@@ -117,18 +133,21 @@ def extract(pdf, pages):
                 continue
             head, pkgs = rows[hi], rows[hi + 1]
             name_c = next(i for i, c in enumerate(head) if c.startswith("Pin name"))
+            type_c = next((i for i, c in enumerate(head) if c.startswith("Pin type")), None)
             af_c = head.index("Alternate functions")
             add_c = head.index("Additional functions") if "Additional functions" in head else None
             pkg_names = [re.sub(r"\(\d+\)", "", pkgs[i]).strip() for i in range(name_c)]
             for r in rows[hi + 2:]:
                 full = re.sub(r"\(\d+\)", "", r[name_c]).strip()
+                name = re.sub(r"\s*\(.*\)\s*$", "", full).replace("- ", "-").strip()
+                kind = r[type_c] if type_c is not None else ""
+                for i, pkg in enumerate(pkg_names):
+                    if pkg and r[i] and r[i] != "-":
+                        bonding.setdefault(pkg, []).append((name, _pin_type(name, kind), r[i]))
                 m = _PORT.match(full)
                 if not m:                                  # VSS/VDD/NRST/PDR_ON …
                     continue
                 port = m.group(1)
-                for i, pkg in enumerate(pkg_names):
-                    if pkg and r[i] and r[i] != "-":
-                        variants.setdefault(pkg, {"pins": {}})["pins"][port] = r[i]
                 d = pins.setdefault(port, {"supply": "", "supply_notes": [], "functions": [],
                                            "name": full})
                 for mux, col in (("AF", af_c), ("ADD", add_c)):
@@ -148,7 +167,29 @@ def extract(pdf, pages):
                                           "group": "OSC32" if sig.startswith("OSC32") else "OSC",
                                           "signal": sig, "port": port, "supply": "",
                                           "kind": "clock"})
-    return variants, pins, fixed
+    return bonding, pins, fixed
+
+
+def bonding_yaml(bonding, columns):
+    """Factsheet-Pinliste (YAML-Zeilen) für die Gehäuse-Spalten {Spalte: Schlüssel}:
+    je Pin-Name ein Eintrag, Nummern in Tabellenreihenfolge."""
+    order, typ, nums = [], {}, {}
+    for col, key in columns.items():
+        for name, pt, nr in bonding.get(col, []):
+            if name not in typ:
+                order.append(name)
+                typ[name] = pt
+            nums.setdefault(name, {}).setdefault(key, []).append(nr)
+    out = []
+    for name in order:
+        q = lambda xs: "[" + ", ".join(f'"{x}"' for x in xs) + "]"
+        if len(columns) == 1:
+            pn = q(next(iter(nums[name].values())))
+        else:
+            pn = "{" + ", ".join(f"{k}: {q(v)}" for k, v in nums[name].items()) + "}"
+        fn = "Port" if _PORT.match(name) else ""
+        out.append(f'  - {{name: "{name}", pin_type: "{typ[name]}", function: "{fn}", pin_numbers: {pn}}}')
+    return out
 
 
 def main():
@@ -160,13 +201,13 @@ def main():
     ap.add_argument("--pages", required=True, help="1-basierte PDF-Seiten, z.B. 81-108")
     ap.add_argument("--table", default="15")
     ap.add_argument("--part-pattern", action="append", default=None)
+    ap.add_argument("--bonding", action="append", default=[],
+                    help="Gehäuse-Spalte[=Schlüssel im Bestellschlüssel] für die Pinliste")
+    ap.add_argument("--bonding-out", help="Datei für die Pinliste (Vorgabe: Ausgabe)")
     a = ap.parse_args()
 
     lo, _, hi = a.pages.partition("-")
-    variants, pins, fixed = extract(a.pdf, range(int(lo) - 1, int(hi or lo)))
-    for name, v in variants.items():
-        v["part_patterns"] = [name.replace(" ", "")]
-        v["max_pin"] = max((int(n) for n in v["pins"].values() if str(n).isdigit()), default=0)
+    bonding, pins, fixed = extract(a.pdf, range(int(lo) - 1, int(hi or lo)))
 
     data = {
         "schema": "pinmux/1",
@@ -178,7 +219,6 @@ def main():
         "match": {"part_patterns": a.part_pattern or [a.family]},
         "peripheral_kinds": PERIPHERAL_KINDS,
         "bus_signals": BUS_SIGNALS,
-        "variants": dict(sorted(variants.items())),
         "pins": dict(sorted(pins.items())),
         "fixed_functions": fixed,
         "notes": {},
@@ -186,8 +226,20 @@ def main():
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
-    print(f"{a.out}: {len(pins)} Ports, {len(variants)} Gehäuse-Varianten, "
-          f"{len(fixed)} Festfunktions-Pins.")
+    print(f"{a.out}: {len(pins)} Ports, {len(fixed)} Festfunktions-Pins; "
+          f"Gehäuse-Spalten: {', '.join(sorted(bonding))}.")
+    if a.bonding:
+        cols = dict((c.split("=", 1) + [c])[:2] for c in a.bonding)
+        unknown = [c for c in cols if c not in bonding]
+        if unknown:
+            sys.exit(f"Gehäuse-Spalte unbekannt: {', '.join(unknown)}")
+        text = "\n".join(["pins:"] + bonding_yaml(bonding, cols)) + "\n"
+        if a.bonding_out:
+            with open(a.bonding_out, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            print(f"{a.bonding_out}: Pinliste für {', '.join(cols)}.")
+        else:
+            print(text)
 
 
 if __name__ == "__main__":

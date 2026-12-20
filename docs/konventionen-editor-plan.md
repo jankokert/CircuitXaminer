@@ -27,11 +27,10 @@ und der Test.
 | `Conventions.__init__` (`conventions.py`) | alle unten gelisteten Schlüssel | einzige vorgesehene Stelle |
 | `app/check_project.py` `knowledge_stamps` | `refdes_standard` (roh per `json.load`) | für den Wissensstempel |
 | `capabilities/parts/skills/enrich/digikey_enrich.py` | `mpn_overrides` (roh, alle Dateien in `knowledge/customers/`) | Anreicherung der Bauteil-DB |
-| `capabilities/parts/skills/import/pulsonix_report_import.py` | `erp_number_attr` (roh, Datei über den Kundennamen) | Library-Abgleich |
 | `app/new_project.py` | `name`, `description` | Auswahlliste „Library-Konvention“ |
 | `conventions.customer_of` | **Dateiname** `<kunde>_conventions.json` | Kunde der Bauteil-DB |
 
-Die drei rohen Leser außerhalb von `Conventions` umgehen jede künftige Prüfung; sie
+Die zwei rohen Leser außerhalb von `Conventions` umgehen jede künftige Prüfung; sie
 werden in Etappe 1 auf `conventions.load(…)` umgestellt (Ersetzen heißt entfernen:
 kein zweiter Weg bleibt stehen).
 
@@ -399,8 +398,7 @@ Was A an Code nach sich zieht:
 - `customer_of` hängt am Dateinamen → die Kopie behält ihn; besser ein Schlüssel
   `customer` in der Datei (Vorgabe: aus dem Dateinamen), damit die Bauteil-DB den Kunden
   auch für eine umbenannte Kopie kennt.
-- `digikey_enrich` (`mpn_overrides`) und `pulsonix_report_import` (`erp_number_attr`)
-  lesen heute nur `knowledge/customers/`. Projektkopien sieht die Anreicherung damit
+- `digikey_enrich` (`mpn_overrides`) liest heute nur `knowledge/customers/`. Projektkopien sieht die Anreicherung damit
   nicht — für MPN-Overrides relevant. Entweder dort die Projekt-Konvention übergeben
   oder `mpn_overrides` bewusst nur in der Repo-Fassung pflegen.
 - Auswahlliste „Library-Konvention“ (`project_props`, `new_project`) zeigt die Projektkopie

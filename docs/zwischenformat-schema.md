@@ -1,49 +1,75 @@
-# CircuitXaminer – Ebenen L1, L2, L3: Zeichnung, Verbindung, Funktion
+# CircuitXaminer – Ebenen L1, L2, L3: Zeichnung, Funktion, Design-Intent
 
-> **Stand 2026-12-14.** Die Schaltplan-Repräsentation ist eine Leiter aus drei Ebenen.
-> L1 und L2 sind gebaut; L3 wird heute in den Checkern erkannt, aber noch nicht als
-> eigenes Modell abgelegt. Das früher hier beschriebene Block-/Interface-Modell wurde nie
-> gebaut; es steht als Historie am Ende (Abschnitt 4).
+> **Stand 2026-12-17.** Die Schaltplan-Repräsentation ist eine Leiter aus drei Ebenen:
+> **L1 · Zeichnung** (was gezeichnet ist und was elektrisch zusammenhängt),
+> **L2 · Funktion** (was die Schaltung tut) und **L3 · Design-Intent** (was gewollt ist).
+> L1 ist gebaut; L2 wird heute in den Checkern und in `build_l2.py` erkannt, aber noch
+> nicht als eigenes Modell abgelegt; L3 steht in `project.cix`. Bis 2026-12-16 hieß die
+> Leiter „Zeichnung → Verbindung → Funktion“ — das Netzmodell (früher „L2 · Verbindung“)
+> gehört jetzt zu L1, die Funktion ist L2, der Design-Intent ist L3. Die Namen im Code
+> (`import_L2/`, `build_l2.py`, `<Projekt>_L2.json`) bleiben unverändert. Das früher hier
+> beschriebene Block-/Interface-Modell wurde nie gebaut; es steht als Historie am Ende
+> (Abschnitt 5).
 
 ## Die Ebenen-Leiter
 
-Jede Ebene beantwortet eine eigene Frage; auf dem Weg nach oben fällt jeweils ein Detail
-weg (wie im Chipentwurf Layout → Netzliste → RTL).
+Jede Ebene beantwortet eine eigene Frage. L1 und L2 sind das **Ist** (aus dem Schaltplan
+abgeleitet), L3 ist das **Soll** (vom Menschen erklärt). Ein Checker gleicht sie ab:
 
-| Ebene | Frage | fällt weg | Wo | Stand |
+| Ebene | Frage | Quelle | Wo | Stand |
 |---|---|---|---|---|
 | **CAD-Original** | Was liegt im CAD? | – | Pulsonix `.sch`, Altium `.PrjPCB`, KiCad `.kicad_pro`, EDIF | Eingabe |
-| **L1 · Zeichnung** | Wie ist es gezeichnet? | das Werkzeug | `import_L1/` je Blatt ([`l1-schematic-schema.md`](l1-schematic-schema.md)) | gebaut |
-| **L2 · Verbindung** | Was hängt elektrisch zusammen? | Geometrie und Blätter | `netmodel.py` (hierarchie-flach), `potentials.py` (Masse/Versorgung), Netz-Index in `checklib`, `build_l2.py` (Blockgraph, galvanische Domänen) — Abschnitt 1 | gebaut |
-| **L3 · Funktion** | Was tut die Schaltung? | das einzelne Bauteil | erkannte Topologien in den Checkern (Teiler, Klemme, Quarz, Bus, Straps …) — Abschnitt 2 | erkannt, nicht abgelegt |
+| **L1 · Zeichnung** | Was ist gezeichnet, was hängt elektrisch zusammen? | Schaltplan, werkzeugneutral | `import_L1/` je Blatt ([`l1-schematic-schema.md`](l1-schematic-schema.md)); Konnektivität: `netmodel.py` (hierarchie-flach), `potentials.py` (Masse/Versorgung), Netz-Index in `checklib` — Abschnitt 1 | gebaut |
+| **L2 · Funktion** | Was tut die Schaltung? | L1 + Wissen | erkannte Funktionen: galvanische Domänen (`build_l2.py`), Teiler, Klemme, Quarz, Bus, Straps … in den Checkern — Abschnitt 2 | erkannt, nicht abgelegt |
+| **L3 · Design-Intent** | Was ist gewollt? | der Mensch | `project.cix` (`instances:` mit `modes:`, `calculations:`, `power:` …) und die dort referenzierten Soll-Quellen — Abschnitt 3 | gebaut |
 
 Quer zur Leiter, **keine** Ebenen:
 
-- **Wissen** (`knowledge/`: Factsheets, Bauteil-DB, Normtabellen, Konvention) hilft, L2
-  und L3 abzuleiten, und liefert den Checkern die Regeln.
-- **Design-Intent** (`project.cix`: `instances:` mit `modes:`, `calculations:`): was der
-  Mensch *will*. Gegen ihn wird vor allem L3 geprüft.
-- **Befunde** (`findings.py`) sind der Abgleich: Ist (L1–L3) gegen Soll (Intent) mit
-  Wissen. Entscheiden und im CAD ändern tut der Mensch.
+- **Wissen** (`knowledge/`: Factsheets, Bauteil-DB, Normtabellen, Konvention): was ein
+  Bauteil kann und wie es angeschlossen wird. Es hilft, aus L1 die Funktionen (L2)
+  abzuleiten, und liefert den Checkern Regeln und Formeln.
+- **Befunde** (`findings.py`) sind der Abgleich: Ist (L1, L2) gegen Soll (L3) mit Wissen.
+  Entscheiden und im CAD ändern tut der Mensch.
+
+Beispiel Regler-Teiler: L1 — R1 = 180 kΩ und R2 = 40,2 kΩ am Pin FB von U2; Wissen —
+V_FB = 0,6 V; L2 — Rückkopplungsteiler, V_out = 3,287 V; L3 — „+3.3V“ soll 3,30 V sein.
 
 ### Checker je Ebene (Schwerpunkt)
 
 | Ebene | Checker |
 |---|---|
-| L1 | `zero_wire_pin_connection_check`, `import_findings`, `connector_net_check`, `connector_group_check`, `library_check`, `package_check`; Pin-Nähe im `pin_circuit_check` |
-| L2 | `potential_check`, `netlevels`, `pin_range_check`, `connector_pinout_check`, `mcu_pin_mapping_check` |
-| L3 | `pin_circuit_check` (Pflichtbeschaltung), `voltage_divider_check`, `zener_clamp_check`, `oscillator_check`, `interface_check`, `config_pin_check`, `led_output_check`, `monitor_threshold_check`, `analog_config_check`, `mcu_pin_multiplexing_check` |
+| L1 | `zero_wire_pin_connection_check`, `import_findings`, `connector_net_check`, `connector_group_check`, `library_check`, `package_check`, `potential_check`; Pin-Nähe im `pin_circuit_check` |
+| L2 | `pin_circuit_check` (Pflichtbeschaltung), `voltage_divider_check`, `zener_clamp_check`, `oscillator_check`, `interface_check`, `netlevels`, `pin_range_check`, `monitor_threshold_check`, `analog_config_check`, `mcu_pin_multiplexing_check` |
+| L2 ↔ L3 | `config_pin_check` (Modi), `led_output_check` (`led_wiring`), `mcu_pin_mapping_check` (CubeMX-`.ioc`), `connector_pinout_check` (Belegungsliste), `calc_soll_check` (Soll der Rechnungen); dazu die Urteile aller Rechnungen gegen ihr Soll |
 
 Die Zuordnung ist ein Schwerpunkt, keine Schnittstelle: Checker lesen heute die
-L1-Blätter, das Netzmodell und die Factsheets über den `ProjectContext`, nicht eine
-Ebenen-Datei.
+L1-Blätter, das Netzmodell, die Factsheets und `project.cix` über den `ProjectContext`,
+nicht eine Ebenen-Datei.
 
-## 1. L2 · Verbindung
+## 1. L1 · Zeichnung und Konnektivität
 
-L2 ist hierarchie-flach und geometriefrei: welches Netz welche Pins verbindet
-(`netmodel.py`, blattübergreifend), was Masse und Versorgung ist (Potential-Tabelle
-`potentials.py`), der Netz-Index für schnelle Abfragen (`checklib`) und die Aufbereitung
-aus `build_l2.py`, die dieser Abschnitt im Detail beschreibt.
+L1 selbst ist je Blatt originalgetreu abgelegt ([`l1-schematic-schema.md`](l1-schematic-schema.md)).
+Zur Zeichnung gehört auch ihre **Konnektivität** — noch ohne Bedeutung, nur „was hängt
+an was“:
+
+- **Netzmodell** (`netmodel.py`): hierarchie-flach und geometriefrei, welches Netz welche
+  Pins verbindet, blattübergreifend (abgelegt mit dem Import in `import_L1/`).
+- **Potential-Tabelle** (`potentials.py`): was Masse und was Versorgung ist (Symbol vor
+  Name); die einzige Stelle für diese Frage.
+- **Netz-Index** (`checklib`: `nets_by_ref`, `refs_by_net`, `pin_index`, `pins_named`) für
+  schnelle Abfragen.
+- **Pin-Nähe** (`build_l2.pin_proximity`, Abschnitt 2.3): eine Aussage über die Zeichnung,
+  wird aber zusammen mit `build_l2` berechnet und abgelegt.
+
+## 2. L2 · Funktion
+
+L2 beantwortet „was tut die Schaltung?“: Funktionsgruppen statt Einzelbauteile – „Teiler
+R12/R13 am FB von U3, Vout = 3,3 V“, „Quarz Y1 an OSC_IN/OSC_OUT von U9 mit C5/C6“,
+„I²C-Bus SCL/SDA mit Pull-ups R7/R8“, „zwei galvanisch getrennte Domänen, Barriere über
+den Isolator U5“. Diese Erkennung gibt es heute schon, aber verteilt: `build_l2.py` legt
+Blocknachbarschaft und galvanische Domänen ab (2.1–2.2); jeder Checker erkennt seine
+Topologie bei jedem Lauf neu und zeigt sie nur als Befund bzw. Bestätigung
+(`level: OK`, `refs`, daraus die Prüfabdeckung `coverage.py`).
 
 `build_l2.build(src, conv, model, sheets)` läuft im Runner nach dem Netzmodell und schreibt
 `<xaminer>/import_L2/<Projekt>_L2.json` (dient vor allem als Cache für den nächsten Lauf).
@@ -67,7 +93,7 @@ aus `build_l2.py`, die dieser Abschnitt im Detail beschreibt.
 }
 ```
 
-### 1.1 Blocknachbarschaft (`nodes`, `edges`)
+### 2.1 Blocknachbarschaft (`nodes`, `edges`)
 
 - **Blöcke** = die Blätter unter dem TOP-Level-Schematic (`model["blocks"]`, ohne `TOP`).
   `ex_relevant`: Block hat ein Ex-Bauteil (ja/con/docu) oder einen Ex-Testpunkt;
@@ -79,8 +105,9 @@ aus `build_l2.py`, die dieser Abschnitt im Detail beschreibt.
 - Keine Positionen. Verbraucher: Blockdiagramm-Layouts ordnen stark gekoppelte
   Einheiten nah an.
 
-### 1.2 Galvanische Domänen (`galvanic`)
+### 2.2 Galvanische Domänen (`galvanic`)
 
+Galvanische Trennung ist eine Funktion der Schaltung, darum L2.
 `build_l2.galvanic_domains(model)` – der meistgenutzte Teil, meist direkt als Funktion
 aufgerufen statt aus der JSON gelesen:
 
@@ -97,7 +124,7 @@ aufgerufen statt aus der JSON gelesen:
 - Verbraucher: `potentials.attach_domains` (Domäne je Netz in der Potential-Tabelle),
   `potential_check` und Plugins.
 
-### 1.3 Pin-Nähe (`layout.proximity`)
+### 2.3 Pin-Nähe (`layout.proximity`)
 
 `build_l2.pin_proximity` (Grundlage `capabilities/schematic/wire_graph.py`) – das einzige
 Stück des ursprünglichen Entwurfs, das so umgesetzt ist; projektweit je IC statt je Block:
@@ -114,22 +141,14 @@ und T-Stoß verbinden, Kreuzungen nicht), Netzlabels und Fähnchen unterbrechen 
 Weglänge in Rastereinheiten, `rank` die Reihenfolge. Pins ohne Treffer fehlen. `n_pins` ist die
 Symbolgröße, summiert über Teilsymbole. Erfasst werden heute Kondensatoren an ICs.
 Verbraucher: `pin_circuit_check` (HINWEIS „besser zeichnen“ unterhalb `GROUP_DECOUPLING_MIN_PINS`).
-Streng genommen ist die Pin-Nähe eine Aussage über die Zeichnung (L1); sie wird nur
-zusammen mit dem L2-Graph berechnet und abgelegt.
+Die Pin-Nähe ist eine Aussage über die Zeichnung (L1); sie wird nur zusammen mit dem
+`build_l2`-Graph berechnet und abgelegt.
 
-## 2. L3 · Funktion
-
-L3 beantwortet „was tut die Schaltung?“: Funktionsgruppen statt Einzelbauteile – „Teiler
-R12/R13 am FB von U3, Vout = 3,3 V“, „Quarz Y1 an OSC_IN/OSC_OUT von U9 mit C5/C6“,
-„I²C-Bus SCL/SDA mit Pull-ups R7/R8“. Diese Erkennung gibt es heute schon, aber verteilt:
-Jeder Checker erkennt seine Topologie bei jedem Lauf neu und zeigt sie nur als Befund
-bzw. Bestätigung (`level: OK`, `refs`, daraus die Prüfabdeckung `coverage.py`).
-
-### 2.1 Funktionsmodell (Plan, keine Zusage)
+### 2.4 Funktionsmodell (Plan, keine Zusage)
 
 Checker geben ihre erkannten Topologien zusätzlich als **Funktionsgruppe** ab: Typ,
 Anker (IC/Pin), Bauteile, Netze nach außen, Kennwerte, erkennender Checker. Gesammelt
-ergibt das L3 als eigenes, abgeleitetes Modell (je Lauf neu erzeugt, wie L1/L2). Nutzen:
+ergibt das L2 als eigenes, abgeleitetes Modell (je Lauf neu erzeugt, wie L1). Nutzen:
 
 - Bauteile ohne Funktionsgruppe als „nicht verstanden“ – Abdeckung von unten.
 - Prüfschritt-Vorschläge für die Inbetriebnahme je Funktionsgruppe.
@@ -137,32 +156,46 @@ ergibt das L3 als eigenes, abgeleitetes Modell (je Lauf neu erzeugt, wie L1/L2).
 - Revisionsvergleich auf Funktionsebene („Teiler an U3: Vout 3,3 → 3,0 V“).
 - Abgleich mit Anforderungen bzw. einem Blockdiagramm aus dem Pflichtenheft.
 
-### 2.2 Wohin die Ideen des alten Entwurfs gewandert sind
+## 3. L3 · Design-Intent
 
-| Idee im Entwurf (Abschnitt 4) | Heute |
+Was gewollt ist, steht selten im Schaltplan. L3 legt es eigens ab — der Checker vergleicht
+dann Schaltplan (L1/L2) ↔ Wissen ↔ Intent und dokumentiert nebenbei die Entscheidung:
+
+- **`project.cix`**: `instances:` (Factsheet je IC-Instanz, `modes:` mit `choice` +
+  `note`), `calculations:` (Soll und Annahmen der Rechnungen), `power:` (`rail_voltages`,
+  Toleranz), `connector_groups:`/`connectors:`; gepflegt im Eigenschaften-Panel.
+- **Referenzierte Soll-Quellen**: Pin-Konfiguration der Firmware (CubeMX-`.ioc`),
+  Belegungslisten der Stecker (Excel, `pinouts:`).
+- **Netznamen** tragen oft schon ein Soll („+3.3V“, `netname_volt`); wo der Name keine
+  Spannung nennt, ergänzt `rail_voltages` sie.
+
+### 3.1 Wohin die Ideen des alten Entwurfs gewandert sind
+
+| Idee im Entwurf (Abschnitt 5) | Heute |
 |---|---|
 | Klassifikation „was ist dieser Block“ | `instances:` in `project.cix` → Factsheet je IC-Instanz (IC-zentriert, kein Block mit Grenze) |
-| `mode_selection`, `human_confirmed` | **Design-Intent**: `modes:` (`choice` + `note`) und `calculations:` (Soll) in `project.cix`, gepflegt im Eigenschaften-Panel |
-| Erkannte Topologie (Teiler, Klemme, Bus, Quarz, Entkopplung, Barriere …) | L3, heute in den einzelnen Checkern (Abschnitt 2) |
+| `mode_selection`, `human_confirmed` | **L3 · Design-Intent**: `modes:` (`choice` + `note`) und `calculations:` (Soll) in `project.cix`, gepflegt im Eigenschaften-Panel |
+| Erkannte Topologie (Teiler, Klemme, Bus, Quarz, Entkopplung, Barriere …) | L2, heute in den einzelnen Checkern (Abschnitt 2) |
 | Hierarchie, Blöcke | Blatt-Index + Navigator, Kanäle (`channels.py`), `instance` in Befunden, Nachweis in TOP-Block-Reihenfolge |
-| Ports / Interfaces | Netzmodell (hierarchie-flach); Ex-Grenzklemmen als Interface-Knoten (1.1) |
-| Räumliche Schicht | `layout.proximity` (1.3); Signalfluss und Gruppen nicht umgesetzt |
+| Ports / Interfaces | Netzmodell (hierarchie-flach, L1); Ex-Grenzklemmen als Interface-Knoten (2.1) |
+| Räumliche Schicht | `layout.proximity` (2.3); Signalfluss und Gruppen nicht umgesetzt |
 | `confidence`, KI-Verständnis | bewusst ersetzt: deterministisch, fehlendes Wissen → Befund (graceful degradation) |
 | `value_si` je Bauteil | steht in L1 (`components[].value_si`) |
 | Mermaid-Verständnis-Artefakt | nicht gebaut; Überblick über Schaltplan, Navigator, ExBD-Blockdiagramm |
 
-## 3. Offen
+## 4. Offen
 
-- **L3 ablegen** (2.1).
+- **L2 ablegen** (2.4).
 - **Trennbauteile am Bauteilnamen** (`BARRIER_PATTERNS`): besser über die Bauteilklasse
   der Bauteil-DB statt über Muster im Namen.
 - **Meldungstext** in `galvanic_domains` „Kein GND-Netz über die Namensheuristik
   ('GND' im Namen)“ ist veraltet – die Masse-Erkennung läuft über die Potential-Tabelle.
-- **Ablage:** L2 liegt heute verteilt (`netmodel`/ExBD-Netzmodell in `import_L1/`,
-  `<Projekt>_L2.json` in `import_L2/`). Beim Bau von L3 Ordner und Dateinamen der Ebenen
-  ordnen (ersetzen heißt entfernen).
+- **Ablage und Namen:** Das Netzmodell (L1) liegt in `import_L1/`, `<Projekt>_L2.json` in
+  `import_L2/` enthält Funktionen (Blocknachbarschaft, Domänen) und die Pin-Nähe (L1).
+  Die Code-Namen folgen noch der alten Leiter und bleiben vorerst; beim Bau des
+  Funktionsmodells (2.4) Ordner und Dateinamen ordnen (ersetzen heißt entfernen).
 
-## 4. Historie: ursprünglicher Entwurf (nicht umgesetzt)
+## 5. Historie: ursprünglicher Entwurf (nicht umgesetzt)
 
 Der folgende Entwurf stammt aus der Anfangszeit (Import aus Netzliste + PDF, KI-gestütztes
 Verständnis). Er ist nicht gültig, bleibt aber als Ideensammlung stehen.

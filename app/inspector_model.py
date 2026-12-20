@@ -63,6 +63,8 @@ class Field:
     arg: Any = None              # Nutzlast der Aktion (Stecker, RefDes …)
     hint: str = ""               # Zusatz im leeren Eingabefeld (z.B. „Ist ≈ 400 kHz“)
     default: Any = NO_DEFAULT    # Vergleichswert: abweichend -> fett, Knopf „Standard“
+    action_label: str = ""       # Editor mit `action`: Knopf mit dieser Beschriftung daneben
+                                 # (z.B. „Übernehmen“ für einen erkannten Wert)
 
     def __post_init__(self):
         if self.kind not in KINDS:

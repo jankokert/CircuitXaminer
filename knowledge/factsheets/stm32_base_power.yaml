@@ -1,20 +1,15 @@
-# CircuitXaminer – Basis-Factsheet: STM32 Power / Reset / BOOT0
-# ---------------------------------------------------------------------------
-# Familienweites, FUNKTIONS-basiertes Wissen (keine Pin-Nummern!). Gilt für
-# STM32H5-Teile mit SMPS-Option; per-Teil-Datei (extends:) überschreibt Identität,
-# Package und Zielmodus. Der Checker normalisiert Pin-Namen über function_aliases.
-#
-# Kritikalität: FIX = Kern (mehrere ST-Quellen einig) · RANGE = Bereich/wichtig
-#               · FLEXIBEL = recommended/optional (eine Quelle, oder auf ST-Boards
-#               teils unbestückt). Siehe experience_notes „Kern vs. recommended".
-# ---------------------------------------------------------------------------
+# STM32 — Versorgung, Reset, BOOT0 (Basis für die STM32H5 mit SMPS-Option)
+# Teile-Factsheets binden sie per `extends` ein. Kritikalität: FIX = mehrere ST-Quellen
+# einig · RANGE = Bereich · FLEXIBEL = empfohlen/optional (experience_notes).
+
+# --- Kopfdaten ----------------------------------------------------------------------
 family: "STM32H5 (SMPS-fähig)"
 manufacturer: "STMicroelectronics"
 category: "MCU-Power-Management (Basis)"
 factsheet_status: "KI-recherchiert, ungeprüft"
 scope: "SMPS + kompletter Power-Baum (VDD/VDDA/VREF/VDDUSB/VDDIO2/VBAT) + Reset/BOOT0."
 
-# --- Funktions-Aliase: kanonischer Name -> alternative Symbol-/Netznamen -----
+# --- Pin-Namen im Symbol ------------------------------------------------------------
 function_aliases:
   VDDSMPS: ["VDDSD"]                  # SD = Step-Down (Altium/MB1677)
   VLXSMPS: ["VLXSD"]
@@ -23,9 +18,8 @@ function_aliases:
   VDDIO2:  ["VDD_MMC_2"]
   "VREF+": ["VREFP"]
   "VREF-": ["VREFM"]
-  # VCAP1/2/3 -> VCAP über Präfix-Regel im Checker.
 
-# --- Betriebsmodi (Zielmodus setzt die per-Teil-Datei) ----------------------
+# --- Betriebsmodi -------------------------------------------------------------------
 modes:
   - mode_id: "POWER_ARCHITECTURE"
     description: >
@@ -58,36 +52,7 @@ modes:
       Gegenprobe (mode_forbids) vergleicht NONE mit der .ioc und den Netzen am MCU.
     options: ["NONE", "EXTERNAL_VREF", "VREFBUF"]
 
-# --- Betriebsmodus-Straps (config_pin_check, v2) ----------------------------
-# BOOT0 hat KEINEN internen Pull -> ein floatender Pin ist ein Fehler (presence).
-mode_straps:
-  - sets_mode: "BOOT"
-    presence: "required"
-    straps: {BOOT0: ["BOOT0"]}
-    encoding:
-      USER_FLASH:    {BOOT0: low}         # internes Haupt-Flash (Anwendungscode)
-      ST_BOOTLOADER: {BOOT0: high}        # interner System-Bootloader (System-Memory/ROM)
-    criticality: "FIX"
-    sources: [{cite: AN5711, at: {table: "21/22/23", page: 0}, note: "BOOT0-Pegel -> Boot-Quelle"}]
-
-# --- Gegenprobe Modus <-> Umsetzung (config_pin_check.check_mode_usage) --------
-# Ein erklärter Modus schließt Funktionen aus. Gesucht wird in der Pin-Konfiguration
-# (.ioc: aktivierte Peripherie + Pin-Signale) und an den Netzen des MCU (Netzname).
-# Andere STM32-Familien (G4, L4 …) ergänzen hier OPAMP*/COMP* — die hängen dort an VDDA.
-mode_forbids:
-  - id: "analog_none"
-    mode: "ANALOG_SUPPLY"
-    when: "NONE"
-    functions: ["ADC*", "DAC*", "VREFBUF*"]
-    label: "ADC, DAC und VREFBUF"
-    criticality: "RANGE"
-    justification: >
-      Bei ANALOG_SUPPLY=NONE entfallen Entkopplung und Filter an VDDA/VREF+, VDDA darf sogar
-      0 V haben (DS14121 S. 132). Eine trotzdem genutzte ADC-/DAC-Funktion misst bzw. gibt
-      dann ungefiltert oder gar nicht aus.
-    sources: [{cite: STM32H573_datasheet, at: {page: 29}}, {cite: STM32H573_datasheet, at: {page: 132}}]
-
-# --- Checkbare Soll-Topologie (kanonische Funktionsnamen) -------------------
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "SMPS"
 
@@ -375,7 +340,7 @@ power_topology:
       criticality: "RANGE"
       justification: "AN5711 Fig.5 + MB1677 (C100): 100nF an VBAT (auch wenn VBAT an VDD)."
     # --- Konfigurations-Pins (Reset) --------------------------------------------
-    # BOOT0 ist als Betriebsmodus-Strap in `mode_straps:` ausgelagert (config_pin_check).
+    # BOOT0 ist als Betriebsmodus-Strap in `mode_straps:` ausgelagert.
     - id: "nrst_c"
       on_pin: "NRST"
       requirement: "Interner Pull-up vorhanden; externer Entkopplungskondensator empfohlen."
@@ -390,7 +355,34 @@ power_topology:
       per: "net"
       count_min: 1
 
-# --- Erfahrungs-/Kalibrierungsnotizen ---------------------------------------
+# --- Straps -------------------------------------------------------------------------
+# BOOT0 hat KEINEN internen Pull -> ein floatender Pin ist ein Fehler (presence).
+mode_straps:
+  - sets_mode: "BOOT"
+    presence: "required"
+    straps: {BOOT0: ["BOOT0"]}
+    encoding:
+      USER_FLASH:    {BOOT0: low}         # internes Haupt-Flash (Anwendungscode)
+      ST_BOOTLOADER: {BOOT0: high}        # interner System-Bootloader (System-Memory/ROM)
+    criticality: "FIX"
+    sources: [{cite: AN5711, at: {table: "21/22/23", page: 0}, note: "BOOT0-Pegel -> Boot-Quelle"}]
+
+# --- Modus und Pin-Konfiguration ----------------------------------------------------
+# Ein erklärter Modus schließt Funktionen aus (Peripherie, Pin-Signale). Andere STM32-Familien (G4, L4 …) ergänzen hier OPAMP*/COMP* — die hängen dort an VDDA.
+mode_forbids:
+  - id: "analog_none"
+    mode: "ANALOG_SUPPLY"
+    when: "NONE"
+    functions: ["ADC*", "DAC*", "VREFBUF*"]
+    label: "ADC, DAC und VREFBUF"
+    criticality: "RANGE"
+    justification: >
+      Bei ANALOG_SUPPLY=NONE entfallen Entkopplung und Filter an VDDA/VREF+, VDDA darf sogar
+      0 V haben (DS14121 S. 132). Eine trotzdem genutzte ADC-/DAC-Funktion misst bzw. gibt
+      dann ungefiltert oder gar nicht aus.
+    sources: [{cite: STM32H573_datasheet, at: {page: 29}}, {cite: STM32H573_datasheet, at: {page: 132}}]
+
+# --- Erfahrung ----------------------------------------------------------------------
 experience_notes:
   - topic: "Kern vs. recommended - mehrere Quellen abwägen"
     note: >
@@ -402,8 +394,9 @@ experience_notes:
   - topic: "Funktionsnamen-Aliase"
     note: >
       ST nutzt je Symbol/CAD andere Namen (VLXSMPS=VLXSD, VCAP1/2/3=VCAP,
-      VREF+=VREFP). Checker normalisiert über function_aliases. Pin-Nummern bleiben
-      package-Sache und kommen nie ins Wissen.
+      VREF+=VREFP); die Zuordnung steht in function_aliases. Pins und Bonding je
+      Gehäuse stehen im Factsheet des Bauteils, die Port-Funktionen in der
+      Mux-Tabelle (knowledge/pinmux/).
     source: "Pulsonix (Board A) vs. Altium (MB1677)"
 
 sources:

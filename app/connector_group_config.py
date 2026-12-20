@@ -15,26 +15,7 @@ import paths  # noqa: F401  (Suchpfade: connector_groups, ex_bom, conventions)
 import connector_groups as cg
 import ex_bom
 import project_yaml
-from project_file import BUILD_STAMP, IMPORT_L1, manifest_path
-
-
-def load_sheets(xaminer_dir):
-    """Blatt-L1 des letzten Imports: {Blatt-Label: L1} — nur die Schaltplanblätter laut
-    Blatt-Index des Build-Stempels (nicht die ExBD-/Sicht-Dumps im selben Ordner)."""
-    try:
-        with open(os.path.join(xaminer_dir, BUILD_STAMP), encoding="utf-8") as fh:
-            index = json.load(fh).get("sheets") or []
-    except (OSError, ValueError):
-        return {}
-    out = {}
-    for e in index:
-        try:
-            with open(os.path.join(xaminer_dir, IMPORT_L1, e["base"] + "_L1.json"),
-                      encoding="utf-8") as fh:
-                out[e["label"]] = json.load(fh)
-        except (OSError, ValueError, KeyError):
-            continue
-    return out
+from project_file import load_sheets, manifest_path
 
 
 def proposals(xaminer_dir, conv=None):

@@ -11,6 +11,8 @@ Icon-Spalte (Notiz, Formel).
   Field selbst (`edited`, `action`) — wohin eine Änderung geht, steht im Field.
 * Mit Vergleichswert (`Field.default`) ist eine abweichende Zeile fett und hat einen
   Knopf „Standard“; `set_value`/`reset_all` setzen Werte von außen.
+* Ein Editor mit `Field.action` + `action_label` hat daneben einen Knopf mit dieser
+  Beschriftung (z.B. „Übernehmen“), der `action` mit `Field.arg` meldet.
 * Das Suchfeld filtert Eigenschaft, Wert und Hilfetext; Sonderzeichen werden ausgeschrieben
   verglichen (`search_text`: „0 ohm“ findet „0-Ω“).
 """
@@ -25,7 +27,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QHBoxLay
                                QWidget)
 
 import settings
-from inspector_model import NO_DEFAULT
+from inspector_model import EDITORS as _EDITORS, NO_DEFAULT
 
 COLLAPSED_KEY = "inspector_collapsed"    # settings.json: zugeklappte Abschnitte (Group.id)
 _NONE = "(nicht gewählt)"
@@ -229,7 +231,8 @@ class PropertyGrid(QWidget):
 
     def _icons(self, f):
         """Knöpfe Notiz/Standard in der schmalen dritten Spalte (None ohne)."""
-        if f.note is None and (
+        side = f.kind in _EDITORS and f.action and f.action_label   # Knopf am Editor
+        if f.note is None and not side and (
                 f.default is NO_DEFAULT or f.kind == "ro"):
             return None
         w = QWidget()
@@ -248,6 +251,13 @@ class PropertyGrid(QWidget):
             reset.setToolTip(f"Auf {f.default!r} zurücksetzen")
             reset.clicked.connect(lambda _=False, x=f: self.set_value(x, x.default))
             h.addWidget(reset)
+        if side:
+            act = QToolButton()
+            act.setText(f.action_label)
+            act.setAutoRaise(True)
+            act.setToolTip(f"{f.action_label}: {f.arg}" if f.arg is not None else f.action_label)
+            act.clicked.connect(lambda _=False, x=f: self.action.emit(x.action, x, x.arg))
+            h.addWidget(act)
         return w
 
     def _icon_button(self, icon, tip, name, f):

@@ -1,24 +1,87 @@
-# CircuitXaminer – Factsheet: CH340X (USB-UART-Wandler, MSOP-10)
-# ---------------------------------------------------------------------------
-# USB-Full-Speed zu UART mit internem Takt (kein Quarz). V3 ist der Ausgang des internen
-# 3,3-V-Reglers: bei 5-V-Versorgung braucht er 0,1 µF nach GND, bei 3,3-V-Versorgung
-# wird er mit VCC verbunden. Pinkompatibel zum CH340E bis auf Pin 4/6 (TNOW/DTR#).
-# ---------------------------------------------------------------------------
-part_number: "CH340X"
+# CH340X / CH340E — USB-UART-Wandler, MSOP-10, interner Takt
+# V3 ist der Ausgang des internen 3,3-V-Reglers: bei 5-V-Versorgung 0,1 µF nach GND, bei
+# 3,3-V-Versorgung mit VCC verbunden. Pinkompatibel zum CH340E; Pin 6 TNOW lässt sich per
+# Widerstand auf DTR# umschalten (5.3). Ein-/Ausgänge des X sind an 3,3 V 5-V-fest.
+
+# --- Kopfdaten ----------------------------------------------------------------------
 manufacturer: "WCH (Nanjing Qinheng)"
 category: "USB-UART-Wandler"
+datasheet: CH340_datasheet              # Zitierschlüssel in knowledge/documents.yaml
 short_description: >
   USB-zu-UART-Wandler mit internem Takt und internem 3,3-V-Regler (V3), Versorgung 3,3 V
   oder 5 V, Modem-Signale RTS#, CTS#, DTR#.
-factsheet_status: "KI-recherchiert, ungeprüft"
-sources:
-  - {note: "CH340 Datenblatt, WCH, Kap. 3 „Pin Definitions“ (MSOP10: CH340E/CH340X)"}
-last_updated: "2026-12-05"
+factsheet_status: "aus dem Datenblatt erfasst (CH340 V3C), ungeprüft"
 
-modes: []
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "CH340<type>"
+part_options:                      # Gehäusetabelle S. 2; beide MSOP-10, gleiche Belegung
+  type:
+    meaning: "Ausführung"
+    values:
+      "E": "TNOW an Pin 6, –20 … 70 °C"
+      "X": "Pin 6 per Widerstand auf DTR# umschaltbar, E/A an 3,3 V 5-V-fest, –40 … 85 °C"
+    sources: [{cite: CH340_datasheet, at: {section: "3 Package", page: 2}}]
+
+# --- Pins ---------------------------------------------------------------------------
+# Belegung aus dem Gehäusebild S. 2 (MSOP-10); die Spalte „ESSOP10“ der Pin-Tabelle S. 3
+# gilt für den CH340K.
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: CH340_datasheet, at: {section: "3 Package", page: 2}}
+pins:
+  - {name: "UD+", pin_type: "B", function: "USB D+, direkt ohne Serienwiderstand", pin_numbers: ["1"]}
+  - {name: "UD-", pin_type: "B", function: "USB D−, direkt ohne Serienwiderstand", pin_numbers: ["2"]}
+  - {name: "GND", pin_type: "GND", function: "Masse, direkt an Masse des USB-Busses", pin_numbers: ["3"]}
+  - {name: "RTS#", pin_type: "O", signal: "digital", function: "Modem-Ausgang Request to Send, aktiv low", pin_numbers: ["4"]}
+  - {name: "CTS#", pin_type: "I", signal: "digital", function: "Modem-Eingang Clear to Send, aktiv low", pin_numbers: ["5"]}
+  - {name: "TNOW/DTR#", pin_type: "O", signal: "digital", function: "Sendeanzeige TNOW (high aktiv); beim X mit 4,7 kΩ nach GND bzw. nach Pin 5 als DTR#", pin_numbers: ["6"]}
+  - {name: "VCC", pin_type: "PWR", function: "Versorgung 5 V oder 3,3 V", pin_numbers: ["7"]}
+  - {name: "TXD", pin_type: "O", signal: "digital", function: "Serielle Daten aus", pin_numbers: ["8"]}
+  - {name: "RXD", pin_type: "I", signal: "digital", function: "Serielle Daten ein, interner Pull-up", pin_numbers: ["9"]}
+  - {name: "V3", pin_type: "OPWR", function: "Interner 3,3-V-Regler: bei 5 V 0,1 µF nach GND, bei 3,3 V an VCC", pin_numbers: ["10"]}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
+function_aliases:
+  TNOW/DTR#: ["TNOW"]                 # Symbol des CH340E
+
+# --- Betriebsmodi -------------------------------------------------------------------
+modes:
+  - mode_id: "SUPPLY"
+    description: "Versorgung 5 V (V3 mit 0,1 µF nach GND) oder 3,3 V (V3 an VCC)."
+    selection_mechanism: "Beschaltung von VCC und V3"
+    options: ["5V", "3V3"]
+  - mode_id: "PIN6_FUNCTION"
+    description: >
+      Funktion von Pin 6 beim CH340X: TNOW (Sendeanzeige für Halbduplex), DTR# als Open
+      Drain (Ruhepegel low, für den BOOT-Pin eines Controllers) oder DTR# als Gegentakt
+      (Ruhepegel high).
+    selection_mechanism: "4,7 kΩ an Pin 6 beim Einschalten: nach GND bzw. nach Pin 5; ohne Widerstand TNOW"
+    options: ["TNOW", "DTR_OPEN_DRAIN", "DTR_PUSH_PULL"]
+
+mode_straps:
+  - sets_mode: "PIN6_FUNCTION"
+    straps: {PIN6: ["TNOW/DTR#"]}
+    default: "TNOW"
+    float_level: "high"                  # schwacher Pull-up beim Einschalten
+    encoding:
+      TNOW:           {PIN6: high}
+      DTR_OPEN_DRAIN: {PIN6: low}
+      DTR_PUSH_PULL:  {PIN6: "pin:CTS#"}
+    criticality: "FIX"
+    sources: [{cite: CH340_datasheet, at: {section: "5.3 DTR and Multi-Mode MCUs Download", page: 6}}]
 
 power_topology:
   applies_in_mode: "ALL"
+  supply_ranges:
+    - pins: ["VCC"]
+      min_v: 3.1
+      max_v: 5.3
+      criticality: "RANGE"
+      justification: >
+        Betrieb mit 5 V: VCC 4,0 … 5,3 V (V3 nur mit Kondensator). Betrieb mit 3,3 V: VCC = V3
+        3,1 … 3,6 V. Dazwischen (3,6 … 4,0 V) ist kein Betrieb spezifiziert.
+      sources:
+        - {cite: CH340_datasheet, at: {section: "6.2 5V Electrical Parameters", page: 8}}
+        - {cite: CH340_datasheet, at: {section: "6.3 3.3V Electrical Parameters", page: 9}}
   required_parts:
     - id: "v3_cap"
       on_pin: "V3"
@@ -31,10 +94,11 @@ power_topology:
       per: "net"
       count_min: 1
       criticality: "RANGE"
+      unless_mode: {SUPPLY: "3V3"}
       justification: >
         V3 ist der Ausgang des internen 3,3-V-Reglers. Bei 5-V-Versorgung an VCC braucht er
         einen Kondensator von 0,1 µF nach GND; bei 3,3 V wird V3 mit VCC verbunden.
-      sources: [{note: "CH340 Datenblatt, Pin Definitions: V3"}]
+      sources: [{cite: CH340_datasheet, at: {section: "5.1 Clock, Reset, Power, Connection", page: 5}}]
     - id: "vcc_cap"
       on_pin: "VCC"
       kind: "C"
@@ -47,4 +111,8 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "Entkopplung der Versorgung mit mindestens 0,1 µF nach GND."
-      sources: [{note: "CH340 Datenblatt, Pin Definitions: VCC"}]
+      sources: [{cite: CH340_datasheet, at: {section: "4 Pin", page: 3}}]
+
+sources:
+  - {note: "CH340 Datenblatt WCH V3C: Gehäuse S. 2, Pins S. 3–4, Funktion 5.1/5.3 (S. 5–6), Kennwerte 6.2/6.3 (S. 8–9)"}
+last_updated: "2026-12-19"

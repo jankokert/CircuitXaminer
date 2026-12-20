@@ -1,0 +1,106 @@
+# MIC2860-2P — LED-Treiber für zwei weiße LEDs, lineare Stromsenken mit PWM-Dimmung
+# LED-Strom über R_SET nach GND (Tab. 4-1), Dimmung per PWM an EN (250 … 500 Hz empfohlen).
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Microchip (Micrel)"
+category: "LED-Treiber, lineare Stromsenke"
+datasheet: MIC2860_datasheet             # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  MIC2860-2P: zwei lineare Stromsenken für weiße LEDs direkt an der Batterie, VIN 3,0 …
+  5,5 V, Dropout typ. 52 mV bei 30,2 mA, Abgleich ±0,5 %. Spitzenstrom über R_SET,
+  Dimmung über ein PWM-Signal an EN.
+factsheet_status: "aus dem Datenblatt erfasst (DS20006695A), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "MIC2860-2P<temp><package>[-<packing>]"
+part_options:                      # Product Identification System (S. 17)
+  temp:
+    meaning: "Temperaturbereich"
+    values: {"Y": "−40 … 125 °C (Sperrschicht)"}
+    sources: [{cite: MIC2860_datasheet, at: {section: "Product Identification System", page: 17}}]
+  package:
+    values_from: microchip.package_micrel   # knowledge/manufacturers/microchip.yaml
+    only: ["C6", "D6"]
+  packing:
+    meaning: "Verpackung"
+    values: {"TR": "Rolle, 3000 Stück"}
+    sources: [{cite: MIC2860_datasheet, at: {section: "Product Identification System", page: 17}}]
+
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: MIC2860_datasheet, at: {table: "3-1", page: 8}}
+pins:                              # Tab. 3-1 (S. 8); C6 und D6 gleich belegt (Package Types, S. 1)
+  - {name: "EN", pin_type: "I", signal: "digital",
+     function: "PWM-Steuereingang zum Dimmen der LEDs; nicht offen lassen",
+     pin_numbers: ["1"]}
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: ["2"]}
+  - {name: "VIN", pin_type: "PWR",
+     function: "Spannungseingang; mindestens 1 µF keramisch zwischen VIN und GND",
+     pin_numbers: ["3"]}
+  - {name: "D2", pin_type: "I", signal: "analog",
+     function: "Treiber LED2: Anode der LED an VIN, Kathode an diesen Pin; nicht offen lassen",
+     pin_numbers: ["4"]}
+  - {name: "RSET", pin_type: "I", signal: "analog",
+     function: "Interne Referenz 1,27 V stellt den maximalen LED-Strom ein; Widerstand nach GND (9,53 kΩ → 30,2 mA bei 100 % Tastgrad)",
+     pin_numbers: ["5"]}
+  - {name: "D1", pin_type: "I", signal: "analog",
+     function: "Treiber LED1: Anode der LED an VIN, Kathode an diesen Pin; nicht offen lassen",
+     pin_numbers: ["6"]}
+
+# --- Beschaltung --------------------------------------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["VIN"]
+      min_v: 3.0
+      max_v: 5.5
+      criticality: "FIX"
+      justification: "Operating Ratings: VIN 3,0 … 5,5 V; EN und D1/D2 0 V … VIN."
+      sources: [{cite: MIC2860_datasheet, at: {section: "Operating Ratings", page: 3}}]
+  required_parts:
+    - id: "vin_cap"
+      on_pin: "VIN"
+      kind: "C"
+      role: "Eingangskondensator"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      value_si_min: 1.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FIX"
+      justification: "S. 8/9: mindestens 1 µF keramisch (X5R/X7R) nah an VIN und GND; S. 10: damit bleibt der Baustein stabil."
+      sources:
+        - {cite: MIC2860_datasheet, at: {table: "3-1", page: 8}}
+        - {cite: MIC2860_datasheet, at: {section: "Input Capacitor", page: 10}}
+  connectivity_rules:
+    - id: "EN_CONNECTED"
+      require_connected: "EN"
+      criticality: "FIX"
+      justification: "Tab. 3-1: EN nicht offen lassen."
+    - id: "D1_CONNECTED"
+      require_connected: "D1"
+      criticality: "FIX"
+      justification: "Tab. 3-1: D1 nicht offen lassen; bei nur einer LED D1 und D2 an deren Kathode (S. 9)."
+    - id: "D2_CONNECTED"
+      require_connected: "D2"
+      criticality: "FIX"
+      justification: "Tab. 3-1: D2 nicht offen lassen; bei nur einer LED D1 und D2 an deren Kathode (S. 9)."
+
+# --- Analoge Konfiguration ----------------------------------------------------------
+analog_config:
+  - calc: "rprog_current"              # Spitzenstrom je Kanal über R_SET
+    component: {kind: "R", pin: "RSET", to: "GND", role: "R_PROG"}
+    given:                             # Fundstelle je Wert; ohne eigene gilt Tab. 4-1
+      V_PROG: {value: "1.27 V",        # RSET: interne Referenz 1,27 V
+               sources: [{cite: MIC2860_datasheet, at: {table: "3-1", page: 8}}]}
+      "R_PROG,ref": "9.53 kΩ"          # 9,53 kΩ → 30,2 mA
+      "I_OUT,ref": "30.2 mA"
+      "I_OUT,min": "10 mA"             # 28,7 kΩ → 10,0 mA (letzte Zeile)
+      "I_OUT,max": "30.2 mA"           # 9,53 kΩ → 30,2 mA (erste Zeile)
+    sources:
+      - {cite: MIC2860_datasheet, at: {table: "4-1", page: 9}}
+
+sources:
+  - {note: "MIC2860-2P Datenblatt Microchip DS20006695A (2022)"}
+last_updated: "2026-12-20"

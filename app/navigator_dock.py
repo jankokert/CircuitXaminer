@@ -13,6 +13,7 @@ Benutzer frei anordnen kann (Tabs, nebeneinander; die Aufteilung merkt sich die 
     Bestückungsplan          -> nur mit Layout
     Blockdiagramm            -> das generierte Blockdiagramm
     Projekt-Konfiguration    -> Projekteigenschaften (rechts im Eigenschaften-Panel)
+      └ Spannungs-Rails      -> Versorgungen je Bezugspotential, Spannung einstellen
 
   Docks der Plugins (app/plugins.py, `navigator`) — Unterklassen von `_TreeDock` mit
     `load_project(win)`; eigene Knotenarten behandelt `_on_other(kind, payload)`.
@@ -32,6 +33,7 @@ Signale:
   documents_menu_requested(key, pos) -> Kontextmenü „Dokumente“ (key "") bzw. eines Dokuments
   component_requested(refdes)   -> Eigenschaften-Panel zeigt die BT-Konfig
   project_props_requested()     -> Eigenschaften-Panel zeigt Projekteigenschaften
+  rails_requested()             -> Eigenschaften-Panel zeigt die Spannungs-Rails
   spec_requested()              -> Eigenschaften-Panel zeigt die Ex-Spezifikation
   findings_requested(checker)   -> Findings-Dock auf diesen Checker filtern
   calc_requested(calc)          -> Dock „Rechnung“ öffnet die Rechnung (Dict) / Vorlage (ID)
@@ -199,6 +201,7 @@ class _TreeDock(QDockWidget):
     page_requested = Signal(str)
     component_requested = Signal(str)
     project_props_requested = Signal()
+    rails_requested = Signal()                        # „Spannungs-Rails“ unter Projekt-Konfiguration
     spec_requested = Signal()                         # Klick auf „Ex-Spezifikation"
     interface_requested = Signal(str)                 # Klick auf ein Interface -> Editor + 1. Mitglied
     interfaces_root_requested = Signal()              # Klick auf "Interfaces" -> Neu anlegen/Übersicht
@@ -318,6 +321,8 @@ class _TreeDock(QDockWidget):
             self.component_requested.emit(payload)
         elif kind == "project":
             self.project_props_requested.emit()
+        elif kind == "rails":
+            self.rails_requested.emit()
         elif kind == "spec":
             self.spec_requested.emit()
         elif kind == "interface":
@@ -503,7 +508,10 @@ class NavigatorDock(_TreeDock):
             self._add(None, "Blockdiagramm", "page", svg("blockdiagram"), self._ic["bd"])
 
         # 6) Projekt-Konfiguration (ganz unten)
-        self._add(None, "Projekt-Konfiguration", "project", None, self._ic["props"])
+        cfg = self._add(None, "Projekt-Konfiguration", "project", None, self._ic["props"])
+        self._add(cfg, "Spannungs-Rails", "rails", None, self._ic["props"],
+                  tip="Versorgungen je Bezugspotential: erkannte und erklärte Spannung")
+        cfg.setExpanded(True)
 
     def _add_documents(self, manifest):
         """Hauptpunkt „Dokumente“ (immer da: Rechtsklick verknüpft ein Dokument), darunter
@@ -632,7 +640,8 @@ class CalcNavigatorDock(_TreeDock):
             by_chap.setdefault(t.chapter, []).append(t)
         for chap in sorted(by_chap):
             node = self._add(item, chap)
-            for t in sorted(by_chap[chap], key=lambda t: t.title):
-                self._add(node, t.title, "calc", t.id, tip=f"Vorlage {t.id}")
+            for t in sorted(by_chap[chap], key=lambda t: (t.rank, t.mode or t.title)):
+                self._add(node, t.mode or t.title, "calc", t.id,
+                          tip=f"{t.title} · Vorlage {t.id}" if t.mode else f"Vorlage {t.id}")
             node.setExpanded(True)
 

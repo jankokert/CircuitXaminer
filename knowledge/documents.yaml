@@ -345,6 +345,70 @@ TLV803E_datasheet:
         text_sha256: "7e2e1a627bb05d0f0fe76a2ea293be01ffd4c82341ba40b33fb417cb32074c13"}
   page_offset: 0            # verifiziert: Fußzeile "3" == PDF-Seite 3 (Abb. 5-1)
 
+CC2824E474R-10_datasheet:
+  name: "CC2824E474R-10"
+  title: "CC2824E474R-10 (stromkompensierte Drossel 470 µH, Maßzeichnung mit Daten)"
+  publisher: "Laird"
+  doc_id: "CC2824E474R-10-H"
+  rev: "H"
+  date: "2019-01-21"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn: "CC2824E474R-10"
+  source:
+    url: "https://www.laird.com/sites/default/files/2019-07/CC2824E474R-10.pdf"
+    product_page: "https://www.digikey.de/en/products/detail/laird-signal-integrity-products/CC2824E474R-10/806684"
+    policy: fixed
+  pdf: {sha256: "e2371586151784832102dff85054902019c895adab2843f7f3a857f4ef13b715", size: 189120, pages: 1}
+  page_offset: 0
+
+ACP3225_datasheet:
+  name: "ACP3225"
+  title: "Common mode filters for power line, ACP3225 type"
+  publisher: "TDK"
+  doc_id: "cmf_commercial_power_acp3225_en"
+  date: "2018-10-11"          # Fußzeile „20181011“
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn: "ACP3225-*"
+  source:
+    # TDK sperrt den Abruf per Skript (403): Kopie bei Farnell, an diese Fassung gebunden
+    url: "https://www.farnell.com/datasheets/2724121.pdf"
+    product_page: "https://product.tdk.com/system/files/dam/doc/product/emc/emc/cmf_cmc/catalog/cmf_commercial_power_acp3225_en.pdf"
+    policy: fixed
+  pdf: {sha256: "e04a2250a1007a25e5a8bb976817332abd365a543311d37309a2d24acdc175d4", size: 172517, pages: 4, text_sha256: "7cb2729ffd631e962b62eeb368857da1b4be621c3fdaf5a628a856b7032a3f8f"}
+  page_offset: 0
+
+SRF0602_datasheet:
+  name: "SRF0602"
+  title: "SRF0602 Series Shielded Power Inductors (zwei Wicklungen)"
+  publisher: "Bourns"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn: "SRF0602-*"
+  source:
+    url: "https://www.bourns.com/docs/Product-Datasheets/SRF0602.pdf"
+    policy: latest
+  pdf: {sha256: "d3518b2194618d09eb77895397cdd6716890dfac443a0b8cd07fa64103498ef4", size: 252327, pages: 3, text_sha256: "4d783adacda797f335709e2ebb52da0f0d5bd9289b6bad6e2492a3879d3a32ee"}
+  page_offset: 0
+
+SRF0905_datasheet:
+  name: "SRF0905"
+  title: "SRF0905 Series Shielded Power Inductors (zwei Wicklungen)"
+  publisher: "Bourns"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn: "SRF0905-*"
+  source:
+    url: "https://www.bourns.com/docs/Product-Datasheets/SRF0905.pdf"
+    policy: latest
+  pdf: {sha256: "4a9d164841d5aaeca300cad53d747ca71571f71098f575213cde430c2d520daa", size: 349593, pages: 3, text_sha256: "bf08a8e842adafd38d2c0d45189035e0b84698767b2e585cbc5826788ec53c14"}
+  page_offset: 0
+
 SP4020_datasheet:
   name: "SP4020"
   title: "SP4020 Series 2.5pF, 30A Discrete TVS Diode"
@@ -432,6 +496,387 @@ SAML21_datasheet:
   pdf: {sha256: "c7ade1efde79dc98f4121e9e7cb057088832817d557836433f1ef2ccb256cba1", size: 15759582, pages: 1158,
         text_sha256: "6937fff1f6e3a10472f883df24af4c44e391c6eeb934ec70741dc240bf296c15"}
   page_offset: 0            # verifiziert: Fußzeile "page 1121" == PDF-Seite 1121
+
+SxX8xSx_datasheet:
+  name: "SxX8xSx"
+  title: "SxX8xSx Series, EV Series 0.8 A Sensitive SCRs"
+  publisher: "Littelfuse"
+  date: "2021-06-11"
+  type: "datasheet"
+  role: series
+  applies_to:                 # eine Serie: Spannung, Gehäuse (E/T/B), Empfindlichkeit, Verpackung
+    - mpn_glob: "S4X8?S*"
+    - mpn_glob: "S6X8?S*"
+    - mpn_glob: "S8X8?S*"
+  source:
+    # littelfuse.com lehnt direkte Abrufe ab (403); Kopie beim Distributor X-ON, an
+    # diese Fassung gebunden (letzte Seite: Werbeseite des Distributors). Littelfuse
+    # führt inzwischen eine Fassung vom 28.06.2024.
+    url: "https://xonstorage.z8.web.core.windows.net/pdf/littelfuse_s4x8esap_apr22_xonlink.pdf"
+    product_page: "https://www.littelfuse.com/assetdocs/sxx8xsx-ev-series-datasheet?assetguid=33d0d5e7-46fd-406d-80ae-f94899e78783"
+    policy: fixed
+  pdf: {sha256: "8190ed33e14e117ea215aeca2f4269fef6ed568ea336228e2f4b7f8c6b43789d", size: 694141, pages: 14,
+        text_sha256: "a2368b8d8ba5a61382df25d382d610db39957667cbe1f0f31533de3fb3829b57"}
+  page_offset: 0            # verifiziert: Fußzeile "10" == PDF-Seite 10 (SOT-89)
+
+INA226_datasheet:
+  name: "INA226"
+  title: "INA226 High-Side or Low-Side Measurement, Bi-Directional Current and Power Monitor with I2C Compatible Interface"
+  publisher: "Texas Instruments"
+  doc_id: "SBOS547C"
+  rev: "C"
+  date: "2026-08"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "INA226*"
+  source:
+    url: "https://www.ti.com/lit/ds/symlink/ina226.pdf"
+    product_page: "https://www.ti.com/product/INA226"
+    policy: latest
+  pdf: {sha256: "d47ac326aebaaa45c5502c2a1000c8441e37808e8d3a0c961f8349827e705dcb", size: 1516957, pages: 41,
+        text_sha256: "199cd7488f7995d4e419ca520549340250d524d6e8c3d6d15f9e94afa1230492"}
+  page_offset: 0            # Fußzeile == PDF-Seite
+
+ISO1540_datasheet:
+  name: "ISO154x"
+  title: "ISO154x Low-Power Bidirectional I2C Isolators"
+  publisher: "Texas Instruments"
+  doc_id: "SLLSEB6F"
+  rev: "F"
+  date: "2022-12"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "ISO1540*"
+    - mpn_glob: "ISO1541*"
+  source:
+    url: "https://www.ti.com/lit/ds/symlink/iso1540.pdf"
+    product_page: "https://www.ti.com/product/ISO1540"
+    policy: latest
+  pdf: {sha256: "812adf668b29f890e61586dbacd5b791d0e48e5035746950ee061108fe963369", size: 1291146, pages: 36,
+        text_sha256: "ecbb5e398b4ecee1590383e4ad2acbad6d55675c7144f9313a1743744b5ab9a4"}
+  page_offset: 0            # Fußzeile == PDF-Seite
+
+TPS62A02A_datasheet:
+  name: "TPS62A0xA"
+  title: "TPS62A01A, TPS62A02A 2.5-V to 5.5-V Input, 1-A/2-A Synchronous Buck Converters"
+  publisher: "Texas Instruments"
+  doc_id: "SLUSEG9E"
+  rev: "E"
+  date: "2024-06"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "TPS62A01*"
+    - mpn_glob: "TPS62A02*"
+  source:
+    url: "https://www.ti.com/lit/ds/symlink/tps62a02a.pdf"
+    product_page: "https://www.ti.com/product/TPS62A02A"
+    policy: latest
+  pdf: {sha256: "cad0b23ab86368916991fc9bb2840df5f9b8013320eb8b62b28ae517e53f6518", size: 1834187, pages: 31,
+        text_sha256: "ed9b31f278928aa5c1deaafd13a01bbf8c8e7ab3edbff8a1601a2563d378b1cc"}
+  page_offset: 0            # Fußzeile == PDF-Seite
+
+AT24C32_datasheet:
+  name: "AT24C32"
+  title: "AT24C32/64 2-Wire Serial EEPROM"
+  publisher: "Atmel (Microchip)"
+  doc_id: "0336K"
+  rev: "K"
+  date: "2003-07"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "AT24C32*"
+    - mpn_glob: "AT24C64*"
+  source:
+    url: "https://ww1.microchip.com/downloads/en/DeviceDoc/doc0336.pdf"
+    product_page: "https://www.microchip.com/en-us/product/AT24C32"
+    policy: fixed            # Atmel-Dokument 0336K, wird nicht mehr gepflegt
+  pdf: {sha256: "edba3a5983127ce94d5d544ed380f035678192339c03603524e6c344ce9563f9", size: 214740, pages: 19,
+        text_sha256: "d51fddaf4eb7e3911cbcad8641b8407eb92e03874d9a50a7120380024dce814f"}
+  page_offset: 0            # Fußzeile == PDF-Seite
+
+LAN8710A_datasheet:
+  name: "LAN8710A"
+  title: "LAN8710A/LAN8710Ai Small Footprint MII/RMII 10/100 Ethernet Transceiver with HP Auto-MDIX and flexPWR Technology"
+  publisher: "Microchip (SMSC)"
+  doc_id: "LAN8710A"
+  rev: "1.4"
+  date: "2012-08-23"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "LAN8710A*"
+  source:
+    url: "https://ww1.microchip.com/downloads/en/DeviceDoc/8710a.pdf"
+    product_page: "https://www.microchip.com/en-us/product/LAN8710A"
+    policy: latest
+  pdf: {sha256: "e11607e6bd14ba9a7778ea90d9f1db58fe5af4f71e61483bc818aaa5a8e57329", size: 1118005, pages: 82,
+        text_sha256: "5ddc7f417dd9595131a8026563e4c865bdbb0d5ce7369a66902fdf854745151e"}
+  page_offset: 0            # Fußzeile == PDF-Seite
+
+STM32G431_datasheet:
+  name: "STM32G431"
+  title: "STM32G431x6/x8/xB Arm Cortex-M4 32-bit MCU+FPU"
+  publisher: "STMicroelectronics"
+  doc_id: "DS12589"
+  rev: "6"
+  date: "2021-10-22"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "STM32G431*"
+  source:
+    url: "https://www.st.com/resource/en/datasheet/stm32g431rb.pdf"
+    product_page: "https://www.st.com/en/microcontrollers-microprocessors/stm32g431rb.html"
+    policy: latest
+  pdf: {sha256: "c2e903e3de4b05c0b5d77e5bfda037ce65e8652c41f7a4fe092f6893c870f6e9", size: 2654849, pages: 198,
+        text_sha256: "58a5ebb220269ed5c06fe49b32911b08d1e4d040afb09a5c4ba7646bd50ce1d1"}
+  page_offset: 0            # Fußzeile „6/198“ == PDF-Seite 6
+
+ESP32-WROOM-32E_datasheet:
+  name: "ESP32-WROOM-32E"
+  title: "ESP32-WROOM-32E & ESP32-WROOM-32UE Datasheet"
+  publisher: "Espressif Systems"
+  doc_id: "ESP32-WROOM-32E"
+  rev: "2.1"
+  date: "2026-08-05"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "ESP32-WROOM-32E*"
+    - mpn_glob: "ESP32-WROOM-32UE*"
+  source:
+    url: "https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32e_esp32-wroom-32ue_datasheet_en.pdf"
+    product_page: "https://www.espressif.com/en/support/documents/technical-documents"
+    policy: latest
+  pdf: {sha256: "4c7a345d1c1bfec34c38665639e39a7f43b79a35a12f6adcc2c7c0f83850f8b8", size: 1230114, pages: 52,
+        text_sha256: "9904ac3a8d2f12bb00ff0ce31a48677c885f3608a1b32bb6c80a875b86ac4f09"}
+  page_offset: 0            # Fußzeile == PDF-Seite
+
+CH340_datasheet:
+  name: "CH340"
+  title: "USB to Serial Port chip CH340 Datasheet"
+  publisher: "WCH (Nanjing Qinheng)"
+  doc_id: "CH340DS1"
+  rev: "3C"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "CH340*"
+  source:
+    url: "https://wiki.kamamilabs.com/images/2/29/CH340DS1.PDF"
+    product_page: "https://www.wch-ic.com/products/CH340.html"
+    policy: fixed            # Kopie (Kamami); wch-ic.com antwortet nicht auf direkte Abrufe
+  pdf: {sha256: "1602f81b665c499e0913d77ac76fd5112c644b8f1272ae57be16d7e9251f1f2b", size: 271095, pages: 16,
+        text_sha256: "6d6f78b6917e207d2a1a953ff50792f9806acab7d29f0a3d1a1fee03485c0989"}
+  page_offset: 0            # Kopfzeile „V3C 1“ == PDF-Seite 1
+
+DS3231M_datasheet:
+  name: "DS3231M"
+  title: "DS3231M ±5ppm, I2C Real-Time Clock"
+  publisher: "Maxim Integrated (Analog Devices)"
+  doc_id: "19-5312"
+  rev: "7"
+  date: "2015-03"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "DS3231M*"
+  source:
+    url: "https://www.flywing-tech.com/blog/wp-content/uploads/2026/01/Maxim_Integrated_DS3231MZTRL_Datasheet.pdf"
+    product_page: "https://www.analog.com/en/products/ds3231m.html"
+    policy: fixed            # Distributor-Kopie mit Deckblatt; analog.com antwortet nicht auf direkte Abrufe
+  pdf: {sha256: "e5d625b341a2a28684f962225d61d8164f2439414d35a5adc309bbb2d6125774", size: 1049910, pages: 22,
+        text_sha256: "98d8218b26f60343645ca3537e6d3670c9baf8140fc5ec429d7041c7b19c89f3"}
+  page_offset: 1            # Deckblatt des Distributors: Fußzeile „│ 2“ == PDF-Seite 3
+
+SIT1050_datasheet:
+  name: "SIT1050"
+  title: "SIT1050 5V 供电，±40V 接口耐压，1Mbps 高速CAN 总线收发器"
+  publisher: "SIT (芯力特)"
+  rev: "V1.4"
+  date: "2019-02"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "SIT1050*"
+  source:
+    url: "https://hestore.hu/prod_getfile.php?id=15468"
+    product_page: "https://www.sitcores.com"
+    policy: fixed            # Hersteller-PDF (chinesisch) mit Deckblatt des Distributors; LCSC/promelec liefern HTML
+  pdf: {sha256: "85dfe7b1a4095807c7279f7d218c2fa612c2f229487803b782362d81d5198389", size: 789769, pages: 14,
+        text_sha256: "fde1c9bc1480f8ba100e88178a8e145f155dba0f923bde8725a79c2cd8c07dcf"}
+  page_offset: 1            # Deckblatt: Fußzeile „1 / 13“ == PDF-Seite 2
+
+TP4054_datasheet:
+  name: "TP4054"
+  title: "TP4054 Miniature linear battery management chip"
+  publisher: "UMW (Youtai Semiconductor)"
+  date: "2022-06"                # ohne Revision; Datum aus den PDF-Metadaten
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "TP4054*"
+  source:
+    url: "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6128/TP4054-5272.pdf"
+    product_page: "https://www.digikey.com/en/products/detail/umw/TP4054/17635214"
+    policy: fixed            # TP4054 gibt es von mehreren Herstellern; UMW-Fassung als Bezug
+  pdf: {sha256: "e618bdc2bb00443f7a59783f7087ae9d34a6a24d1f05e5b4a5fd42d024bdb6ec", size: 625385, pages: 11,
+        text_sha256: "694fbde707ed039c3646a8f81d8ca158adb8fab1afbfe482fb61d389d8226c44"}
+  page_offset: 0
+
+24AA64F_datasheet:
+  name: "24AA64F"
+  title: "24AA64F/24LC64F/24FC64F 64K I2C Serial EEPROM with Quarter-Array Write-Protect"
+  publisher: "Microchip"
+  doc_id: "DS22154B"
+  rev: "B"
+  date: "2012"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "24AA64F*"
+    - mpn_glob: "24LC64F*"
+    - mpn_glob: "24FC64F*"
+  source:
+    url: "https://datasheet.lcsc.com/datasheet/pdf/f0f52e739203767a560681c6cb907d36.pdf?productCode=C2061144"
+    product_page: "https://www.microchip.com/en-us/product/24AA64F"
+    policy: fixed            # Distributor-Kopie (LCSC C2061144) des Hersteller-PDFs
+  pdf: {sha256: "150579dc69d00c0959033e81cbd1374a8c7a2eff516f4d13c41de2061b26628e", size: 818408, pages: 36,
+        text_sha256: "11eb8516b353dedc18ddf89306938c026430ab3c96394034878b934475cf6670"}
+  page_offset: 0            # Fußzeile „DS22154B-page N“ == PDF-Seite N
+
+BGM220S_datasheet:
+  name: "BGM220S"
+  title: "BGM220S Wireless Gecko Bluetooth Module Data Sheet"
+  publisher: "Silicon Labs"
+  rev: "1.0"
+  date: "2020-09"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "BGM220S*"
+  source:
+    url: "https://datasheet.lcsc.com/datasheet/pdf/b3d6f2558ef8f5f94ecedccae9be7aeb.pdf?productCode=C1020361"
+    policy: fixed            # Distributor-Kopie (LCSC C1020361) des Hersteller-PDFs
+  pdf: {sha256: "d1b689c33acb775fa020d38d79f20b65203d50ae02d8af1ddcc8414b79d01fb3", size: 3323920, pages: 56,
+        text_sha256: "4c50975ae98efc7bc14c68a2ee1a538717d1d7789fa78f4d41831402cf32702c"}
+  page_offset: 0            # Fußzeile „Rev. 1.0 | N“ == PDF-Seite N
+
+ISO7021_datasheet:
+  name: "ISO7021"
+  title: "ISO7021 Ultra-Low Power Two-Channel Digital Isolator"
+  publisher: "Texas Instruments"
+  doc_id: "SLLSFA0C"
+  rev: "C"
+  date: "2024-05"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "ISO7021*"
+  source:
+    url: "https://www.ti.com/lit/ds/symlink/iso7021.pdf"
+    product_page: "https://www.ti.com/product/ISO7021"
+    policy: latest
+  pdf: {sha256: "e962dad91a272d72550576fb4d7417eaf3d453ec8c7abf9f6a68b07e7e16a71a", size: 1354181, pages: 33,
+        text_sha256: "f77df5336a63cfb6c9ec9f19fcf2de89e3e40c1dcaf2ccd9efccf46a40ea42c2"}
+  page_offset: 0            # Fußzeile == PDF-Seite
+
+MIC2860_datasheet:
+  name: "MIC2860"
+  title: "MIC2860-2P High Efficiency 2-Channel WLED Driver with PWM Control"
+  publisher: "Microchip"
+  doc_id: "DS20006695A"
+  rev: "A"
+  date: "2022"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "MIC2860*"
+  source:
+    url: "https://datasheet.lcsc.com/datasheet/pdf/4ab6ab1544941e1684d961a6952822b4.pdf?productCode=C625780"
+    product_page: "https://www.microchip.com/en-us/product/MIC2860"
+    policy: fixed            # Distributor-Kopie (LCSC C625780) des Hersteller-PDFs
+  pdf: {sha256: "9ca70f5fc7b6b6c6ac19e0c231d0da3e6c382fee4bd06d8c0be5c3edda4a4baf", size: 1184988, pages: 20,
+        text_sha256: "b2b44683ab2a7e6fc736f53d754bba16a2e4ffef3c06ea733832c889df005002"}
+  page_offset: 0            # Fußzeile „DS20006695A-page N“ == PDF-Seite N
+
+NCP781_datasheet:
+  name: "NCP781"
+  title: "NCP781 Very High Voltage Linear Regulator, 150 V, 100 mA"
+  publisher: "onsemi"
+  doc_id: "NCP781/D"
+  rev: "1"
+  date: "2024-04"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "NCP781*"
+  source:
+    url: "https://www.onsemi.com/download/data-sheet/pdf/ncp781-d.pdf"
+    policy: latest
+  pdf: {sha256: "2fb02ace4f055f573ec16e5d4c3036b41b4e4c6274bfcae125c4f7f5d91e35ea", size: 433248, pages: 15,
+        text_sha256: "c935cf31f77fa74ff565c21257ea70f0e8d76c519b981ca3deaa47e49fad225b"}
+  page_offset: 0            # Seitenzahl == PDF-Seite
+
+STM32U535_datasheet:
+  name: "STM32U535"
+  title: "STM32U535xx Datenblatt"
+  publisher: "STMicroelectronics"
+  doc_id: "DS14217"
+  rev: "5"
+  date: "2025-05"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "STM32U535*"
+  source:
+    url: "https://www.st.com/resource/en/datasheet/stm32u535re.pdf"
+    product_page: "https://www.st.com/en/microcontrollers-microprocessors/stm32u535re.html"
+    policy: latest
+  pdf: {sha256: "ca3634c93b2f3a3392333fa885d1f4e2f40b565cf2e7f9531b956d345859080e", size: 3960846, pages: 302,
+        text_sha256: "2615503fbf41c567453bfb9ba62971bc8fc548e0d1a132165e1132ecec8dd788"}
+  page_offset: 0            # Fußzeile „N/302“ == PDF-Seite N
+
+TPS783_datasheet:
+  name: "TPS783"
+  title: "TPS783xx 500-nA IQ, 150-mA, Ultralow Quiescent Current Low-Dropout Linear Regulator"
+  publisher: "Texas Instruments"
+  doc_id: "SBVS133A"
+  rev: "A"
+  date: "2014-11"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "TPS783*"
+  source:
+    url: "https://www.ti.com/lit/ds/symlink/tps783.pdf"
+    product_page: "https://www.ti.com/product/TPS783"
+    policy: latest
+  pdf: {sha256: "4a846a6e48199d33d62a414cea6f076f5ee0923361a526318e0bb5252ca8fa87", size: 658076, pages: 27,
+        text_sha256: "d8e3f5c0ca8c23761f9f4e54009d3b34e50a9b1200b7ed63b3d217bf23443fe7"}
+  page_offset: 0            # Fußzeile == PDF-Seite
+
+TPS7B81_datasheet:
+  name: "TPS7B81"
+  title: "TPS7B81 150-mA, 40-V, Ultra-Low-IQ Low-Dropout Regulator"
+  publisher: "Texas Instruments"
+  doc_id: "SBVS402"
+  date: "2020-04"            # Erstausgabe, ohne Revisionsbuchstaben
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "TPS7B81*"
+  source:
+    url: "https://www.ti.com/lit/ds/symlink/tps7b81.pdf"
+    product_page: "https://www.ti.com/product/TPS7B81"
+    policy: latest
+  pdf: {sha256: "1b9ed5ea20bcd6ea7b3cad05db6a8231a8a0589d4d74aa1e7e3954b94acf672f", size: 2208124, pages: 31,
+        text_sha256: "144bdd7597b4765bdbdf1210b11b58243ebf68035b3070cb25e92800cb86d8cd"}
+  page_offset: 0            # Fußzeile == PDF-Seite
 
 # --- Projektunterlagen (Schaltplan, Bestückungsplan …): verknüpft über `documents:` in
 # project.cix, angezeigt im Navigator unter „Dokumente“ (capabilities/literature/projectdocs.py)

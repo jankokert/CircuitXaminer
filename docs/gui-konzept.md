@@ -184,7 +184,7 @@ Qt ist eigenständig und unter `tests/` getestet, die Qt-Teile sind Mixins von
 | `app/window_project.py` | Mixin: Ampel/Datenstand, Prüflauf, Projektverwaltung, Berichte, Hilfe |
 | `app/window_config.py` | Mixin: Design-Intent (Modi, analoge Parameter, Projekt-/Ex-Konfiguration) |
 | `app/window_ex.py` | Mixin: Ex-Interfaces, Ex-BOM |
-| `app/window_documents.py` + `app/pdf_panel.py` | Mixin + Betrachter: Projekt-Dokumente (Navigator „Dokumente“, eine PDF-Seite in der zentralen Fläche, *Im Original zeigen*, Mitlaufen) |
+| `app/window_documents.py` + `app/pdf_panel.py` | Mixin + Betrachter: Projekt-Dokumente (Navigator „Dokumente“, eine PDF-Seite in der zentralen Fläche, *Im Original zeigen*, Mitlaufen) und Datenblätter an der Fundstelle (`show_source`: „Quelle öffnen“ aus Dock „Factsheet“, Befundliste, Rechnung; Stelle markiert, fehlende PDF auf Rückfrage geladen) |
 
 Die Blattauswahl ist ausschließlich der Navigator. Bis 2026-10-05 lebte daneben ein
 verstecktes Blatt-Dropdown als Zustandsspeicher weiter (Rest aus der Einführung des

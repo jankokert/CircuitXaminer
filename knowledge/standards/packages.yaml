@@ -1,0 +1,169 @@
+# CircuitXaminer – Gehäuse-Katalog
+# ---------------------------------------------------------------------------
+# Branchenwissen über Bauteilgehäuse: kanonische Familien, ihre Standardnamen (JEDEC,
+# IPC-7351, gängige Bezeichnungen), das Gehäuse-Schema von Digikey und die Lage der
+# Anschlüsse. Gelesen von capabilities/checks/packages.py und footprint_geometry.py
+# (Prüfschritt package_check).
+#
+# Eine Familie = gleiche Lötflächen-Art; Pinzahl und Größe unterscheiden sich innerhalb
+# (TQFP/LQFP nur in der Bauhöhe verschieden: eine Familie).
+#
+# families: je kanonischer Familie
+#   leads    leaded  Beinchen seitlich (ohne Angabe: kein Exposed Pad)
+#            nolead  Pads unter dem Körper (ohne Angabe: mit Exposed Pad)
+#            tab     Beinchen + Kühllasche (SOT-89, SOT-223, DPAK): die Lasche ist ein
+#                    Anschluss, kein Exposed Pad; Pinzahlen zählen Hersteller und Digikey
+#                    mal mit, mal ohne Lasche — sie wird bei diesen Familien nicht verglichen
+#            array   Balls (BGA, WLCSP)
+#   either   Familien, mit denen sie verträglich ist (NOLEAD = QFN oder DFN unbestimmt)
+#   pins     feste Pinzahl, falls die Familie nur eine kennt (ohne Lasche)
+#   names    Standardnamen, an denen ein Footprint-Name auch ohne Regel der Library-
+#            Konvention erkannt wird. Ein Name passt auf ein Token des Footprint-Namens
+#            (Trenner „_“, Leerzeichen); Bindestriche, Groß/klein und die Reihenfolge der
+#            Token zählen nicht („SOT89_TO-243-AA“ = „TO243AA_SOT-89“). Ein angehängtes
+#            „-<Zahl>“ ist die Pinzahl („SOT-23-5“).
+#   digikey  Präfixe des Digikey-Gehäusenamens (ohne Pinzahl/Maße, nur A–Z/0–9, groß);
+#            der längste Präfix gewinnt, „=“ vorn verlangt Gleichheit; als Dict mit
+#            `ep: true`, wenn der Name das Exposed Pad schon sagt (HTSSOP)
+#   standard Normbezug (Anzeige)
+#   geometry Lage der Anschlüsse in der Draufsicht (JEDEC: von oben gesehen, gezählt gegen
+#            den Uhrzeigersinn, Bein 1 links unten in der unteren Reihe):
+#     rows     dual  zwei Reihen: unten 1 … n/2 von links nach rechts, oben weiter von
+#                    rechts nach links
+#              quad  vier Seiten: links 1 … n/4 von oben nach unten, dann unten, rechts, oben
+#              Liste = eines davon (NOLEAD)
+#     pitch    zulässige Raster in mm (Abstand benachbarter Anschlüsse einer Reihe)
+#     variants Gehäuse mit fester Lage je Pinzahl: {Pinzahl: {B: {Bein: Lage}, T: {…}}};
+#              B = untere, T = obere Reihe, Lage = mm entlang der Reihe von links
+#     tab      Kühllasche (Bein „tab“ in variants): same_as = Bein, mit dem sie verbunden
+#              ist; die Library darf sie so oder mit einer eigenen Nummer führen
+#   Ein Mittelpad (Exposed Pad) liegt zwischen den Reihen und zählt nicht mit.
+
+families:
+  SOT23:
+    leads: leaded
+    names: [SOT23, TSOT23, TO236, TO236AB]
+    digikey: [SOT23, TSOT23, TO236]
+    standard: "JEDEC TO-236"
+    geometry:
+      rows: dual
+      pitch: [0.95]
+      variants:
+        3: {B: {"1": -0.95, "2": 0.95}, T: {"3": 0}}
+        5: {B: {"1": -0.95, "2": 0, "3": 0.95}, T: {"4": 0.95, "5": -0.95}}
+  SC70:
+    leads: leaded
+    names: [SC70, SOT323, SOT363]
+    digikey: [SC70, SOT323, SOT363]
+    standard: "JEDEC MO-203"
+    geometry:
+      rows: dual
+      pitch: [0.65]
+      variants:
+        3: {B: {"1": -0.65, "2": 0.65}, T: {"3": 0}}
+        5: {B: {"1": -0.65, "2": 0, "3": 0.65}, T: {"4": 0.65, "5": -0.65}}
+  SOT583:
+    leads: leaded
+    names: [SOT583]
+    digikey: [SOT583]
+    geometry: {rows: dual, pitch: [0.5]}
+  SOT563:
+    leads: leaded
+    names: [SOT563, SOT666]
+    digikey: [SOT563, SOT666]
+    geometry: {rows: dual, pitch: [0.5]}
+  SOT89:
+    leads: tab
+    names: [SOT89, TO243, TO243AA, SC62]
+    digikey: [SOT89, TO243]
+    standard: "JEDEC TO-243 AA"
+    geometry:
+      rows: dual
+      pitch: [1.5]
+      tab: {same_as: "2"}
+      variants:
+        3: {B: {"1": -1.5, "2": 0, "3": 1.5}, T: {tab: 0}}
+  SOT223:
+    leads: tab
+    names: [SOT223, TO261, TO261AA, SC73]
+    digikey: [SOT223, TO261]
+    standard: "JEDEC TO-261 AA"
+    geometry:
+      rows: dual
+      pitch: [2.3]
+      tab: {same_as: "2"}
+      variants:
+        3: {B: {"1": -2.3, "2": 0, "3": 2.3}, T: {tab: 0}}
+  SOIC:
+    leads: leaded
+    names: [SOIC, SO]
+    digikey: [SOIC, "=SO"]
+    standard: "JEDEC MS-012"
+    geometry: {rows: dual, pitch: [1.27]}
+  SSOP:
+    leads: leaded
+    names: [SSOP, QSOP]
+    digikey: [SSOP, QSOP]
+    geometry: {rows: dual, pitch: [0.635, 0.65]}
+  TSSOP:
+    leads: leaded
+    names: [TSSOP, HTSSOP]
+    digikey: [TSSOP, {name: HTSSOP, ep: true}]
+    standard: "JEDEC MO-153"
+    geometry: {rows: dual, pitch: [0.65, 0.5]}
+  MSOP:
+    leads: leaded
+    names: [MSOP, VSSOP]
+    digikey: [MSOP, VSSOP, {name: HVSSOP, ep: true}]
+    standard: "JEDEC MO-187"
+    geometry: {rows: dual, pitch: [0.65, 0.5]}
+  QFP:
+    leads: leaded
+    names: [QFP, TQFP, LQFP]
+    digikey: [TQFP, LQFP, "=QFP"]
+    standard: "JEDEC MS-026"
+    geometry: {rows: quad, pitch: [0.4, 0.5, 0.65, 0.8, 1.0]}
+  QFN:
+    leads: nolead
+    names: [QFN, VQFN, WQFN, UQFN, TQFN]
+    digikey: [QFN, WQFN, VQFN, UQFN, TQFN, UFQFPN, VFQFPN, X2QFN]
+    standard: "JEDEC MO-220"
+    geometry: {rows: quad, pitch: [0.4, 0.5, 0.65]}
+  DFN:
+    leads: nolead
+    names: [DFN, TDFN, UDFN, WDFN, SON, VSON, WSON, USON]
+    digikey: [DFN, TDFN, UDFN, WDFN, UFDFPN, UDFPN, SON, VSON, WSON, USON, X2SON]
+    standard: "JEDEC MO-229"
+    geometry: {rows: dual, pitch: [0.4, 0.5, 0.65, 0.8, 0.95, 1.0, 1.27]}
+  NOLEAD:
+    leads: nolead
+    either: [QFN, DFN]
+    names: [LFCSP]
+    digikey: [LFCSP]
+    geometry: {rows: [quad, dual], pitch: [0.4, 0.5, 0.65, 0.8, 0.95, 1.0, 1.27]}
+  BGA:
+    leads: array
+    names: [BGA, WLCSP]
+    digikey: [BGA, UFBGA, TFBGA, FBGA, LFBGA, WFBGA, CSPBGA, DSBGA, WLCSP]
+  TO252:
+    leads: tab
+    names: [TO252, TO252AA, DPAK, SC63]
+    digikey: [TO252, DPAK]
+    standard: "JEDEC TO-252"
+    geometry:
+      rows: dual
+      pitch: [2.28]
+      tab: {same_as: "2"}
+      variants:
+        3: {B: {"1": -2.28, "3": 2.28}, T: {tab: 0}}
+  TO263:
+    leads: tab
+    names: [TO263, D2PAK, DDPAK]
+    digikey: [TO263, D2PAK]
+    standard: "JEDEC TO-263"
+    geometry:
+      rows: dual
+      pitch: [2.54]
+      tab: {same_as: "2"}
+      variants:
+        3: {B: {"1": -2.54, "3": 2.54}, T: {tab: 0}}

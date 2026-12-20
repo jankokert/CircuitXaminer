@@ -4,11 +4,13 @@ schematic_source.py - eine Schnittstelle für alle Schaltplan-Quellen.
 Netzmodell, ExBD, Blockdiagramm, Report-Abgleich und Runner fragen den Schaltplan
 nur hierüber: Blätter, Wurzelblatt, L1 je Blatt, Blocksymbole auf dem Wurzelblatt.
 
-Welcher Importer liest, sagt der TYP der Datei (`TYPES`, in project.cix
-`inputs.schematic_type`) — nicht die Endung, denn `.sch` benutzen mehrere CAD-Systeme:
+Welcher Importer liest, sagt das CAD-SYSTEM des Projekts (`CAD_TYPES`, in project.cix
+`inputs.cad_type` — Schaltplan, Layout und Library eines Projekts stammen aus einem
+System) zusammen mit der Endung innerhalb dieses Systems (`format_for`). Die Endung
+allein reicht nicht, denn `.sch` benutzen mehrere CAD-Systeme. Formate (`TYPES`):
 
-    pulsonix   Pulsonix nativ   (pulsonix_sch.py + build_l1_pulsonix.py)
-    edif       EDIF-Export      (edif.py + build_l1_edif.py)
+    pulsonix   Pulsonix nativ   (.sch: pulsonix_sch.py + build_l1_pulsonix.py)
+    edif       EDIF-Export aus Pulsonix (.edf/.edif/.edn: edif.py + build_l1_edif.py)
     altium     Altium-Projekt   (.PrjPCB: altium_prj.py + altium_schdoc.py + build_l1_altium.py)
     kicad      KiCad-Projekt    (.kicad_pro: kicad_prj.py + kicad_sch.py + build_l1_kicad.py)
 
@@ -18,9 +20,9 @@ die .PrjPCB, `dependent_files` die Blätter dazu (für den Build-Stempel). Ein e
 KiCad: `inputs.schematic` nennt die .kicad_pro (oder das Wurzelblatt .kicad_sch),
 `dependent_files` die Unterblätter.
 
-`load_project` meldet den Typ der Projektdatei mit `declare_type` an; jeder spätere
+`load_project` meldet das Format der Projektdatei mit `declare_type` an; jeder spätere
 `open_source(pfad)` desselben Laufs liest dann mit diesem Importer. Nur ein Einzelaufruf
-ohne Projekt (CLI zum Debuggen) leitet den Typ aus der Endung ab (`type_from_ext`).
+ohne Projekt (CLI zum Debuggen) leitet das Format aus der Endung ab (`type_from_ext`).
 
 Geparst wird je Datei EINMAL (Cache über Pfad + mtime); mehrere Stufen eines Laufs
 teilen sich den Baum.
@@ -41,40 +43,63 @@ import edif
 import kicad_prj
 import pulsonix_sch
 
-# Schaltplan-Typen: Schlüssel = Wert von project.cix `inputs.schematic_type`.
+# CAD-Systeme: Wert von project.cix `inputs.cad_type` -> Anzeigename.
+CAD_TYPES = {"pulsonix": "Pulsonix", "altium": "Altium", "kicad": "KiCad"}
+
+# Schaltplan-Formate: `cad` = das System, `ext` = Endungen innerhalb dieses Systems.
 # `original=True`: das CAD-Original trägt Bestückung (Variante) und alle Attribute
 # selbst - kein Attribut-Report nötig (der gehört zum EDIF-Export).
 TYPES = {
-    "pulsonix": {"label": "Pulsonix", "original": True,
-                 "filter": "Pulsonix-Schaltplan (*.sch);;Alle Dateien (*)"},
-    "edif": {"label": "EDIF 2.0.0", "ready": True,
-             "filter": "EDIF (*.edf *.edif *.edn);;Alle Dateien (*)"},
-    "altium": {"label": "Altium", "original": True,
-               "filter": "Altium-Projekt (*.PrjPCB);;Altium-Blatt (*.SchDoc);;Alle Dateien (*)"},
-    "kicad": {"label": "KiCad", "original": True,
-              "filter": "KiCad-Projekt (*.kicad_pro);;KiCad-Schaltplan (*.kicad_sch);;"
-                        "Alle Dateien (*)"},
+    "pulsonix": {"label": "Pulsonix", "cad": "pulsonix", "original": True, "ext": (".sch",),
+                 "filter": "Pulsonix-Schaltplan (*.sch)"},
+    "edif": {"label": "EDIF 2.0.0", "cad": "pulsonix", "ready": True,
+             "ext": (".edf", ".edif", ".edn"), "filter": "EDIF (*.edf *.edif *.edn)"},
+    "altium": {"label": "Altium", "cad": "altium", "original": True,
+               "ext": (".prjpcb", ".schdoc"),
+               "filter": "Altium-Projekt (*.PrjPCB);;Altium-Blatt (*.SchDoc)"},
+    "kicad": {"label": "KiCad", "cad": "kicad", "original": True,
+              "ext": (".kicad_pro", ".kicad_sch"),
+              "filter": "KiCad-Projekt (*.kicad_pro);;KiCad-Schaltplan (*.kicad_sch)"},
 }
+_DECLARED: dict = {}                                   # abs. Pfad -> deklariertes Format
 
-_EXT_CLI = {".sch": "pulsonix", ".edf": "edif", ".edif": "edif", ".edn": "edif",
-            ".prjpcb": "altium", ".schdoc": "altium",
-            ".kicad_pro": "kicad", ".kicad_sch": "kicad"}
-_DECLARED: dict = {}                                   # abs. Pfad -> deklarierter Typ
+
+def _ext(path) -> str:
+    return os.path.splitext(str(path or ""))[1].lower()
+
+
+def format_for(cad_type: str, path: str) -> str:
+    """Schaltplan-Format eines Projekts: das System aus `inputs.cad_type`, darin die
+    Endung (Pulsonix: `.sch` nativ, `.edf` EDIF-Export). Ohne passende Endung das
+    native Format des Systems."""
+    if cad_type not in CAD_TYPES:
+        raise ValueError(f"unbekanntes CAD-System: {cad_type!r} "
+                         f"(möglich: {', '.join(CAD_TYPES)})")
+    for kind, spec in TYPES.items():
+        if spec["cad"] == cad_type and _ext(path) in spec["ext"]:
+            return kind
+    return cad_type
+
+
+def schematic_filter(cad_type: str) -> str:
+    """Dateifilter des Schaltplan-Dialogs für ein CAD-System."""
+    parts = [t["filter"] for t in TYPES.values() if t["cad"] == cad_type]
+    return ";;".join(parts + ["Alle Dateien (*)"])
 
 
 def type_from_ext(path: str) -> str:
-    """Typ aus der Endung — NUR für Einzelaufrufe ohne Projekt (CLI). Mehrdeutig bei
-    `.sch` (Pulsonix/KiCad); im Projekt gilt `inputs.schematic_type`."""
-    kind = _EXT_CLI.get(os.path.splitext(path or "")[1].lower())
-    if not kind:
-        raise ValueError(f"Schaltplan-Typ unbekannt (Endung): {path}")
-    return kind
+    """Format aus der Endung — NUR für Einzelaufrufe ohne Projekt (CLI). `.sch` gilt
+    dabei als Pulsonix; im Projekt entscheidet `inputs.cad_type`."""
+    for kind, spec in TYPES.items():
+        if _ext(path) in spec["ext"]:
+            return kind
+    raise ValueError(f"Schaltplan-Format unbekannt (Endung): {path}")
 
 
 def declare_type(path: str, kind: str):
-    """Typ einer Schaltplan-Datei für diesen Lauf festlegen (aus der Projektdatei)."""
+    """Format einer Schaltplan-Datei für diesen Lauf festlegen (aus der Projektdatei)."""
     if kind not in TYPES:
-        raise ValueError(f"unbekannter Schaltplan-Typ: {kind!r} "
+        raise ValueError(f"unbekanntes Schaltplan-Format: {kind!r} "
                          f"(möglich: {', '.join(TYPES)})")
     _DECLARED[os.path.abspath(path)] = kind
 

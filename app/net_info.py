@@ -15,27 +15,10 @@ import potentials                                 # Masse-/Versorgungstabelle (R
 from refsort import refdes_key
 from project_file import IMPORT_L1, IMPORT_L2   # Ordner im xaminer/
 from inspector_model import Field, Sheet, Subject, group, groups, ro
+from netlevels import origin_text, level_text   # Herkunft/Wert der Spannungsebene in Klartext
+from project_props import rail_field             # Sollspannung einstellen (power.rail_voltages)
 
-# Herkunft einer Spannungsaussage in Klartext. Die Kürzel stehen im Modell (`origin`),
-# gelesen werden soll es von Menschen.
-_ORIGIN_TEXT = {"deklariert": "im Projekt erklärt", "netzname": "aus dem Netznamen"}
 _ROLE_TEXT = {"ground": "Masse", "supply": "Versorgung"}
-
-
-def origin_text(origin):
-    o = origin or ""
-    head, _, rest = o.partition(":")
-    if head in _ORIGIN_TEXT:
-        return _ORIGIN_TEXT[head]
-    if head == "propagiert":
-        return "über " + rest.replace(">", " → ")
-    if head == "fb_teiler":
-        return f"gerechnet am Regler {rest}"
-    if head == "factsheet":
-        return f"Datenblatt {rest}"
-    if head == "domäne":
-        return f"Domäne {rest}"
-    return o or "?"
 
 
 def volt(v):
@@ -100,8 +83,8 @@ class NetInfo:
         diagramm zuerst die Ex-Ebene (Ulim, Bezug). None, wenn das Modell nichts weiß."""
         fx = self.facts(net)
         f, e, dom = fx["f"], fx["e"], fx["dom"]
-        func = ([f"Soll  {volt(f['v_nom'])}   ({origin_text(f.get('origin'))})"]
-                if f.get("v_nom") is not None else [])
+        func = ([f"Soll  {level_text(f)}   ({origin_text(f.get('origin'))})"]
+                if f.get("origin") else [])
         ex = []
         if e.get("ulim") is not None:
             ex.append(f"Ex    Ulim {volt(e['ulim'])}   ({origin_text(e.get('origin'))})")
@@ -112,14 +95,17 @@ class NetInfo:
         lines = (ex + func) if ex_view else func
         return "\n".join([f"Netz {net}"] + lines) if lines else None
 
-    def net_sheet(self, net, ex_view=False):
+    def net_sheet(self, net, ex_view=False, rails=None):
         """ALLE Netz-Eigenschaften fürs Eigenschaften-Panel als `Sheet`. Im Ex-Block-
-        diagramm steht der Abschnitt Ex vor dem funktionalen."""
+        diagramm steht der Abschnitt Ex vor dem funktionalen. rails = power.rail_voltages
+        der Projektdatei: die Sollspannung ist dort einstellbar (wie unter Spannungs-Rails)."""
         fx = self.facts(net)
         f, e, dom, mn, bars = fx["f"], fx["e"], fx["dom"], fx["net"], fx["bars"]
         func = group("net.func", "Funktional", [
-            Field("Sollspannung", f"{volt(f['v_nom'])}  ({origin_text(f.get('origin'))})"
-                  if f.get("v_nom") is not None else "— (nicht bekannt)")])
+            rail_field(net, (rails or {}).get(net), f, label="Sollspannung")]
+            + ([Field("Bereich", f"{level_text({'v_min': f['v_min'], 'v_max': f['v_max']})}  "
+                                 f"({'im Projekt erklärt' if f.get('range') == 'deklariert' else 'Nennwert ± power.v_tol_default'})")]
+               if f.get("v_min") is not None and f.get("v_max") is not None else []))
         ex = [Field("Ulim (Netz)", f"{volt(e['ulim'])}  ({origin_text(e.get('origin'))})"
                     if e.get("ulim") is not None else "— (kein Ex-Netz)")]
         if dom:

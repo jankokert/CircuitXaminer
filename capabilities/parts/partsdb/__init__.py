@@ -22,12 +22,16 @@ Lese-/Such-API.
 """
 from partsdb.cli import (
     facets,
+    get_pinouts,
+    pinout_unreviewed,
     get_schema,
     library_part_names,
+    library_records,
     list_categories,
     query,
     resolve_library_part,
 )
 
 __all__ = ["query", "facets", "get_schema", "list_categories", "library_part_names",
-           "resolve_library_part"]
+           "library_records", "resolve_library_part", "get_pinouts",
+           "pinout_unreviewed"]

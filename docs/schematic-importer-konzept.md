@@ -7,7 +7,7 @@ Aus einem CAD-Export – **Netzliste + PDF** – eine Repräsentation aufbauen, 
 Ergebnis eines Imports:
 
 1. **L1 – Importformat** (`l1-schematic-schema.md`): originalgetreu, Symbole/Wires/Junctions/Netze/Attribute, Raster-Koordinaten.
-2. **L2 · Verbindung** und **L3 · Funktion** (`zwischenformat-schema.md`): Netzmodell, Potentiale, Domänen bzw. erkannte Funktionsgruppen. Das hier ursprünglich geplante Block-/Interface-Modell mit KI-Verständnis wurde so nicht gebaut.
+2. **Netzmodell** (Konnektivität, Teil von L1) und **L2 · Funktion** (`zwischenformat-schema.md`): Netzmodell und Potentiale bzw. erkannte Funktionsgruppen und galvanische Domänen; dazu **L3 · Design-Intent** in `project.cix`. Das hier ursprünglich geplante Block-/Interface-Modell mit KI-Verständnis wurde so nicht gebaut.
 3. **Verständnis-Artefakt** (grafisch + textuell): an dem der Mensch prüft, ob der Schaltplan korrekt verstanden wurde, **bevor** ein Check läuft.
 
 ## Datenquellen und ihre Rollen
@@ -113,7 +113,7 @@ capabilities\schematic\render_l1.py               out\x_L1.json  out\x.svg      
 ## Altium-Projekt (.PrjPCB) → L1
 
 Ein Altium-Schaltplan ist ein **Projekt** aus mehreren `.SchDoc`; `inputs.schematic`
-nennt die `.PrjPCB` (`schematic_type: altium`), der Build-Stempel erfasst zusätzlich
+nennt die `.PrjPCB` (`cad_type: altium`), der Build-Stempel erfasst zusätzlich
 jedes Blatt (`schematic_source.dependent_files`). Ein einzelnes `.SchDoc` ohne Projekt
 (etwa ein in Altium gezeichnetes ExBD) geht als Ein-Blatt-Projekt ohne Varianten und
 Kanäle. Drei Schichten:

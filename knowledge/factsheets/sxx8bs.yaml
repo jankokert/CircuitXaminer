@@ -1,0 +1,63 @@
+# SxX8BS — empfindlicher Thyristor (SCR) 0,8 A im SOT-89, 400 oder 600 V
+# Datenblatt Littelfuse SxX8xSx (EV Series, 11.06.2021). Die Serie gibt es auch im TO-92
+# (SxX8ES) und SOT-223 (SxX8TS) mit anderem Bonding — hier nur das SOT-89.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Littelfuse"
+category: "Thyristor (SCR), empfindliches Gate, 0,8 A"
+package: "SOT-89 (JEDEC TO-243 AA), Lasche = Anode"
+datasheet: SxX8xSx_datasheet            # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  Glaspassivierter Thyristor für Fehlerstromschutz und Gaszündung: I_T(RMS) 0,8 A,
+  Sperrspannung V_DRM/V_RRM 400 oder 600 V, Zündstrom I_GT je nach Empfindlichkeit
+  höchstens 5, 50 oder 200 µA, Stoßstrom 8 A (50 Hz) bzw. 10 A (60 Hz).
+factsheet_status: "Pins aus dem Datenblatt, übriges KI-recherchiert, ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "S<voltage>X8BS[<sensitivity>][<packing>]"
+part_options:                      # Abschnitt 11 (S. 10), 12 und 13 (S. 11)
+  voltage:
+    meaning: "Sperrspannung V_DRM/V_RRM (im SOT-89 nur 400 und 600 V)"
+    values:
+      "4": "400 V"
+      "6": "600 V"
+    sources:
+      - {cite: SxX8xSx_datasheet, at: {section: "11 Part Numbering and Marking", page: 10}}
+      - {cite: SxX8xSx_datasheet, at: {section: "12 Product Selector", page: 11}}
+  sensitivity:
+    meaning: "Gate-Empfindlichkeit (fehlt = S: I_GT ≤ 200 µA)"
+    values:
+      "1": "I_GT ≤ 5 µA"
+      "2": "I_GT ≤ 50 µA"
+    sources:
+      - {cite: SxX8xSx_datasheet, at: {section: "11 Part Numbering and Marking", page: 10}}
+  packing:
+    meaning: "Verpackung"
+    values:
+      "RP": "Gurt auf Rolle, 1000 Stück"
+      "RP1": "Gurt auf Rolle, andere Lage im Gurt, 1000 Stück"
+    sources:
+      - {cite: SxX8xSx_datasheet, at: {section: "13 Packing Options", page: 11}}
+
+# --- Pins ---------------------------------------------------------------------------
+# Das Datenblatt benennt die Beinchen nur nach Lage (S. 10, Draufsicht: links Gate, Mitte
+# Anode, rechts Kathode, Lasche Anode); Nummern nach JEDEC TO-243 von links.
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: SxX8xSx_datasheet, at: {section: "SOT-89", page: 10}}
+pins:
+  - {name: "A", pin_type: "B", function: "Anode", pin_numbers: ["2", "TAB"]}
+  - {name: "K", pin_type: "B", function: "Kathode", pin_numbers: ["3"]}
+  - {name: "G", pin_type: "I", signal: "analog", function: "Gate, zündet bei Strom vom Gate zur Kathode",
+     pin_numbers: ["1"]}
+
+# --- Betriebsmodi -------------------------------------------------------------------
+modes: []
+
+sources:
+  - type: "datasheet"
+    reference: >
+      SxX8xSx Series, EV Series 0.8 A Sensitive SCRs, Littelfuse, Revised 11.06.2021.
+      Schaltsymbol (S. 1), Grenzwerte und Kennwerte 1–4 (S. 3), Gehäuse SOT-89 mit
+      Anschlüssen (S. 10), Bestellschlüssel 11 (S. 10), Typenübersicht und Verpackung
+      12/13 (S. 11).
+last_updated: "2026-12-19"

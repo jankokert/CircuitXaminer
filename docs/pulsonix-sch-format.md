@@ -19,11 +19,11 @@ Blätter, Aktualität wie bisher über die mtime.
 ```yaml
 inputs:
   schematic: "../Board.sch"
-  schematic_type: pulsonix
+  cad_type: pulsonix
 ```
 
-Einen Attribut-Report (`bom_report`) braucht dieser Weg nicht; er gehört nur zum Typ
-`edif`, bei `pulsonix` liest der Runner ihn nicht (die Datenquellen-Zeile im Report
+Einen Attribut-Report (`bom_report`) braucht dieser Weg nicht; er gehört nur zum
+EDIF-Export (`.edf`), beim Original `.sch` liest der Runner ihn nicht (die Datenquellen-Zeile im Report
 nennt einen eingetragenen dann als ungenutzt).
 Was der Report auf dem EDIF-Weg nachliefert, steht in der .sch selbst:
 
@@ -193,7 +193,7 @@ an mehreren Stellen genauer als der EDIF-Pfad.
 | **DRC-Marker** | 149 Meldungen (121 „Pin Not On A Net“, „Net only referenced once“ …) | als Import-Findings übernehmen | `drc_markers` |
 | **Symbol-Skala, Spiegelung, Winkel** | exakt | richtige Pinlagen | über Pinlagen schon enthalten |
 | **Pin-Gatter-Zuordnung, Footprints** | Gatter, Swap-Pins, Footprint je Part | Pin-Tausch, Footprint-Prüfung | Bauteil: `gate`, `footprint` |
-| **Bibliotheksherkunft** | Bibliothekspfad, Zeitstempel, Benutzer je Symbol/Part | Library-Check ohne Part-Details-Report | Bauteil: `lib` |
+| **Bibliotheksherkunft** | Bibliothekspfad, Zeitstempel, Benutzer je Symbol/Part | Library-Check ohne Library-Abgleich | Bauteil: `lib` |
 | **Freitexte, Titelblock, Blattgröße** | Texte je Blatt, Rahmenattribute | Notizen/Annotationen (offener L1-Punkt) | `annotations` |
 
 Empfehlung: L1 um **optionale, quellmarkierte Blöcke** erweitern statt das Schema
@@ -215,3 +215,65 @@ der EDIF-Pfad lässt die Blöcke leer (graceful degradation).
 .venv\Scripts\python.exe capabilities\schematic\pulsonix_sch.py <datei.sch>
 .venv\Scripts\python.exe capabilities\schematic\build_l1_pulsonix.py <datei.sch> out\x_L1.json B7:Page1
 ```
+
+## Part-Library (.pal)
+
+Leser `capabilities/schematic/pulsonix_pal.py` (Bauteil-DB über „Bauteile ▸ Library neu
+laden“, ersetzt den Report „Part Details“). OLE-Datei mit einem Speicher `[N]` je Bauteil,
+darin zwei Ströme. 56 Bauteile der Kunden-Library sind nur als Name gespeichert (kein
+Body) und werden übersprungen.
+
+- **Namensstrom** (Stromname = Bauteilname, „/“ als Tabulator; ab 32 Zeichen `@@<Hash>`,
+  der Name steht dann im Kopf): Attribute je `Name, u32, 03 00 00 00, u32, [leerer
+  String], 03 00|00 00, Wert` (die Familie ist das Attribut `<Part Family>`), danach Name,
+  leerer String, Speicherzeit, zwei Benutzer (dürfen leer sein), leerer String, zweite
+  Zeit. Zeit als FILETIME (8 Byte) oder time_t (4 Byte); der Report rechnet time_t zweimal
+  in Ortszeit um, der Leser tut es ihm gleich.
+- **Body** (`\x01Part Body`): Klassen werden mit `ff ff <Schema> <Länge> <Name>`
+  deklariert, Objekte bekannter Klassen beginnen mit `<Tag> 80 <Feld>`; eine neue Liste
+  samt erstem Eintrag sind zwei Tags mit demselben Feld, gefolgt von 10 Null-Bytes. Je
+  Gatter (`CGate`): Name, Symbol (`CLibItemRef`, ältere Stände `CLibItem`), Pins mit fünf
+  Strings (Logik-Name, Pads, Pin-Name, Symbol-Pin, …). Eine Pin-Liste mit dem Feld der
+  Gatter-Deklaration trägt Pins nur des Footprints und beendet die Gatter. Es folgen die
+  Footprints (`CPartRepList`, Tags wie die der Symbol-Liste), davor die Beschreibung,
+  dahinter der Kennbuchstabe, die Pinzahl (u32) und der Typ (Byte +8 ab Schema 7107,
+  sonst +4: 0 Normal, 1 Connector; ohne Gatter „PCB Only“).
+- Hinter dem Ende kann der Strom Reste einer älteren Fassung tragen: gelesen wird nur bis
+  zur nächsten Klassen-Deklaration. Derselbe Name mehrfach in einer Datei = ältere
+  Fassungen; es gilt die neueste (`older_copies`).
+
+Geprüft gegen den Report (3.692 Bauteile): Beschreibung, Familie, Kennbuchstabe, Typ,
+Pinzahl, Footprint, Wert, Artikelnummer und Speicherzeit gleich (bis auf zwei vom Report
+abgeschnittene Leerzeichen am Ende). Pins gleich bei 3.029; die übrigen sind Steckverbinder
+(Report ohne Pins), Gatter b … (Report nur Gatter a) und Fehler beim Lesen des Reports
+(abgeschnittene Pad-Listen, Zeilenumbrüche im Logik-Namen).
+
+```bat
+.venv\Scripts\python.exe capabilities\schematic\pulsonix_pal.py <Ordner|datei.pal> … [--part NAME]
+.venv\Scripts\python.exe capabilities\schematic\pulsonix_pal.py <Ordner> … --sync knowledge\customers\<kunde>_conventions.json [--apply]
+```
+
+## Symbol-Library (.ssl)
+
+Leser `capabilities/schematic/pulsonix_ssl.py` (Pins und Wicklungen, für das
+Library-Audit). Aufbau wie die Footprint-Library (`docs/pulsonix-pcb-format.md`,
+Abschnitt „Footprint-Library“): ein OLE-Strom je Symbol, jeder ein eigenes Dokument
+`CScmSymDesign` im Schema-Stand des letzten Speicherns (in einer Kunden-Library 5765 …
+7212, meist 6055). Erkannt werden nur zwei Datensätze:
+
+- **Pin:** `x y` (i32, 10 nm), 0, Stil (u16), eine je Stand feste Lücke (12 Byte bei
+  5765–5852, 14 bei 5916, 16 bei 6055, 20 ab 7008), Pin-Name. Davor Klassen-Tag +
+  Besitzer und zwei Textpositionen (Pin-Name, Pin-Nummer).
+- **Punkt** einer Linie oder eines Bogens (`CShapeSegment`): [Tag] Besitzer (u16 = die
+  Form), 4 Byte 0, `x y`, dann Bogenangaben (Länge je Stand verschieden).
+
+Strings: ab 7008 Pulsonix-String (`ff fe ff`, Länge, UTF-16), davor Länge + 8-Bit-Text.
+Einstellige Namen sehen in beiden gleich aus (`01 31 00`) - erst zweistellige Pin-Nummern
+zeigen den Unterschied.
+
+Geprüft: Pin-Namen gleich den Symbol-Pins der Gatter der Part-Library bei
+427 von 432 verwendeten Symbolen. Wicklungen: Formen, die einen Punkt teilen, hängen
+zusammen; ein Pin hängt an einer Form, deren Punkt auf ihm liegt. Eindeutig ist ein
+Symbol, wenn jeder Pin in genau einer Verbindung mit einem zweiten Pin liegt (13 Symbole
+der Kunden-Library, darunter die Drosseln und Taster); Symbole mit Mittelanzapfung oder
+Linien knapp neben dem Pin bleiben ohne Urteil.

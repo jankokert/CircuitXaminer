@@ -1,48 +1,119 @@
-# CircuitXaminer – Factsheet: TPS62A01/TPS62A02 (synchroner Abwärtsregler 1 A/2 A)
-# ---------------------------------------------------------------------------
-# Abwärtsregler mit FB-Teiler (V_FB = 0,6 V, steht in der Bauteil-DB als fb_ref_voltage
-# und rechnet im voltage_divider_check die Ausgangsspannung). EN ist ein Logikeingang;
-# PG ein Open-Drain-Ausgang, der offen bleiben darf.
-# ---------------------------------------------------------------------------
-part_number: "TPS62A0<current>[A]<package>[<packing>]"
-part_options:
+# TPS62A01/TPS62A02 — synchroner Abwärtsregler 1 A/2 A
+# Datenblatt TI SLUSEG9E. V_FB = 0,6 V (Bauteil-DB, fb_ref_voltage).
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Texas Instruments"
+category: "DC/DC-Abwärtswandler (synchron, 1 A/2 A)"
+datasheet: TPS62A02A_datasheet          # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  Synchroner Step-Down für 2,5 … 5,5 V Eingang, Ausgang 0,6 V … VIN über einen Teiler an
+  FB (V_FB = 0,6 V). Varianten: A = erzwungener PWM-Betrieb (sonst PSM bei kleiner Last),
+  N = Pin 6 misst die Ausgangsspannung (OUT) statt Power-Good.
+factsheet_status: "aus dem Datenblatt erfasst (SLUSEG9E, Juni 2024), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "TPS62A0<current>[<variant>][<mode>]<package>[<packing>]"
+part_options:                      # Tab. 4 Device Comparison (S. 3)
   current:
     meaning: "Ausgangsstrom"
     values: {"1": "1 A", "2": "2 A"}
+  variant:
+    meaning: "Pin 6 im SOT-563"
+    values: {"N": "OUT (Spannungsmessung), kein Power-Good; nur TPS62A02"}
+  mode:
+    meaning: "Betriebsart"
+    values: {"A": "erzwungener PWM-Betrieb (FPWM); ohne A: PSM bei kleiner Last"}
   package:
     meaning: "Gehäuse"
-    values: {"DRL": "SOT-563, 6 Pins"}
-    specs: {"DRL": {family: SOT23, pins: 6}}
+    values:
+      "DRL": "SOT-563, 6 Pins"
+      "PDDC": "SOT-23, 6 Pins"
+    specs:
+      "DRL": {family: SOT563, pins: 6}
+      "PDDC": {family: SOT23, pins: 6}
+    sources: [{cite: TPS62A02A_datasheet, at: {section: "4 Device Comparison Table", page: 3}}]
   packing:
     meaning: "Verpackung"
     values: {"R": "große Rolle", "T": "kleine Rolle"}
-manufacturer: "Texas Instruments"
-category: "DC/DC-Abwärtswandler (synchron, 1 A/2 A)"
-short_description: >
-  Synchroner Step-Down für 2,5 … 5,5 V Eingang, einstellbare Ausgangsspannung über einen
-  Teiler an FB (V_FB = 0,6 V), Power-Good-Ausgang.
-factsheet_status: "KI-recherchiert, ungeprüft"
-sources:
-  - {note: "TPS62A01/TPS62A02 Datenblatt, Texas Instruments, Kap. „Application and Implementation“"}
-last_updated: "2026-12-05"
 
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: TPS62A02A_datasheet, at: {table: "5-1", page: 3}}
+pins:                              # Tab. 5-1 (S. 3–4)
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: {DRL: ["1"], NDRL: ["1"], PDDC: ["2"]}}
+  - {name: "SW", pin_type: "OPWR", function: "Schaltknoten, Anschluss der Speicherdrossel", pin_numbers: {DRL: ["2"], NDRL: ["2"], PDDC: ["3"]}}
+  - {name: "VIN", pin_type: "PWR", function: "Eingangsspannung", pin_numbers: {DRL: ["3"], NDRL: ["3"], PDDC: ["4"]}}
+  - {name: "EN", pin_type: "I", signal: "digital", function: "Freigabe, high = an; nicht offen lassen", pin_numbers: {DRL: ["4"], NDRL: ["4"], PDDC: ["1"]}}
+  - {name: "FB", pin_type: "I", signal: "analog", function: "Rückführung vom Ausgangsteiler", pin_numbers: {DRL: ["5"], NDRL: ["5"], PDDC: ["6"]}}
+  - {name: "PG", pin_type: "OCOL", signal: "digital", function: "Power-Good, Open Drain; unbenutzt offen oder an GND", pin_numbers: {DRL: ["6"], PDDC: ["5"]}}
+  - {name: "OUT", pin_type: "I", signal: "analog", function: "Messeingang der Ausgangsspannung (nur Variante N)", pin_numbers: {NDRL: ["6"]}}
+
+# --- Betriebsmodi -------------------------------------------------------------------
 modes: []
 
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALL"
+  supply_ranges:
+    - pins: ["VIN"]
+      min_v: 2.5
+      max_v: 5.5
+      criticality: "FIX"
+      justification: "VIN 2,5 … 5,5 V."
+      sources: [{cite: TPS62A02A_datasheet, at: {section: "6.3 Recommended Operating Conditions", page: 4}}]
+  connectivity_rules:
+    - id: "EN_CONNECTED"
+      require_connected: "EN"
+      criticality: "FIX"
+      justification: "Tab. 5-1: „Do not leave the pin floating.“"
+      sources: [{cite: TPS62A02A_datasheet, at: {table: "5-1", page: 3}}]
   required_parts:
     - id: "vin_cap"
       on_pin: "VIN"
       kind: "C"
       role: "Eingangskondensator"
-      value_display: "10uF"
-      value_si: 10.0e-6
-      tol: {down: 2.2, up: 5}
+      value_display: "4.7uF"
+      value_si: 4.7e-6
+      tol: {down: 1.5, up: 10}
       to_net: "GND"
       per: "net"
       count_min: 1
       criticality: "RANGE"
       justification: >
-        Der Eingangskondensator liefert den gepulsten Eingangsstrom des Wandlers; das
-        Datenblatt empfiehlt eine Keramik von 10 µF nahe an VIN und GND.
-      sources: [{note: "TPS62A0x Datenblatt, „Input Capacitor Selection“"}]
+        8.2.2.3: „For most applications, a 4.7μF input capacitor is sufficient; a larger
+        value reduces input voltage ripple.“ Keramik X5R/X7R nah an VIN und GND.
+      sources: [{cite: TPS62A02A_datasheet, at: {section: "8.2.2.3 Input and Output Capacitor Selection", page: 13}}]
+    - id: "sw_inductor"
+      on_pin: "SW"
+      kind: "L"
+      role: "Speicherdrossel"
+      value_display: "1uH"
+      value_si: 1.0e-6
+      value_si_min: 0.47e-6
+      value_si_max: 1.0e-6
+      to_net: "any"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        Effektive Induktivität 1 µH (Tab. 6.3); beim TPS62A02 auch 0,47 µH mit denselben
+        Ausgangskondensatoren (8.2.2.2, Tab. 8-3).
+      sources:
+        - {cite: TPS62A02A_datasheet, at: {section: "6.3 Recommended Operating Conditions", page: 4}}
+        - {cite: TPS62A02A_datasheet, at: {section: "8.2.2.2 Output Filter Design", page: 12}}
+
+experience_notes:
+  - topic: "Ausgangskondensator und Teiler"
+    note: >
+      C_OUT effektiv mindestens 44 µF unter 1,2 V, 22 µF bis 1,8 V, 10 µF ab 1,8 V
+      (Tab. 6.3, Tab. 8-3: Standard 22 µF bzw. 2 × 22 µF). Der untere Teilerwiderstand R2
+      höchstens 100 kΩ (8.2.2.1). Den Power-Good-Pull-up nie über 5,5 V führen.
+    source: "Datenblatt SLUSEG9E, 6.3, 8.2.2.1–8.2.2.3, Tab. 5-1"
+
+sources:
+  - type: "datasheet"
+    reference: >
+      TPS62A01, TPS62A01A, TPS62A02, TPS62A02A, TPS62A02N, TPS62A02NA, Texas Instruments,
+      SLUSEG9E, Juni 2024. Varianten Tab. 4 (S. 3), Pins Tab. 5-1 (S. 3–4), Betriebsbereich
+      6.3 (S. 4), Auslegung 8.2.2 (S. 12–13).
+last_updated: "2026-12-19"

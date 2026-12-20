@@ -4665,6 +4665,25 @@
   }
  },
  {
+  "mpn": "AD5700BCPZ-R5",
+  "manufacturer": "Analog Devices Inc.",
+  "category": "modem",
+  "description": "IC HART MODEM 24LFCSP",
+  "base_product_number": "AD5700",
+  "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/AD5700_5700-1.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/analog-devices-inc/AD5700BCPZ-R5/3131702",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "package": "24-LFCSP-WQ (4x4)",
+   "protocol": "hart",
+   "supply_voltage_max": 5.5,
+   "supply_voltage_min": 1.71
+  }
+ },
+ {
   "mpn": "AD7091RBRMZ",
   "manufacturer": "Analog Devices Inc.",
   "category": "adc",
@@ -5637,6 +5656,33 @@
    "protocol": "rs422, rs485",
    "supply_voltage_max": 5.25,
    "supply_voltage_min": 4.75
+  }
+ },
+ {
+  "mpn": "ADM2587EBRWZ",
+  "manufacturer": "Analog Devices Inc.",
+  "category": "digital_isolator",
+  "description": "DG ISO 2.5KV 2CH RS422 20-SOIC",
+  "series": "IsoPower, iCoupler",
+  "base_product_number": "ADM2587",
+  "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/adm2582e-2587e.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/analog-devices-inc/ADM2587EBRWZ/2261070",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channel_config": "Unidirectional",
+   "channels": 2,
+   "cmti": 25.0,
+   "data_rate": 500000.0,
+   "isolation_technology": "magnetic",
+   "isolation_withstand_voltage": 2500.0,
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "20-SOIC",
+   "supply_voltage_max": 5.0,
+   "supply_voltage_min": 3.3
   }
  },
  {
@@ -7339,6 +7385,56 @@
   }
  },
  {
+  "mpn": "AQV212SX",
+  "manufacturer": "Panasonic Industry",
+  "category": "ssr",
+  "description": "SSR RELAY SPST-NO 500MA 0-60V",
+  "series": "PhotoMOS AQV",
+  "base_product_number": "AQV212",
+  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8809/semi_eng_gu1a_aqv21_s.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/panasonic-industry/AQV212SX/646066",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "load_type": "AC, DC",
+   "mounting_type": "SMD",
+   "on_resistance": 2500.0,
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_current_max": 0.5,
+   "output_voltage_max": 60.0,
+   "package": "6-SOP",
+   "relay_type": "Photo-Coupled Relay (Photorelay)",
+   "switch_circuit": "SPST-NO (1 Form A)"
+  }
+ },
+ {
+  "mpn": "AS1104",
+  "manufacturer": "ams OSRAM AG",
+  "category": "led_driver",
+  "description": "IC LED DRVR LIN PWM 40MA 8MSOP",
+  "base_product_number": "AS1104",
+  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/822/AS1101-04.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/ams-osram-ag/AS1104/2334691",
+  "lifecycle_status": "Obsolete",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channels": 4,
+   "dimming": "Analog, PWM",
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_current_max": 0.04,
+   "output_voltage_max": 3.6,
+   "package": "8-MSOP",
+   "supply_voltage_max": 3.6,
+   "supply_voltage_min": 2.2,
+   "topology": "linear"
+  }
+ },
+ {
   "mpn": "AS1331-BTDT-33",
   "manufacturer": "ams-OSRAM USA INC.",
   "category": "dcdc_converter",
@@ -7417,6 +7513,30 @@
    "supply_voltage_min": 4.5,
    "switching_freq": 200.0,
    "topology": "buck"
+  }
+ },
+ {
+  "mpn": "AS179-92LF",
+  "manufacturer": "Skyworks Solutions Inc.",
+  "category": "rf_switch",
+  "description": "IC RF SWITCH SPDT 3GHZ SC70-6",
+  "base_product_number": "AS179-92",
+  "datasheet_url": "https://www.skyworksinc.com/-/media/D73E805A9AC8424980010E10BE76C5DF.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/skyworks-solutions-inc/AS179-92LF/2052013",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "insertion_loss": 0.4,
+   "isolation": 23.0,
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "SC-70-6",
+   "rf_frequency": "20MHz ~ 3GHz",
+   "supply_voltage_max": 3.0,
+   "supply_voltage_min": 3.0,
+   "switch_circuit": "SPDT"
   }
  },
  {
@@ -7795,6 +7915,31 @@
    "operating_temp_max": 110.0,
    "operating_temp_min": -40.0,
    "package": "PLCC6"
+  }
+ },
+ {
+  "mpn": "ASSR-4128-002E",
+  "manufacturer": "Broadcom Limited",
+  "category": "ssr",
+  "description": "SSR RELAY SPST-NO 100MA 0-400V",
+  "series": "ASSR",
+  "base_product_number": "ASSR-4128",
+  "datasheet_url": "https://docs.broadcom.com/docs/AV02-0218EN",
+  "product_url": "https://www.digikey.de/en/products/detail/broadcom-limited/ASSR-4128-002E/2211283",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "load_type": "AC, DC",
+   "mounting_type": "THT",
+   "on_resistance": 35000.0,
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_current_max": 0.1,
+   "output_voltage_max": 400.0,
+   "package": "8-DIP",
+   "relay_type": "Photo-Coupled Relay (Photorelay)",
+   "switch_circuit": "SPST-NO (1 Form A) x 2"
   }
  },
  {
@@ -9901,19 +10046,37 @@
  },
  {
   "mpn": "BAT54C",
-  "manufacturer": "Nexperia",
-  "category": "diode",
-  "description": "D Schottky BAT54C SOT23 30V 200mA Dual",
-  "source": "parts_list",
+  "manufacturer": "Diotec Semiconductor",
+  "category": "diode_array",
+  "description": "DIODE ARR SCHOTT 30V 200MA SOT23",
+  "base_product_number": "BAT54",
+  "datasheet_url": "https://diotec.com/request/datasheet/bat54.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/diotec-semiconductor/BAT54C/13163831",
+  "lifecycle_status": "Active",
+  "source": "digikey",
   "schema_version": "1.0",
   "params": {
+   "channels": 2,
+   "configuration": "common_cathode",
    "forward_current": 0.2,
    "mounting_type": "SMD",
-   "operating_temp_max": 125.0,
+   "operating_temp_max": 150.0,
    "operating_temp_min": -55.0,
-   "package": "SOT23",
+   "package": "SOT-23 (TO-236)",
+   "recovery": "small-signal",
+   "reverse_leakage": 2.0,
+   "reverse_leakage_vr": 25.0,
+   "reverse_recovery_time": 5.0,
    "reverse_voltage": 30.0,
-   "technology": "schottky"
+   "technology": "schottky",
+   "vf": 1.0,
+   "vf_if": 0.1,
+   "vf_points": [
+    {
+     "vf": 1.0,
+     "if": 0.1
+    }
+   ]
   }
  },
  {
@@ -10362,6 +10525,36 @@
   }
  },
  {
+  "mpn": "BC805M",
+  "manufacturer": "Fanstel Corp.",
+  "category": "rf_module",
+  "description": "RF TXRX MOD BT PCB TH SMD",
+  "base_product_number": "BC805",
+  "datasheet_url": "https://static1.squarespace.com/static/561459a2e4b0b39f5cefa12e/t/6002c779db80cc1be4de70b7/1610794875166/BC805M_Product_Specifications.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/fanstel-corp/BC805M/13174325",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "current_rx": 0.0046,
+   "current_tx": 0.0046,
+   "data_rate": 2000000.0,
+   "interface": "i2c, spi, uart",
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_power": 4.0,
+   "package": "14-SMD Module",
+   "rf_frequency": "2.4GHz",
+   "rf_protocol": "Bluetooth v5.2",
+   "rf_standard": "Bluetooth",
+   "sensitivity": -97.0,
+   "supply_voltage_max": 3.6,
+   "supply_voltage_min": 1.7,
+   "utilized_ic": "nRF52805"
+  }
+ },
+ {
   "mpn": "BC807",
   "manufacturer": "Nexperia",
   "category": "bjt",
@@ -10525,23 +10718,24 @@
  },
  {
   "mpn": "BC817-40",
-  "manufacturer": "Shenzhen Slkormicro Semicon Co., Ltd.",
+  "manufacturer": "Diotec Semiconductor",
   "category": "bjt",
-  "description": "TRANS NPN 45V 0.5A SOT-23",
-  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6778/BC817-40%20SOT-23.PDF",
-  "product_url": "https://www.digikey.com/en/products/detail/shenzhen-slkormicro-semicon-co-ltd/BC817-40/21853063",
+  "description": "TRANS NPN 45V 0.8A SOT23-3",
+  "base_product_number": "BC817",
+  "datasheet_url": "https://diotec.com/request/datasheet/bc817.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/diotec-semiconductor/BC817-40/13163902",
   "lifecycle_status": "Active",
   "source": "digikey",
   "schema_version": "1.0",
   "params": {
-   "collector_current": 0.5,
+   "collector_current": 0.8,
    "collector_emitter_voltage": 45.0,
-   "hfe_min": 100.0,
+   "hfe_min": 250.0,
    "mounting_type": "SMD",
    "operating_temp_max": 150.0,
-   "operating_temp_min": 150.0,
-   "package": "SOT-23",
-   "power_max": 0.3,
+   "operating_temp_min": -55.0,
+   "package": "SOT-23 (TO-236)",
+   "power_max": 0.31,
    "transistor_type": "NPN",
    "transition_frequency": 100.0,
    "vce_sat": 0.7
@@ -12319,6 +12513,60 @@
   }
  },
  {
+  "mpn": "BGM220SC22WGA2",
+  "manufacturer": "Silicon Labs",
+  "category": "rf_module",
+  "description": "RF TXRX MOD BLUETOOTH CHIP SMD",
+  "base_product_number": "BGM220",
+  "datasheet_url": "https://www.silabs.com/documents/public/data-sheets/bgm220s-datasheet.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/silicon-labs/BGM220SC22WGA2/13169006",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "current_rx": 0.0042,
+   "current_tx": 0.0046,
+   "data_rate": 2000000.0,
+   "interface": "i2c, i2s, spi, uart",
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_power": 6.0,
+   "package": "44-SMD Module",
+   "rf_frequency": "2.4GHz ~ 2.4835GHz",
+   "rf_protocol": "Bluetooth v5.2",
+   "rf_standard": "Bluetooth",
+   "sensitivity": -106.4,
+   "supply_voltage_max": 3.8,
+   "supply_voltage_min": 1.8,
+   "utilized_ic": "EFR32BG22"
+  }
+ },
+ {
+  "mpn": "BGS12WN6E6329XTSA1",
+  "manufacturer": "Infineon Technologies",
+  "category": "rf_switch",
+  "description": "IC RF SWITCH SPDT 9GHZ CELL WIFI",
+  "base_product_number": "BGS12WN6",
+  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6465/3_cip11424.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/infineon-technologies/BGS12WN6E6329XTSA1/22157665",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "insertion_loss": 1.12,
+   "isolation": 22.0,
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "PG-TSNP-6-2",
+   "rf_frequency": "50MHz ~ 9GHz",
+   "supply_voltage_max": 3.6,
+   "supply_voltage_min": 1.65,
+   "switch_circuit": "SPDT"
+  }
+ },
+ {
   "mpn": "BK1005HS330-T",
   "manufacturer": "Taiyo Yuden",
   "category": "ferrite_bead",
@@ -12339,6 +12587,27 @@
    "operating_temp_max": 125.0,
    "operating_temp_min": -55.0,
    "package": "0402 (1005 Metric)"
+  }
+ },
+ {
+  "mpn": "BL4054B-42TPRN",
+  "manufacturer": "BL",
+  "category": "battery_charger",
+  "description": "800mA Standalone Linear Li-Ion Battery Charger with Thermal Regulation",
+  "datasheet_url": "https://datasheet.lcsc.com/datasheet/pdf/85f5f665547028bc7aea6184bf7c9e4a.pdf?productCode=C83783",
+  "product_url": "https://www.lcsc.com/product-detail/C83783.html",
+  "lifecycle_status": "Obsolete",
+  "source": "lcsc",
+  "schema_version": "1.0",
+  "params": {
+   "battery_chemistry": "li-ion",
+   "charge_current_max": 0.8,
+   "charge_current_setting": "programmable",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "SOT-23-5",
+   "supply_voltage_max": 6.5,
+   "supply_voltage_min": 4.25
   }
  },
  {
@@ -13570,7 +13839,7 @@
   "description": "MOSFET N-CH 50V 220MA SOT23-3",
   "base_product_number": "BSS138",
   "datasheet_url": "https://www.onsemi.com/pub/Collateral/BSS138-D.PDF",
-  "product_url": "https://www.digikey.com/en/products/detail/onsemi/BSS138/244210",
+  "product_url": "https://www.digikey.de/en/products/detail/onsemi/BSS138/244210",
   "lifecycle_status": "Active",
   "source": "digikey",
   "schema_version": "1.0",
@@ -14815,6 +15084,102 @@
   }
  },
  {
+  "mpn": "BZG05B5V6-M3_A-18",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 5.6V 1.25W DO214AC",
+  "series": "BZG05B-M",
+  "datasheet_url": "https://www.vishay.com/docs/86572/bzg05b-m-series.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZG05B5V6-M3-A-18/28532909",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": 150.0,
+   "package": "DO-214AC (SMA)",
+   "power_max": 1.25,
+   "reverse_leakage": 1.0,
+   "reverse_leakage_vr": 2.0,
+   "tolerance": 2.0,
+   "vf": 1.2,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.2,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 7.0,
+   "zener_voltage": 5.6
+  }
+ },
+ {
+  "mpn": "BZG05C5V1-M3_A-18",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 5.1V 1.25W DO214AC",
+  "series": "BZG05C-M",
+  "datasheet_url": "https://www.vishay.com/docs/86571/bzg05c-m-series.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZG05C5V1-M3-A-18/28532977",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": 150.0,
+   "package": "DO-214AC (SMA)",
+   "power_max": 1.25,
+   "reverse_leakage": 1.0,
+   "reverse_leakage_vr": 1.5,
+   "tolerance": 5.88,
+   "vf": 1.2,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.2,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 10.0,
+   "zener_voltage": 5.1
+  }
+ },
+ {
+  "mpn": "BZG05C5V6-M3_A-08",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 5.6V 1.25W DO214AC",
+  "series": "BZG05C-M",
+  "datasheet_url": "https://www.vishay.com/docs/86571/bzg05c-m-series.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZG05C5V6-M3-A-08/28533484",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": 150.0,
+   "package": "DO-214AC (SMA)",
+   "power_max": 1.25,
+   "reverse_leakage": 1.0,
+   "reverse_leakage_vr": 2.0,
+   "tolerance": 7.14,
+   "vf": 1.2,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.2,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 7.0,
+   "zener_voltage": 5.6
+  }
+ },
+ {
   "mpn": "BZG05C5V6TR",
   "manufacturer": "Vishay",
   "category": "diode_zener",
@@ -14827,6 +15192,262 @@
    "package": "DO-214AC (SMA)",
    "power_max": 3.0,
    "zener_voltage": 5.6
+  }
+ },
+ {
+  "mpn": "BZM55B4V3-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 4.3V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55B4V3",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55B4V3-TR/4830631",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 1.0,
+   "reverse_leakage_vr": 1.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 600.0,
+   "zener_voltage": 4.3
+  }
+ },
+ {
+  "mpn": "BZM55B5V1-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 5.1V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55B5V1",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55B5V1-TR/4810575",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": 175.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 1.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 60.0,
+   "zener_voltage": 5.1
+  }
+ },
+ {
+  "mpn": "BZM55C12-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 12V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55C12",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55C12-TR/4830645",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 9.1,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 90.0,
+   "zener_voltage": 12.0
+  }
+ },
+ {
+  "mpn": "BZM55C13-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 13V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55C13",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55C13-TR/4830646",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 10.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 110.0,
+   "zener_voltage": 13.0
+  }
+ },
+ {
+  "mpn": "BZM55C20-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 20V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55C20",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55C20-TR/4830650",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 15.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 220.0,
+   "zener_voltage": 20.0
+  }
+ },
+ {
+  "mpn": "BZM55C27-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 27V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55C27",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55C27-TR/4830653",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 20.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 220.0,
+   "zener_voltage": 27.0
+  }
+ },
+ {
+  "mpn": "BZM55C2V7-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 2.7V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55C2V7",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55C2V7-TR/4830655",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 10.0,
+   "reverse_leakage_vr": 1.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 600.0,
+   "zener_voltage": 2.7
+  }
+ },
+ {
+  "mpn": "BZM55C33-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 33V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55C33",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55C33-TR/4830657",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 24.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 220.0,
+   "zener_voltage": 33.0
   }
  },
  {
@@ -14846,6 +15467,38 @@
   }
  },
  {
+  "mpn": "BZM55C5V1-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 5.1V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55C5V1",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55C5V1-TR/4830670",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 1.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 550.0,
+   "zener_voltage": 5.1
+  }
+ },
+ {
   "mpn": "BZM55C5V6-TR",
   "manufacturer": "Vishay",
   "category": "diode_zener",
@@ -14859,6 +15512,102 @@
    "package": "MICROMELF 0102",
    "power_max": 0.5,
    "zener_voltage": 5.6
+  }
+ },
+ {
+  "mpn": "BZM55C6V2-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 6.2V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55C6V2",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55C6V2-TR/4810577",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": 175.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 2.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 10.0,
+   "zener_voltage": 6.2
+  }
+ },
+ {
+  "mpn": "BZM55C7V5-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 7.5V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55C7V5",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55C7V5-TR/4830676",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 5.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 50.0,
+   "zener_voltage": 7.5
+  }
+ },
+ {
+  "mpn": "BZM55C9V1-TR",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 9.1V 500MW MICROMELF",
+  "series": "BZM55",
+  "base_product_number": "BZM55C9V1",
+  "datasheet_url": "https://www.vishay.com/docs/85597/bzm55.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZM55C9V1-TR/4830678",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MicroMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 6.8,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 50.0,
+   "zener_voltage": 9.1
   }
  },
  {
@@ -15517,6 +16266,39 @@
   }
  },
  {
+  "mpn": "BZX384-C10-QX",
+  "manufacturer": "Nexperia USA Inc.",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 10V 300MW SOD323",
+  "series": "BZX384-Q",
+  "base_product_number": "BZX384",
+  "datasheet_url": "https://assets.nexperia.com/documents/data-sheet/BZX384-Q_SER.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/nexperia-usa-inc/BZX384-C10-QX/17296231",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": 150.0,
+   "package": "SOD-323",
+   "power_max": 0.3,
+   "reverse_leakage": 0.2,
+   "reverse_leakage_vr": 7.0,
+   "tolerance": 5.0,
+   "vf": 1.1,
+   "vf_if": 0.1,
+   "vf_points": [
+    {
+     "vf": 1.1,
+     "if": 0.1
+    }
+   ],
+   "zener_impedance": 20.0,
+   "zener_voltage": 10.0
+  }
+ },
+ {
   "mpn": "BZX38450-C5V1X",
   "manufacturer": "Nexperia",
   "category": "diode_zener",
@@ -15530,6 +16312,31 @@
    "package": "SOD323 (SC-76)",
    "power_max": 0.3,
    "zener_voltage": 5.1
+  }
+ },
+ {
+  "mpn": "BZX384C9V1-G3-08",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 9.1V 200MW SOD323",
+  "series": "BZX384-G",
+  "base_product_number": "BZX384C9V1",
+  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7134/PdfFile_246575.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/BZX384C9V1-G3-08/4831190",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -55.0,
+   "package": "SOD-323",
+   "power_max": 0.2,
+   "reverse_leakage": 0.5,
+   "reverse_leakage_vr": 6.0,
+   "tolerance": 5.0,
+   "zener_impedance": 15.0,
+   "zener_voltage": 9.1
   }
  },
  {
@@ -16232,6 +17039,52 @@
   }
  },
  {
+  "mpn": "BZX84C20",
+  "manufacturer": "Diotec Semiconductor",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 20V 300MW SOT23",
+  "datasheet_url": "https://diotec.com/request/datasheet/bzx84c2v4.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/diotec-semiconductor/BZX84C20/22191732",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -50.0,
+   "package": "SOT-23 (TO-236)",
+   "power_max": 0.3,
+   "reverse_leakage": 0.05,
+   "reverse_leakage_vr": 14.0,
+   "tolerance": 5.0,
+   "zener_impedance": 55.0,
+   "zener_voltage": 20.0
+  }
+ },
+ {
+  "mpn": "BZX84C4V3",
+  "manufacturer": "Diotec Semiconductor",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 4.3V 300MW SOT23",
+  "datasheet_url": "https://diotec.com/request/datasheet/bzx84c2v4.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/diotec-semiconductor/BZX84C4V3/22192625",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -50.0,
+   "package": "SOT-23 (TO-236)",
+   "power_max": 0.3,
+   "reverse_leakage": 3.0,
+   "reverse_leakage_vr": 1.0,
+   "tolerance": 5.0,
+   "zener_impedance": 90.0,
+   "zener_voltage": 4.3
+  }
+ },
+ {
   "mpn": "BZX84C4V7LT1G",
   "manufacturer": "onsemi",
   "category": "diode_zener",
@@ -16435,6 +17288,38 @@
    "operating_temp_min": -65.0,
    "package": "0402",
    "power_max": 0.25,
+   "zener_voltage": 7.5
+  }
+ },
+ {
+  "mpn": "BZX884-C7V5-QYL",
+  "manufacturer": "Nexperia USA Inc.",
+  "category": "diode_zener",
+  "description": "IC",
+  "series": "BZX884-Q",
+  "datasheet_url": "https://assets.nexperia.com/documents/data-sheet/BZX884_BC-Q_SER.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/nexperia-usa-inc/BZX884-C7V5-QYL/25965621",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": 150.0,
+   "package": "DFN1006-2",
+   "power_max": 0.25,
+   "reverse_leakage": 1.0,
+   "reverse_leakage_vr": 5.0,
+   "tolerance": 5.0,
+   "vf": 0.9,
+   "vf_if": 0.01,
+   "vf_points": [
+    {
+     "vf": 0.9,
+     "if": 0.01
+    }
+   ],
+   "zener_impedance": 10.0,
    "zener_voltage": 7.5
   }
  },
@@ -17204,6 +18089,24 @@
   }
  },
  {
+  "mpn": "CH340X",
+  "manufacturer": "WCH",
+  "category": "interface_controller",
+  "description": "USB to serial port chip",
+  "datasheet_url": "https://datasheet.lcsc.com/datasheet/pdf/a3b2ca2c7638da2635df3f5b1d90bcc0.pdf?productCode=C3035748",
+  "product_url": "https://www.lcsc.com/product-detail/C3035748.html",
+  "lifecycle_status": "Active",
+  "source": "lcsc",
+  "schema_version": "1.0",
+  "params": {
+   "function": "USB to serial, USB to Parallel",
+   "operating_temp_max": 70.0,
+   "operating_temp_min": -20.0,
+   "package": "MSOP-10",
+   "protocol": "usb"
+  }
+ },
+ {
   "mpn": "CL-190HR-CD-T",
   "manufacturer": "Citizen",
   "category": "led",
@@ -17543,6 +18446,29 @@
    "output_voltage_max": 32.0,
    "package": "4-DIP",
    "vf": 1.25
+  }
+ },
+ {
+  "mpn": "CP2102-GM",
+  "manufacturer": "Silicon Labs",
+  "category": "interface_controller",
+  "description": "IC USB-TO-UART BRIDGE 28VQFN",
+  "base_product_number": "CP2102",
+  "datasheet_url": "https://www.silabs.com/documents/public/data-sheets/CP2102-9.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/silicon-labs/CP2102-GM/696598",
+  "lifecycle_status": "Not For New Designs",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "function": "Bridge, USB to UART",
+   "interface": "uart",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "28-QFN (5x5)",
+   "protocol": "usb",
+   "quiescent_current_typ": 20000.0,
+   "supply_voltage_max": 3.6,
+   "supply_voltage_min": 3.0
   }
  },
  {
@@ -18272,6 +19198,29 @@
    "peak_pulse_power": 84.0,
    "standoff_voltage": 5.0,
    "tvs_direction": "bidirectional"
+  }
+ },
+ {
+  "mpn": "DAC161S997RGHR",
+  "manufacturer": "Texas Instruments",
+  "category": "dac",
+  "description": "IC DAS/ADC/DAC SPECIAL 16-WQFN",
+  "base_product_number": "DAC161S997",
+  "datasheet_url": "https://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=https%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Fdac161s997",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/DAC161S997RGHR/4279659",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channels": 1,
+   "interface": "spi",
+   "mounting_type": "SMD",
+   "operating_temp_max": 105.0,
+   "operating_temp_min": -40.0,
+   "package": "16-WQFN (4x4)",
+   "resolution": 16,
+   "supply_voltage_max": 3.6,
+   "supply_voltage_min": 2.7
   }
  },
  {
@@ -19391,6 +20340,33 @@
   }
  },
  {
+  "mpn": "DRV8836DSSR",
+  "manufacturer": "Texas Instruments",
+  "category": "motor_driver",
+  "description": "IC MTR DRVR BIPOLAR 2-7V 12WSON",
+  "base_product_number": "DRV8836",
+  "datasheet_url": "https://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=https%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Fdrv8836",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/DRV8836DSSR/3088190",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "function": "Driver - Fully Integrated, Control and Power Stage",
+   "interface": "parallel",
+   "motor_type": "Brushed DC",
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -40.0,
+   "output_configuration": "Half Bridge (4)",
+   "output_current_max": 1.5,
+   "output_voltage_max": 7.0,
+   "package": "12-WSON (2x3)",
+   "stepper_type": "Bipolar",
+   "supply_voltage_max": 7.0,
+   "supply_voltage_min": 2.0
+  }
+ },
+ {
   "mpn": "DS100BR111SQE/NOPB",
   "manufacturer": "Texas Instruments",
   "category": "logic",
@@ -19419,6 +20395,32 @@
    "operating_temp_max": 85.0,
    "operating_temp_min": -40.0,
    "package": "QFN24"
+  }
+ },
+ {
+  "mpn": "DS1390U-3+",
+  "manufacturer": "Analog Devices Inc./Maxim Integrated",
+  "category": "rtc",
+  "description": "IC RTC CLK/CALENDAR SPI 10UMAX",
+  "base_product_number": "DS1390",
+  "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/DS1390-DS1394.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/analog-devices-inc-maxim-integrated/DS1390U-3/1196978",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "battery_voltage_max": 3.7,
+   "battery_voltage_min": 1.3,
+   "features": "Alarm, Leap Year, Square Wave Output, Trickle-Charger",
+   "function": "Clock/Calendar",
+   "interface": "spi",
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "10-uMAX/uSOP",
+   "quiescent_current_max": 125.0,
+   "supply_voltage_max": 3.3,
+   "supply_voltage_min": 2.7
   }
  },
  {
@@ -20410,6 +21412,66 @@
   }
  },
  {
+  "mpn": "ENW-89823A3KF",
+  "manufacturer": "Panasonic Industry",
+  "category": "rf_module",
+  "description": "RF TXRX MOD BLUETOOTH CHIP SMD",
+  "series": "PAN1326B",
+  "base_product_number": "ENW-89",
+  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/4846/DS_10_PAN13xx_Spec.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/panasonic-industry/ENW-89823A3KF/4952293",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "current_rx": 0.033,
+   "current_tx": 0.033,
+   "data_rate": 3000000.0,
+   "interface": "i2s, uart",
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_power": 10.0,
+   "package": "Module",
+   "rf_frequency": "2.4GHz",
+   "rf_protocol": "Bluetooth v4.0",
+   "rf_standard": "Bluetooth",
+   "sensitivity": -93.0,
+   "supply_voltage_max": 4.8,
+   "supply_voltage_min": 1.7,
+   "utilized_ic": "CC2564B"
+  }
+ },
+ {
+  "mpn": "ENW-89837A3KF",
+  "manufacturer": "Panasonic Industry",
+  "category": "rf_module",
+  "description": "RF TXRX MOD BLUETOOTH CHIP SMD",
+  "series": "PAN1026",
+  "base_product_number": "ENW-89",
+  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/662/PAN1026_Brief.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/panasonic-industry/ENW-89837A3KF/3871282",
+  "lifecycle_status": "Obsolete",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "data_rate": 4300000.0,
+   "interface": "i2c, spi, uart, usb",
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_power": 4.0,
+   "package": "Module",
+   "rf_frequency": "2.4GHz",
+   "rf_protocol": "Bluetooth v4.0 Dual Mode",
+   "rf_standard": "Bluetooth",
+   "sensitivity": -87.0,
+   "supply_voltage_max": 3.6,
+   "supply_voltage_min": 1.7,
+   "utilized_ic": "TC35661"
+  }
+ },
+ {
   "mpn": "EPC2012C",
   "manufacturer": "EPC",
   "category": "mosfet",
@@ -20748,6 +21810,33 @@
    "package": "DFN4120-10",
    "peak_pulse_power": 100.0,
    "standoff_voltage": 5.0
+  }
+ },
+ {
+  "mpn": "ESDS314DBVR",
+  "manufacturer": "Texas Instruments",
+  "category": "diode_tvs",
+  "description": "TVS DIODE 3.6VWM 6.5VC SOT23-5",
+  "base_product_number": "ESDS314",
+  "datasheet_url": "https://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=https%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Fesds312",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/ESDS314DBVR/9655798",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "breakdown_voltage": 4.5,
+   "capacitance": 4.5,
+   "capacitance_freq": 1.0,
+   "channels": 4,
+   "clamping_voltage": 6.5,
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "package": "SOT-23-5",
+   "peak_pulse_current": 25.0,
+   "peak_pulse_power": 170.0,
+   "standoff_voltage": 3.6,
+   "tvs_direction": "unidirectional"
   }
  },
  {
@@ -21973,6 +23062,29 @@
   }
  },
  {
+  "mpn": "FT232RNQ-TRAY",
+  "manufacturer": "FTDI, Future Technology Devices International Ltd",
+  "category": "interface_controller",
+  "description": "USB FULL SPEED TO SERIAL UART IC",
+  "series": "USBmadeEZ-UART",
+  "datasheet_url": "https://ftdichip.com/wp-content/uploads/2026/06/DS_FT232RN.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/ftdi-future-technology-devices-international-ltd/FT232RNQ-TRAY/16836160",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "function": "Bridge, USB to UART",
+   "interface": "uart",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "32-QFN (5x5)",
+   "protocol": "usb",
+   "quiescent_current_typ": 15000.0,
+   "supply_voltage_max": 5.25,
+   "supply_voltage_min": 3.3
+  }
+ },
+ {
   "mpn": "FX135A-327",
   "manufacturer": "FOX Electronics",
   "category": "crystal",
@@ -22213,6 +23325,75 @@
    "operating_temp_max": 85.0,
    "operating_temp_min": -40.0,
    "package": "HC49"
+  }
+ },
+ {
+  "mpn": "HCPL-0720",
+  "manufacturer": "Broadcom Limited",
+  "category": "optocoupler",
+  "description": "OPTOISOLTR 3.75KV PUSH PULL 8-SO",
+  "base_product_number": "HCPL-0720",
+  "datasheet_url": "https://docs.broadcom.com/docs/AV02-0876EN",
+  "product_url": "https://www.digikey.de/en/products/detail/broadcom-limited/HCPL-0720/637377",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channels": 1,
+   "isolation_withstand_voltage": 3750.0,
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_type": "push-pull",
+   "package": "8-SO Tall"
+  }
+ },
+ {
+  "mpn": "HCPL-0931",
+  "manufacturer": "Broadcom Limited",
+  "category": "digital_isolator",
+  "description": "DGTL ISOLTR 2.5KV 2CH GP 8-SOIC",
+  "base_product_number": "HCPL-0931",
+  "datasheet_url": "https://docs.broadcom.com/doc/HCPL-90xx-HCPL-09xx-DS",
+  "product_url": "https://www.digikey.de/en/products/detail/broadcom-limited/HCPL-0931/969355",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channel_config": "Unidirectional",
+   "channels": 2,
+   "cmti": 15.0,
+   "data_rate": 110.0,
+   "isolation_technology": "giant-magnetoresistive",
+   "isolation_withstand_voltage": 2500.0,
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -55.0,
+   "package": "8-SO",
+   "supply_voltage_max": 5.5,
+   "supply_voltage_min": 3.0
+  }
+ },
+ {
+  "mpn": "HCPL0601",
+  "manufacturer": "onsemi",
+  "category": "optocoupler",
+  "description": "OPTOISO 3.75KV OPEN COLL 8-SOIC",
+  "base_product_number": "HCPL06",
+  "datasheet_url": "https://www.onsemi.com/pub/Collateral/HCPL0639-D.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/onsemi/HCPL0601/1057480",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channels": 1,
+   "isolation_withstand_voltage": 3750.0,
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_type": "open-drain",
+   "package": "8-SOIC",
+   "vf": 1.75
   }
  },
  {
@@ -23796,6 +24977,33 @@
   }
  },
  {
+  "mpn": "ISO7741FDWR",
+  "manufacturer": "Texas Instruments",
+  "category": "digital_isolator",
+  "description": "DGTL ISOLTR 5KV 4CH GP 16-SOIC",
+  "series": "ISO774x",
+  "base_product_number": "ISO7741",
+  "datasheet_url": "https://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=https%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Fiso7742",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/ISO7741FDWR/6165180",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channel_config": "Unidirectional",
+   "channels": 4,
+   "cmti": 85.0,
+   "data_rate": 100000000.0,
+   "isolation_technology": "capacitive",
+   "isolation_withstand_voltage": 5000.0,
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -55.0,
+   "package": "16-SOIC",
+   "supply_voltage_max": 5.5,
+   "supply_voltage_min": 2.25
+  }
+ },
+ {
   "mpn": "ISOW1432BDFMR",
   "manufacturer": "Texas Instruments",
   "category": "transceiver",
@@ -24832,6 +26040,29 @@
    "package": "0603",
    "vf": 2.85,
    "vf_if": 0.02
+  }
+ },
+ {
+  "mpn": "LDC1312DNTR",
+  "manufacturer": "Texas Instruments",
+  "category": "adc",
+  "description": "IC DAS/ADC/DAC SPECIAL 12-WSON",
+  "base_product_number": "LDC1312",
+  "datasheet_url": "https://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=https%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Fldc1312",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/LDC1312DNTR/5481858",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channels": 2,
+   "interface": "i2c",
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "package": "12-WSON (4x4)",
+   "resolution": 12,
+   "supply_voltage_max": 3.6,
+   "supply_voltage_min": 2.7
   }
  },
  {
@@ -30200,6 +31431,26 @@
    "output_voltage_min": 0.0,
    "package": "SOT223",
    "supply_voltage_max": 36.0,
+   "supply_voltage_min": 1.2
+  }
+ },
+ {
+  "mpn": "LT3092EDD#PBF",
+  "manufacturer": "Analog Devices Inc.",
+  "category": "power_management",
+  "description": "IC CURRENT SOURCE 1% 8DFN",
+  "base_product_number": "LT3092",
+  "datasheet_url": "https://www.analog.com/media/en/technical-documentation/data-sheets/lt3092.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/analog-devices-inc/LT3092EDD-PBF/2136222",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "package": "8-DFN (3x3)",
+   "supply_voltage_max": 40.0,
    "supply_voltage_min": 1.2
   }
  },
@@ -35798,6 +37049,29 @@
   }
  },
  {
+  "mpn": "MCIMX287CVM4B",
+  "manufacturer": "NXP USA Inc.",
+  "category": "mpu",
+  "description": "IC MPU I.MX28 454MHZ 289MAPBGA",
+  "series": "i.MX28",
+  "base_product_number": "MCIMX287",
+  "datasheet_url": "http://www.nxp.com/docs/en/data-sheet/IMX28CEC.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/nxp-usa-inc/MCIMX287CVM4B/2508840",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "clock_speed": 454.0,
+   "core": "ARM926EJ-S",
+   "interface": "can, i2c, i2s, sdio, spi, uart",
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "289-MAPBGA (14x14)",
+   "ram_controller": "LVDDR, LVDDR2, DDR2"
+  }
+ },
+ {
   "mpn": "MCL4148-TR",
   "manufacturer": "Vishay",
   "category": "diode",
@@ -36435,6 +37709,31 @@
   }
  },
  {
+  "mpn": "MCP73833-AMI/UN",
+  "manufacturer": "Microchip Technology",
+  "category": "battery_charger",
+  "description": "IC BATT CNTRL LI-ION 1CEL 10MSOP",
+  "base_product_number": "MCP73833",
+  "datasheet_url": "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP73833-4-Stand-Alone-Linear-Li-Ion-Li-Polymer-Charge-Management-Controller-DS20002005.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/microchip-technology/MCP73833-AMI-UN/1223157",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "battery_chemistry": "li-ion",
+   "cell_count": "1",
+   "charge_current_max": 1.1,
+   "charge_current_setting": "programmable",
+   "charge_voltage": 4.2,
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "10-MSOP",
+   "protection_features": "over_temperature",
+   "supply_voltage_max": 6.0
+  }
+ },
+ {
   "mpn": "MCR703AT4G",
   "manufacturer": "Littelfuse Inc.",
   "category": "thyristor",
@@ -36564,6 +37863,31 @@
    "package": "MSOP8",
    "supply_voltage_max": 5.5,
    "supply_voltage_min": 2.7
+  }
+ },
+ {
+  "mpn": "MIC2860-2PYC6-TR",
+  "manufacturer": "Microchip Technology",
+  "category": "led_driver",
+  "description": "IC LED DRV LIN PWM 30.2MA SC70-6",
+  "base_product_number": "MIC2860",
+  "datasheet_url": "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MIC2860-2P-High-Efficiency-2-Channel-WLED-Driver-with-PWM-Control-DS20006695.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/microchip-technology/MIC2860-2PYC6-TR/2657509",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channels": 2,
+   "dimming": "PWM",
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "output_current_max": 0.0302,
+   "output_voltage_max": 5.5,
+   "package": "SC-70-6",
+   "supply_voltage_max": 5.5,
+   "supply_voltage_min": 3.0,
+   "topology": "linear"
   }
  },
  {
@@ -36978,6 +38302,29 @@
    "package": "SOD523",
    "power_max": 0.5,
    "zener_voltage": 5.6
+  }
+ },
+ {
+  "mpn": "MM5Z4V3",
+  "manufacturer": "Diotec Semiconductor",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 4.3V 200MW SOD523",
+  "datasheet_url": "https://diotec.com/request/datasheet/mm5z2v4.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/diotec-semiconductor/MM5Z4V3/22192412",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -65.0,
+   "package": "SOD-523",
+   "power_max": 0.2,
+   "reverse_leakage": 3.0,
+   "reverse_leakage_vr": 1.0,
+   "tolerance": 5.0,
+   "zener_impedance": 80.0,
+   "zener_voltage": 4.3
   }
  },
  {
@@ -39579,6 +40926,30 @@
   }
  },
  {
+  "mpn": "NCP303LSN27T1G",
+  "manufacturer": "onsemi",
+  "category": "supervisor",
+  "description": "IC SUPERVISOR 1 CHANNEL 5TSOP",
+  "base_product_number": "NCP303",
+  "datasheet_url": "https://www.onsemi.com/pdf/datasheet/ncp302-d.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/onsemi/NCP303LSN27T1G/920062",
+  "lifecycle_status": "Obsolete",
+  "source": "digikey",
+  "schema_version": "1.2",
+  "params": {
+   "channels": 1,
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "output_stage": "open-collector",
+   "package": "5-TSOP",
+   "reset_polarity": "active-low",
+   "supervisor_type": "reset",
+   "threshold_type": "fixed",
+   "threshold_voltage": 2.7
+  }
+ },
+ {
   "mpn": "NCP303LSN30T1G",
   "manufacturer": "onsemi",
   "category": "supervisor",
@@ -41417,6 +42788,30 @@
   }
  },
  {
+  "mpn": "PCF85063TP/1Z",
+  "manufacturer": "NXP USA Inc.",
+  "category": "rtc",
+  "description": "IC RTC CLK/CALENDAR I2C 8HWSON",
+  "base_product_number": "PCF85063",
+  "datasheet_url": "https://www.nxp.com/docs/en/data-sheet/PCF85063TP.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/nxp-usa-inc/PCF85063TP-1Z/4022740",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "features": "Alarm, Leap Year, Square Wave Output",
+   "function": "Clock/Calendar",
+   "interface": "i2c",
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "8-HWSON (2x3)",
+   "quiescent_current_max": 0.6,
+   "supply_voltage_max": 5.5,
+   "supply_voltage_min": 0.9
+  }
+ },
+ {
   "mpn": "PD3S230L-7",
   "manufacturer": "Diodes Incorporated",
   "category": "diode",
@@ -41500,6 +42895,31 @@
    "operating_temp_max": 150.0,
    "package": "SOD323 (SC-76)",
    "zener_voltage": 12.0
+  }
+ },
+ {
+  "mpn": "PE42423B-Z",
+  "manufacturer": "pSemi",
+  "category": "rf_switch",
+  "description": "IC RF SWITCH SPDT 6GHZ 16QFN",
+  "series": "UltraCMOS, HaRP",
+  "base_product_number": "PE42423",
+  "datasheet_url": "https://www.psemi.com/pdf/datasheets/pe42423ds.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/psemi/PE42423B-Z/4807898",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "insertion_loss": 0.95,
+   "isolation": 41.0,
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "package": "16-QFN (3x3)",
+   "rf_frequency": "100MHz ~ 6GHz",
+   "supply_voltage_max": 5.5,
+   "supply_voltage_min": 2.3,
+   "switch_circuit": "SPDT"
   }
  },
  {
@@ -44076,6 +45496,31 @@
   }
  },
  {
+  "mpn": "PVT422PBF",
+  "manufacturer": "Infineon Technologies",
+  "category": "ssr",
+  "description": "SSR RELAY SPST-NO 120MA 0-400V",
+  "series": "PVT, HEXFET",
+  "base_product_number": "PVT422",
+  "datasheet_url": "https://www.infineon.com/assets/row/public/documents/24/49/infineon-pvt422-datasheet-en.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/infineon-technologies/PVT422PBF/1928123",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "load_type": "AC, DC",
+   "mounting_type": "THT",
+   "on_resistance": 35000.0,
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_current_max": 0.12,
+   "output_voltage_max": 400.0,
+   "package": "8-DIP",
+   "relay_type": "Photo-Coupled Relay (Photorelay)",
+   "switch_circuit": "SPST-NO (1 Form A) x 2"
+  }
+ },
+ {
   "mpn": "PZU12B,115",
   "manufacturer": "Nexperia",
   "category": "diode_zener",
@@ -46071,6 +47516,80 @@
   }
  },
  {
+  "mpn": "SFH 309 FA",
+  "manufacturer": "ams OSRAM AG",
+  "category": "phototransistor",
+  "description": "SENSOR PHOTO 900NM TOP VIEW RAD",
+  "base_product_number": "SFH 309",
+  "datasheet_url": "https://look.ams-osram.com/m/ce14b97f1982f0f/original/SFH-309-FA.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/ams-osram-ag/SFH-309-FA/2205894",
+  "lifecycle_status": "Obsolete",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "collector_current": 0.015,
+   "collector_emitter_voltage": 35.0,
+   "dark_current": 0.2,
+   "mounting_type": "THT",
+   "operating_temp_max": 100.0,
+   "operating_temp_min": -40.0,
+   "package": "Radial, T-1 Lens",
+   "power_max": 0.165,
+   "viewing_angle": 24.0,
+   "wavelength_peak": 900.0
+  }
+ },
+ {
+  "mpn": "SFH 325 FA-Z",
+  "manufacturer": "ams OSRAM AG",
+  "category": "phototransistor",
+  "description": "SENSOR PHOTO 980NM SID VIEW PLCC",
+  "series": "SIDELED",
+  "base_product_number": "SFH 325",
+  "datasheet_url": "https://look.ams-osram.com/m/38a2035c5a83c8a8/original/SFH-325-FA.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/ams-osram-ag/SFH-325-FA-Z/2205920",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "collector_current": 0.015,
+   "collector_emitter_voltage": 35.0,
+   "dark_current": 0.05,
+   "mounting_type": "SMD",
+   "operating_temp_max": 100.0,
+   "operating_temp_min": -40.0,
+   "package": "2-LCC (J-Lead)",
+   "power_max": 0.165,
+   "viewing_angle": 120.0,
+   "wavelength_peak": 980.0
+  }
+ },
+ {
+  "mpn": "SFH1690AT",
+  "manufacturer": "Vishay Semiconductor Opto Division",
+  "category": "optocoupler",
+  "description": "OPTOISO 3.75KV 1CH TRANS 4-SOP",
+  "base_product_number": "SFH1690",
+  "datasheet_url": "https://www.vishay.com/docs/83537/sfh1690a.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-semiconductor-opto-division/SFH1690AT/4074904",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channels": 1,
+   "ctr_max": 150.0,
+   "ctr_min": 50.0,
+   "isolation_withstand_voltage": 3750.0,
+   "mounting_type": "SMD",
+   "operating_temp_max": 110.0,
+   "operating_temp_min": -55.0,
+   "output_type": "transistor",
+   "output_voltage_max": 70.0,
+   "package": "4-SOP",
+   "vf": 1.15
+  }
+ },
+ {
   "mpn": "SGL1-40",
   "manufacturer": "Diotec Semiconductor",
   "category": "diode",
@@ -46620,6 +48139,31 @@
   }
  },
  {
+  "mpn": "SI8600AB-B-IS",
+  "manufacturer": "Skyworks Solutions Inc.",
+  "category": "digital_isolator",
+  "description": "DGTL ISOLTR 2.5KV 2CH I2C 8-SOIC",
+  "base_product_number": "SI8600",
+  "datasheet_url": "https://www.skyworksinc.com/-/media/Skyworks/SL/documents/public/data-sheets/Si860x.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/skyworks-solutions-inc/SI8600AB-B-IS/4576725",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channel_config": "Bidirectional",
+   "channels": 2,
+   "cmti": 35.0,
+   "isolation_technology": "capacitive",
+   "isolation_withstand_voltage": 2500.0,
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "package": "8-SOIC",
+   "supply_voltage_max": 5.5,
+   "supply_voltage_min": 3.0
+  }
+ },
+ {
   "mpn": "SI9407BDY-T1-GE3",
   "manufacturer": "Vishay",
   "category": "mosfet",
@@ -46801,6 +48345,28 @@
    "operating_temp_min": -55.0,
    "package": "SO8",
    "power_max": 104.0
+  }
+ },
+ {
+  "mpn": "SIT1050T",
+  "manufacturer": "SIT",
+  "category": "transceiver",
+  "description": "SIT1050 5V Supply, ±40V Interface Voltage Tolerance, 1Mbps High-Speed CAN Bus Transceiver",
+  "datasheet_url": "https://datasheet.lcsc.com/datasheet/pdf/e16fd1b99f8169ea636176a9b7acead6.pdf?productCode=C313021",
+  "product_url": "https://www.lcsc.com/product-detail/C313021.html",
+  "lifecycle_status": "Active",
+  "source": "lcsc",
+  "schema_version": "1.0",
+  "params": {
+   "channels": 1,
+   "data_rate": 1000000.0,
+   "function": "transceiver",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "package": "SO-8",
+   "protocol": "can",
+   "supply_voltage_max": 5.5,
+   "supply_voltage_min": 4.5
   }
  },
  {
@@ -47690,6 +49256,31 @@
   }
  },
  {
+  "mpn": "SMAJ12A",
+  "manufacturer": "Littelfuse Inc.",
+  "category": "diode_tvs",
+  "description": "TVS DIODE 12VWM 19.9VC DO214AC",
+  "series": "SMAJ",
+  "datasheet_url": "https://www.littelfuse.com/media?resourcetype=datasheets&itemid=13C2A823-03B8-4D1F-9DDC-9B44670AED9D&filename=Littelfuse-TVS-Diode-SMAJ-Datasheet",
+  "product_url": "https://www.digikey.de/en/products/detail/littelfuse-inc/SMAJ12A/762270",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "breakdown_voltage": 13.3,
+   "channels": 1,
+   "clamping_voltage": 19.9,
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -65.0,
+   "package": "DO-214AC (SMA)",
+   "peak_pulse_current": 20.1,
+   "peak_pulse_power": 400.0,
+   "standoff_voltage": 12.0,
+   "tvs_direction": "unidirectional"
+  }
+ },
+ {
   "mpn": "SMAJ12CA",
   "manufacturer": "Littelfuse",
   "category": "diode_tvs",
@@ -48147,6 +49738,31 @@
   }
  },
  {
+  "mpn": "SMAJ6.5A",
+  "manufacturer": "Littelfuse Inc.",
+  "category": "diode_tvs",
+  "description": "TVS DIODE 6.5VWM 11.2V DO214AC",
+  "series": "SMAJ",
+  "datasheet_url": "https://www.littelfuse.com/media?resourcetype=datasheets&itemid=13C2A823-03B8-4D1F-9DDC-9B44670AED9D&filename=Littelfuse-TVS-Diode-SMAJ-Datasheet",
+  "product_url": "https://www.digikey.de/en/products/detail/littelfuse-inc/SMAJ6-5A/762254",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "breakdown_voltage": 7.22,
+   "channels": 1,
+   "clamping_voltage": 11.2,
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -65.0,
+   "package": "DO-214AC (SMA)",
+   "peak_pulse_current": 35.7,
+   "peak_pulse_power": 400.0,
+   "standoff_voltage": 6.5,
+   "tvs_direction": "unidirectional"
+  }
+ },
+ {
   "mpn": "SMAJ60CA",
   "manufacturer": "Multicomp",
   "category": "diode_tvs",
@@ -48185,6 +49801,32 @@
    "peak_pulse_current": 3.9,
    "peak_pulse_power": 400.0,
    "standoff_voltage": 64.0,
+   "tvs_direction": "unidirectional"
+  }
+ },
+ {
+  "mpn": "SMAJ7.5A",
+  "manufacturer": "Bourns Inc.",
+  "category": "diode_tvs",
+  "description": "TVS DIODE 7.5VWM 12.9V DO214AC",
+  "series": "SMAJ",
+  "base_product_number": "SMAJ7",
+  "datasheet_url": "https://www.bourns.com/docs/Product-Datasheets/SMAJ.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/bourns-inc/SMAJ7-5A/2254548",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "breakdown_voltage": 8.33,
+   "channels": 1,
+   "clamping_voltage": 12.9,
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -55.0,
+   "package": "DO-214AC (SMA)",
+   "peak_pulse_current": 31.0,
+   "peak_pulse_power": 400.0,
+   "standoff_voltage": 7.5,
    "tvs_direction": "unidirectional"
   }
  },
@@ -48645,6 +50287,32 @@
    "package": "DO-214AA (SMB)",
    "peak_pulse_power": 600.0,
    "standoff_voltage": 58.0
+  }
+ },
+ {
+  "mpn": "SMBJ6.0A",
+  "manufacturer": "SMC Diode Solutions",
+  "category": "diode_tvs",
+  "description": "TVS DIODE 6VWM 10.3VC DO214AA",
+  "series": "SMBJ",
+  "base_product_number": "SMBJ6.0",
+  "datasheet_url": "https://www.smc-diodes.com/propdf/SMBJ%20SERIES%20N0193%20REV.D.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/smc-diode-solutions/SMBJ6-0A/6022728",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "breakdown_voltage": 6.67,
+   "channels": 1,
+   "clamping_voltage": 10.3,
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -55.0,
+   "package": "DO-214AA (SMB)",
+   "peak_pulse_current": 58.3,
+   "peak_pulse_power": 600.0,
+   "standoff_voltage": 6.0,
+   "tvs_direction": "unidirectional"
   }
  },
  {
@@ -51916,6 +53584,41 @@
   }
  },
  {
+  "mpn": "SSTDPAD5 SOIC 8L",
+  "manufacturer": "Linear Integrated Systems, Inc.",
+  "category": "diode_array",
+  "description": "DIODE ARRAY GP 30V 50MA 8-SOIC",
+  "series": "DPAD",
+  "base_product_number": "SSTDPAD5",
+  "datasheet_url": "https://www.linearsystems.com/_files/ugd/7e8069_e0414c768b0649edbac63734292c5d20.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/linear-integrated-systems-inc/SSTDPAD5-SOIC-8L/13688009",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channels": 2,
+   "configuration": "independent",
+   "forward_current": 0.05,
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -55.0,
+   "package": "8-SOIC",
+   "recovery": "small-signal",
+   "reverse_leakage": 5e-06,
+   "reverse_leakage_vr": 20.0,
+   "reverse_voltage": 30.0,
+   "technology": "standard",
+   "vf": 1.5,
+   "vf_if": 0.001,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.001
+    }
+   ]
+  }
+ },
+ {
   "mpn": "STL4P3LLH6",
   "manufacturer": "STMicroelectronics",
   "category": "mosfet",
@@ -53174,6 +54877,27 @@
   }
  },
  {
+  "mpn": "SX8725CWLTDT",
+  "manufacturer": "Semtech Corporation",
+  "category": "sensor_interface",
+  "description": "IC DAS ADC 16BIT 12-MLPD-WEP",
+  "series": "ZoomingADC",
+  "base_product_number": "SX872",
+  "datasheet_url": "",
+  "product_url": "https://www.digikey.de/en/products/detail/semtech-corporation/SX8725CWLTDT/2607354",
+  "lifecycle_status": "Obsolete",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "function": "Data Acquisition System (DAS)",
+   "input_signal": "Differential",
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "package": "12-MLPD-WEP (4x4)"
+  }
+ },
+ {
   "mpn": "SXO22C3B481-48.000M",
   "manufacturer": "Suntsu Electronics",
   "category": "oscillator",
@@ -54112,6 +55836,30 @@
   }
  },
  {
+  "mpn": "TGL34-6.8CA",
+  "manufacturer": "Diotec Semiconductor",
+  "category": "diode_tvs",
+  "description": "TVS DIODE 5.8VWM 10.5V DO213AA",
+  "datasheet_url": "https://diotec.com/request/datasheet/tgl3468.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/diotec-semiconductor/TGL34-6-8CA/22189456",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "breakdown_voltage": 6.45,
+   "channels": 1,
+   "clamping_voltage": 10.5,
+   "mounting_type": "SMD",
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -50.0,
+   "package": "DO-213AA (MINIMELF)",
+   "peak_pulse_current": 14.3,
+   "peak_pulse_power": 150.0,
+   "standoff_voltage": 5.8,
+   "tvs_direction": "bidirectional"
+  }
+ },
+ {
   "mpn": "THGBMJG6C1LBAU7",
   "manufacturer": "Kioxia America, Inc.",
   "category": "flash",
@@ -54695,6 +56443,31 @@
    "operating_temp_max": 100.0,
    "operating_temp_min": -40.0,
    "package": "0603"
+  }
+ },
+ {
+  "mpn": "TLP3412(TP,F",
+  "manufacturer": "Toshiba Semiconductor and Storage",
+  "category": "ssr",
+  "description": "SSR RELAY SPST-NO 400MA 0-60V",
+  "series": "TLP3412",
+  "base_product_number": "TLP341",
+  "datasheet_url": "https://toshiba.semicon-storage.com/info/docget.jsp?did=15300&prodName=TLP3412",
+  "product_url": "https://www.digikey.de/en/products/detail/toshiba-semiconductor-and-storage/TLP3412-TP-F/6605314",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "load_type": "AC, DC",
+   "mounting_type": "SMD",
+   "on_resistance": 1500.0,
+   "operating_temp_max": 110.0,
+   "operating_temp_min": -40.0,
+   "output_current_max": 0.4,
+   "output_voltage_max": 60.0,
+   "package": "4-VSON (1.45x2.45)",
+   "relay_type": "Photo-Coupled Relay (Photorelay)",
+   "switch_circuit": "SPST-NO (1 Form A)"
   }
  },
  {
@@ -55477,6 +57250,27 @@
   }
  },
  {
+  "mpn": "TP4054-42-SOT25-R",
+  "manufacturer": "TPOWER",
+  "category": "battery_charger",
+  "description": "Linear Charging IC Lithium-ion/Polymer SOT-23-5",
+  "datasheet_url": "https://datasheet.lcsc.com/datasheet/pdf/e33cf805c78e6074c99ce7dd7c310cb5.pdf?productCode=C382138",
+  "product_url": "https://www.lcsc.com/product-detail/C382138.html",
+  "lifecycle_status": "Active",
+  "source": "lcsc",
+  "schema_version": "1.0",
+  "params": {
+   "battery_chemistry": "li-ion",
+   "charge_current_max": 0.6,
+   "charge_current_setting": "programmable",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "SOT-23-5",
+   "supply_voltage_max": 6.0,
+   "supply_voltage_min": 4.0
+  }
+ },
+ {
   "mpn": "TPD1E10B09DPYR",
   "manufacturer": "Texas Instruments",
   "category": "diode_tvs",
@@ -56002,6 +57796,27 @@
   }
  },
  {
+  "mpn": "TPS25961DRVR",
+  "manufacturer": "Texas Instruments",
+  "category": "power_management",
+  "description": "2.7-V TO 19-V 100-M EFUSE WITH O",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps25961.pdf?ts=1703073741623&ref_url=https%253A%252F%252Fwww.ti.com%252Fsitesearch%252Fen-us%252Fdocs%252Funiversalsearch.tsp%253FlangPref%253Den-US%2526searchTerm%253D",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/TPS25961DRVR/17394947",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "application": "General Purpose",
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "package": "6-WSON (2x2)",
+   "quiescent_current_typ": 144.0,
+   "supply_voltage_max": 19.0,
+   "supply_voltage_min": 2.7
+  }
+ },
+ {
   "mpn": "TPS259631DDAR",
   "manufacturer": "Texas Instruments",
   "category": "power_management",
@@ -56033,6 +57848,26 @@
    "package": "HTSSOP16",
    "supply_voltage_max": 42.0,
    "supply_voltage_min": 4.2
+  }
+ },
+ {
+  "mpn": "TPS26611DDFR",
+  "manufacturer": "Texas Instruments",
+  "category": "power_management",
+  "description": "IC CURRENT REGULATOR TSOT23-8",
+  "base_product_number": "TPS26611",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps2661.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/TPS26611DDFR/14634038",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "package": "TSOT-23-8",
+   "supply_voltage_max": 50.0,
+   "supply_voltage_min": -50.0
   }
  },
  {
@@ -56762,6 +58597,52 @@
   }
  },
  {
+  "mpn": "TPS610981DSER",
+  "manufacturer": "Texas Instruments",
+  "category": "power_management",
+  "description": "IC REG DL BOOST/LNR SYNC 6WSON",
+  "base_product_number": "TPS610981",
+  "datasheet_url": "https://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=https%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Ftps610981",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/TPS610981DSER/6572482",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "package": "6-WSON (1.5x1.5)",
+   "supply_voltage_max": 4.5,
+   "supply_voltage_min": 0.7
+  }
+ },
+ {
+  "mpn": "TPS61160ADRVR",
+  "manufacturer": "Texas Instruments",
+  "category": "led_driver",
+  "description": "IC LED DRV RGLTR PWM 700MA 6WSON",
+  "base_product_number": "TPS61160",
+  "datasheet_url": "https://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=http%253A%252F%252Fwww.ti.com%252Flit%252Fgpn%252Ftps61160a",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/TPS61160ADRVR/2043067",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "channels": 1,
+   "dimming": "PWM",
+   "mounting_type": "SMD",
+   "operating_temp_max": 85.0,
+   "operating_temp_min": -40.0,
+   "output_current_max": 0.7,
+   "output_voltage_max": 26.0,
+   "package": "6-WSON (2x2)",
+   "supply_voltage_max": 18.0,
+   "supply_voltage_min": 2.7,
+   "switching_freq": 600.0,
+   "topology": "boost"
+  }
+ },
+ {
   "mpn": "TPS61170DRVR",
   "manufacturer": "Texas Instruments",
   "category": "dcdc_converter",
@@ -57075,17 +58956,23 @@
   "mpn": "TPS62740DSSR",
   "manufacturer": "Texas Instruments",
   "category": "dcdc_converter",
-  "description": "IC DC-DC TPS62740 WSON12 1V8-3V3 300mA",
-  "source": "parts_list",
+  "description": "IC REG CONV BLUETTH 1OUT 12WSON",
+  "series": "DCS-Control",
+  "base_product_number": "TPS62740",
+  "datasheet_url": "https://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=http%253A%252F%252Fwww.ti.com%252Flit%252Fgpn%252Ftps62740",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/TPS62740DSSR/4515200",
+  "lifecycle_status": "Active",
+  "source": "manual",
   "schema_version": "3.0",
   "params": {
+   "application": "Converter, Bluetooth (BLT)",
    "mounting_type": "SMD",
    "operating_temp_max": 85.0,
    "operating_temp_min": -40.0,
    "output_current_max": 0.3,
    "output_voltage_max": 3.3,
    "output_voltage_min": 1.8,
-   "package": "WSON12",
+   "package": "12-WSON (2x3)",
    "supply_voltage_max": 5.5,
    "supply_voltage_min": 2.2,
    "topology": "buck"
@@ -57268,12 +59155,28 @@
   "mpn": "TPS62A02ADRLR",
   "manufacturer": "Texas Instruments",
   "category": "dcdc_converter",
+  "description": "IC REG BUCK ADJ 2A SOT563",
+  "base_product_number": "TPS62A02",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps62a02a.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/TPS62A02ADRLR/17878400",
+  "lifecycle_status": "Active",
   "source": "manual",
   "schema_version": "3.0",
   "params": {
+   "channels": 1,
    "fb_ref_voltage": 0.6,
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -40.0,
+   "output_current_max": 2.0,
+   "output_polarity": "positive",
    "output_type": "adjustable",
+   "output_voltage_max": 5.5,
+   "output_voltage_min": 0.6,
    "package": "SOT-563",
+   "supply_voltage_max": 5.5,
+   "supply_voltage_min": 2.5,
+   "switching_freq": 2400.0,
    "topology": "buck"
   }
  },
@@ -59209,6 +61112,39 @@
   }
  },
  {
+  "mpn": "TZMC7V5-M-08",
+  "manufacturer": "Vishay General Semiconductor - Diodes Division",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 7.5V 500MW SOD80",
+  "series": "TZM-M",
+  "base_product_number": "TZMC7V5",
+  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/24/TZM-M.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/vishay-general-semiconductor-diodes-division/TZMC7V5-M-08/4874835",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "SOD-80 MiniMELF",
+   "power_max": 0.5,
+   "reverse_leakage": 0.1,
+   "reverse_leakage_vr": 5.0,
+   "tolerance": 5.0,
+   "vf": 1.5,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.5,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 7.0,
+   "zener_voltage": 7.5
+  }
+ },
+ {
   "mpn": "UA723CN",
   "manufacturer": "Texas Instruments",
   "category": "ldo",
@@ -59822,6 +61758,30 @@
   }
  },
  {
+  "mpn": "WPM2015-3/TR",
+  "manufacturer": "WILLSEMI",
+  "category": "mosfet",
+  "description": "P-Channel 20V 2.4A 0.9W Surface Mount SOT-23",
+  "datasheet_url": "https://datasheet.lcsc.com/datasheet/pdf/903395ae1f2101a77730f1a7221883cd.pdf?productCode=C213159",
+  "product_url": "https://www.lcsc.com/product-detail/C213159.html",
+  "lifecycle_status": "Obsolete",
+  "source": "lcsc",
+  "schema_version": "1.0",
+  "params": {
+   "drain_current": 2.4,
+   "drain_source_voltage": 20.0,
+   "fet_type": "p-channel",
+   "gate_charge": 7.3,
+   "gate_source_voltage_max": 8.0,
+   "input_capacitance": 534.0,
+   "on_resistance": 110.0,
+   "operating_temp_max": 150.0,
+   "operating_temp_min": -55.0,
+   "package": "SOT-23",
+   "power_max": 0.9
+  }
+ },
+ {
   "mpn": "X24M000000L331",
   "manufacturer": "AEL Crystal",
   "category": "crystal",
@@ -60124,6 +62084,50 @@
   }
  },
  {
+  "mpn": "XTR111AIDRCR",
+  "manufacturer": "Texas Instruments",
+  "category": "sensor_interface",
+  "description": "IC PREC VOLT-CURR CONV/TX 10-SON",
+  "base_product_number": "XTR111",
+  "datasheet_url": "https://www.ti.com/lit/ds/symlink/xtr111.pdf?ts=1742883665848&ref_url=https%253A%252F%252Fwww.ti.com%252Fproduct%252FXTR111",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/XTR111AIDRCR/1912827",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "function": "Current Transmitter",
+   "input_signal": "Voltage",
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -55.0,
+   "output_signal": "current",
+   "package": "10-VSON (3x3)",
+   "quiescent_current_typ": 550.0
+  }
+ },
+ {
+  "mpn": "XTR300AIRGWT",
+  "manufacturer": "Texas Instruments",
+  "category": "sensor_interface",
+  "description": "IC ANLG CURR/VOLT OUT DVR 20VQFN",
+  "base_product_number": "XTR300",
+  "datasheet_url": "https://www.ti.com/general/docs/suppproductinfo.tsp?distId=10&gotoUrl=https%3A%2F%2Fwww.ti.com%2Flit%2Fgpn%2Fxtr300",
+  "product_url": "https://www.digikey.de/en/products/detail/texas-instruments/XTR300AIRGWT/1000277",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "function": "Output Driver",
+   "input_signal": "Voltage",
+   "mounting_type": "SMD",
+   "operating_temp_max": 125.0,
+   "operating_temp_min": -55.0,
+   "output_signal": "current",
+   "package": "20-VQFN (5x5)",
+   "quiescent_current_typ": 25000.0
+  }
+ },
+ {
   "mpn": "XZFMDK07A(V13-X)",
   "manufacturer": "Sunled",
   "category": "led",
@@ -60292,6 +62296,123 @@
    "package": "SOT23",
    "reverse_voltage": 40.0,
    "technology": "schottky"
+  }
+ },
+ {
+  "mpn": "ZM4733A",
+  "manufacturer": "Shenzhen Slkormicro Semicon Co., Ltd.",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 5.1V 1W LL-41",
+  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6778/5399_ZM4733A%20LL-41.PDF",
+  "product_url": "https://www.digikey.de/en/products/detail/shenzhen-slkormicro-semicon-co-ltd/ZM4733A/21853052",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": 175.0,
+   "package": "LL-41",
+   "power_max": 1.0,
+   "reverse_leakage": 10.0,
+   "reverse_leakage_vr": 1.0,
+   "tolerance": 5.0,
+   "vf": 1.2,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.2,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 7.0,
+   "zener_voltage": 5.1
+  }
+ },
+ {
+  "mpn": "ZM4738A",
+  "manufacturer": "Shenzhen Slkormicro Semicon Co., Ltd.",
+  "category": "diode_zener",
+  "description": "8.2V 1W LL-41",
+  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8938/5399_ZM4727-ZM4761.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/shenzhen-slkormicro-semicon-co-ltd/ZM4738A/29573057",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": 175.0,
+   "package": "LL-41",
+   "power_max": 1.0,
+   "reverse_leakage": 10.0,
+   "reverse_leakage_vr": 6.0,
+   "tolerance": 5.0,
+   "vf": 1.2,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.2,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 4.5,
+   "zener_voltage": 8.2
+  }
+ },
+ {
+  "mpn": "ZM4748A",
+  "manufacturer": "Taiwan Semiconductor Corporation",
+  "category": "diode_zener",
+  "description": "DIODE ZENER 22V 1W MELF",
+  "base_product_number": "ZM4748",
+  "datasheet_url": "https://services.taiwansemi.com/storage/resources/datasheet/ZM4728A%20SERIES_E2301.pdf",
+  "product_url": "https://www.digikey.de/en/products/detail/taiwan-semiconductor-corporation/ZM4748A/18722083",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": -65.0,
+   "package": "MELF",
+   "power_max": 1.0,
+   "reverse_leakage": 5.0,
+   "reverse_leakage_vr": 16.7,
+   "tolerance": 5.0,
+   "zener_impedance": 23.0,
+   "zener_voltage": 22.0
+  }
+ },
+ {
+  "mpn": "ZM4749A",
+  "manufacturer": "Shenzhen Slkormicro Semicon Co., Ltd.",
+  "category": "diode_zener",
+  "description": "1W 24V LL-41",
+  "datasheet_url": "//mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7833/ZM4749A%20LL-41.PDF",
+  "product_url": "https://www.digikey.de/en/products/detail/shenzhen-slkormicro-semicon-co-ltd/ZM4749A/28143008",
+  "lifecycle_status": "Active",
+  "source": "digikey",
+  "schema_version": "1.0",
+  "params": {
+   "mounting_type": "SMD",
+   "operating_temp_max": 175.0,
+   "operating_temp_min": 175.0,
+   "package": "LL-41",
+   "power_max": 1.0,
+   "reverse_leakage": 5.0,
+   "reverse_leakage_vr": 18.2,
+   "tolerance": 5.0,
+   "vf": 1.2,
+   "vf_if": 0.2,
+   "vf_points": [
+    {
+     "vf": 1.2,
+     "if": 0.2
+    }
+   ],
+   "zener_impedance": 25.0,
+   "zener_voltage": 24.0
   }
  },
  {

@@ -24,8 +24,13 @@ Datengetrieben aus dem Factsheet-Abschnitt `mode_straps:` (v2):
                 oder über einen Serienwiderstand) an einem aktiven Bauteil, das ihn
                 zur Laufzeit setzt (TPS388 WDE: Design-Intent HOST_CONTROLLED). Nur Einträge mit
                 `driven` suchen nach Treibern — blattübergreifend im Netzmodell.
+                `pin:<Name>` = der Strap liegt an einem anderen Pin desselben ICs, direkt
+                oder über einen Widerstand (INA226 A0 an SDA, CH340X Pin 6 über R an Pin 5);
+                das geht vor dem Pegel des Netzes.
   - default   : Option bei Float (interne Pull-Widerstände)
-  - float_level (opt): wohin ein floatender Strap intern zieht (low|high, Default low)
+  - float_level (opt): wohin ein floatender Strap intern zieht (low|high, Default low);
+                als Dict je Strap, wenn die internen Pulls verschieden sind (ESP32: GPIO0
+                Pull-up, GPIO2 Pull-down)
   - presence  (opt): "required" -> floatender Strap ist ein FEHLER (z.B. BOOT0)
   - pin_kind  (opt): "level" -> KEIN Strap, sondern ein Steuereingang, dessen Pegel
                 dauerhaft gilt: fest nach VDD/GND gelegt oder vom Controller gesetzt
@@ -44,7 +49,7 @@ import os
 from checklib import (SEV, plain_index, comp_pin_nets,
                       passive_at_pin, val_match, is_gnd_net, mode_matches,
                       is_rail_net as _is_power_net, pins_named, fmt_ohm as _rfmt,
-                      PASSIVE_TWO_POLES)
+                      PASSIVE_TWO_POLES, make_normalizer)
 from findings import make_finding, sort_refs, OK
 
 CHECKER = "config_pin_check"                    # Endung "_check" -> Dock zeigt "config_pin"
@@ -74,6 +79,13 @@ def _ic_pin_names(l1, ic):
         if c.get("refdes") == ic:
             return {(p.get("pin_name") or "").upper() for p in c.get("pins", [])}
     return set()
+
+
+def _symbol_names(ic_pins, names, norm):
+    """Pin-Namen im Symbol zu den Strap-Namen des Factsheets: der Name selbst oder ein
+    `function_aliases`-Eintrag („GPIO0/ADC2_CH1/…“ → IO0)."""
+    want = {str(n).upper() for n in names}
+    return sorted(p for p in ic_pins if p and (p in want or norm(p) in want))
 
 
 def _strap_resistors(idx, ic, nets):
@@ -117,12 +129,13 @@ def _level_of(idx, ic, nets):
     return "ambiguous"
 
 
-def _uses_driven(entry):
-    """Kennt die Kodierung den Pegel `driven` (Pin von einem Controller-Port gesetzt)?
-    Nur dann wird nach Treibern gesucht — Doppelfunktions-Straps (ADIN1100: RX_CLK am
-    MCU) hängen auch an einem IC, werden dort aber als Strap gelesen."""
+def _uses_driven(entry, strap=None):
+    """Kennt die Kodierung den Pegel `driven` (Pin von einem Controller-Port gesetzt) —
+    für irgendeinen bzw. für diesen Strap? Nur dann wird nach Treibern gesucht —
+    Doppelfunktions-Straps (ADIN1100: RX_CLK am MCU, ESP32: GPIO2 am SD-Slot) hängen
+    auch an einem IC, werden dort aber als Strap gelesen."""
     return any(lvl == "driven" for enc in (entry.get("encoding") or {}).values()
-               for lvl in (enc or {}).values())
+               for k, lvl in (enc or {}).items() if strap is None or k == strap)
 
 
 def _drivers(model, ic, pin_funcs):
@@ -149,14 +162,43 @@ def _drivers(model, ic, pin_funcs):
     return out
 
 
+def _float_level(entry, strap):
+    """Ruhepegel eines offenen Straps (interner Pull): Wert oder Dict je Strap."""
+    flt = entry.get("float_level", "low")
+    return flt.get(strap, "low") if isinstance(flt, dict) else flt
+
+
+def _pin_targets(entry, strap):
+    """Pin-Namen, an denen dieser Strap laut Kodierung liegen kann (`pin:<Name>`)."""
+    return {str(enc.get(strap))[4:] for enc in (entry.get("encoding") or {}).values()
+            if str((enc or {}).get(strap, "")).startswith("pin:")}
+
+
+def _linked_pin(idx, l1, ic, nets, targets, resolve):
+    """Liegt das Strap-Netz an einem der Ziel-Pins des ICs — direkt oder über einen
+    Widerstand? -> `pin:<Name>` oder None. `resolve`: Factsheet-Name -> Symbol-Namen."""
+    comp, net_of, net_nodes = idx
+    for tgt in sorted(targets):
+        tnets = {nm for nm, _ in pins_named(l1, ic, resolve([tgt]))}
+        if nets & tnets:
+            return f"pin:{tgt}"
+        for net in nets:
+            for rd, _pin in net_nodes.get(net, []):
+                c = comp.get(rd) or {}
+                if rd != ic and c.get("kind") == "R" and not c.get("dnp") \
+                        and set(comp_pin_nets(rd, net_of).values()) & tnets:
+                    return f"pin:{tgt}"
+    return None
+
+
 def _actual_option(entry, states):
     """(option, all_float): IST-Option aus den Strap-Pegeln bestimmen."""
     if states and all(s == "float" for s in states.values()):
         return entry.get("default"), True
     if any(s == "ambiguous" for s in states.values()):
         return None, False
-    flt = entry.get("float_level", "low")
-    eff = {k: (v if v in ("high", "low", "driven") else flt) for k, v in states.items()}
+    eff = {k: (v if v in ("high", "low", "driven") or str(v).startswith("pin:")
+               else _float_level(entry, k)) for k, v in states.items()}
     for opt, enc in entry.get("encoding", {}).items():
         if all(eff.get(k) == lvl for k, lvl in enc.items()):
             return opt, False
@@ -177,7 +219,8 @@ def _guidance(entry, option, hints=None):
     for strap, lvl in enc.items():
         pins = entry["straps"][strap]
         pins = "/".join(pins) if isinstance(pins, list) else str(pins)
-        parts.append(f"{pins} {hints.get(lvl, lvl)}")
+        txt = f"an Pin {lvl[4:]}" if str(lvl).startswith("pin:") else hints.get(lvl, lvl)
+        parts.append(f"{pins} {txt}")
     return "; ".join(parts)
 
 
@@ -412,13 +455,14 @@ def check(fs, l1, ic, declared_modes, link_media=None, model=None):
         return out
     idx = plain_index(l1)
     ic_pins = _ic_pin_names(l1, ic)
+    norm = make_normalizer(fs)
+    resolve = lambda names: _symbol_names(ic_pins, names, norm) or list(names)
     hints = fs.get("strap_hints")
 
     for entry in straps:
         mode = entry.get("sets_mode")
         sev = SEV.get(entry.get("criticality"), "WARNUNG")
         states, ball, missing, strap_rs, drivers = {}, None, [], set(), set()
-        driven = _uses_driven(entry)
         all_pins = []
         for p in (entry.get("straps") or {}).values():
             all_pins += p if isinstance(p, list) else [p]
@@ -426,14 +470,17 @@ def check(fs, l1, ic, declared_modes, link_media=None, model=None):
         what = f"Pegel an {'/'.join(all_pins)}" if level_pin else "Strap"
         for name, pin_funcs in (entry.get("straps") or {}).items():
             pf = pin_funcs if isinstance(pin_funcs, list) else [pin_funcs]
-            if ic_pins and not any(p.upper() in ic_pins for p in pf):
+            if ic_pins and not _symbol_names(ic_pins, pf, norm):
                 missing.append(pf)                      # kein Kandidat ist ein Pin des ICs
-            hits = pins_named(l1, ic, pf)
+            hits = pins_named(l1, ic, resolve(pf))
             nets = {nm for nm, _ in hits}
             ball = ball or (hits[0][1] if hits else None)
             states[name] = _level_of(idx, ic, nets)
+            linked = _linked_pin(idx, l1, ic, nets, _pin_targets(entry, name), resolve)
+            if linked:                              # Pin-Verbindung geht vor dem Netzpegel
+                states[name] = linked
             strap_rs |= _strap_resistors(idx, ic, nets)
-            drv = _drivers(model or l1, ic, pf) if driven else set()
+            drv = _drivers(model or l1, ic, resolve(pf)) if _uses_driven(entry, name) else set()
             if drv:                                 # Port gewinnt, ein Pull ist nur der Reset-Pegel
                 states[name] = "driven"
                 drivers |= drv
@@ -498,6 +545,9 @@ def check(fs, l1, ic, declared_modes, link_media=None, model=None):
                 emit(OK, f"{mode} = {actual} verifiziert ({'Pull' if level_pin else 'Strap'} "
                          f"{', '.join(sort_refs(strap_rs))} "
                          f"passt zu project.cix).", refs=strap_rs)
+            else:                                   # ohne Widerstand fest verdrahtet
+                emit(OK, f"{mode} = {actual} verifiziert (fest verdrahtet, passt zu "
+                         f"project.cix).")
         else:
             emit(sev, f"{mode}: {what} ergibt '{actual}', project.cix sagt '{decl}' — angleichen. "
                       f"Für '{decl}': {_guidance(entry, decl, hints)}.")

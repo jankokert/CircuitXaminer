@@ -186,6 +186,22 @@ def calculation():
     return _icon(pm, p)
 
 
+def factsheet():
+    """Factsheet: Fakten im Fenster, geprüfte mit Haken, ungeprüfte als offener Punkt."""
+    pm, p = _canvas()
+    _panel(p, "#2a8a7a")
+    for i, y in enumerate((29, 39, 49)):
+        if i < 2:
+            _pen(p, "#259248", 4.0, Qt.RoundCap)
+            p.drawPolyline(QPolygonF([QPointF(11, y), QPointF(15, y + 3), QPointF(21, y - 3)]))
+        else:
+            _pen(p, "#d08a00", 3.0)
+            p.drawEllipse(QPointF(16, y), 3.5, 3.5)
+        _pen(p, "#9aa3ab", 4.0, Qt.RoundCap)
+        p.drawLine(QPointF(28, y), QPointF(52, y))
+    return _icon(pm, p)
+
+
 # ------------------------------------------------------- Sonstiges
 def _moon(p, color, bg):
     path = QPainterPath()

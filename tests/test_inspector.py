@@ -35,7 +35,27 @@ def test_unbekannte_zeilenart_wird_abgewiesen():
 @pytest.fixture(autouse=True)
 def _ohne_factsheet_suche(monkeypatch):
     """Bestellschlüssel nicht über die echten Factsheets suchen (Test ohne Wissen)."""
-    monkeypatch.setattr(part_props, "order_code_group", lambda comp, row: None)
+    monkeypatch.setattr(part_props, "factsheet_hit", lambda comp, row: None)
+
+
+def test_pinning_abschnitt(monkeypatch):
+    """Pinning: Gehäuse des Bondings und Stand im Online-Puffer, ohne die Pin-Liste."""
+    import checker_registry
+    import pinout_fetch
+    from partsdb import cli
+    monkeypatch.setattr(cli, "get_pinouts", lambda mpn: [])
+    assert part_props.part_sheet(_comp()).group("pinning") is None          # Widerstand
+    s = part_props.part_sheet(_comp(kind="SEMI"), known_mpn="S4X8BSRP")
+    assert [(f.label, f.text) for f in s.group("pinning").fields] == [
+        ("Bonding (Factsheet)", "kein Factsheet"), ("Online-Puffer", "kein Datensatz")]
+    monkeypatch.setattr(checker_registry, "factsheet_bonding",
+                        lambda fs, m: {"label": "", "package": "SOT89",
+                                       "pins": {"1": "K", "2": "A", "3": "G"}})
+    monkeypatch.setattr(pinout_fetch, "buffer_state",
+                        lambda recs, src: ("SOT-89, abgerufen 2026-12-18 · ungeprüft", True))
+    g = part_props.pinning_group(_comp(kind="SEMI"), ({}, {}, None), "S4X8BSRP")
+    assert [f.text for f in g.fields] == [
+        "Gehäuse SOT89 · 3 Pins", "EasyEDA: SOT-89, abgerufen 2026-12-18 · ungeprüft"]
 
 
 def _comp(**kw):
@@ -97,6 +117,14 @@ def test_ex_im_cad_nur_bei_abweichung():
     assert ("Ex im CAD", "docu") in [(f.label, f.value) for f in diff.fields]
 
 
+def test_footprint_und_seite_nur_mit_pcb():
+    ohne = part_props.part_group(_comp())
+    assert "Footprint" not in [f.label for f in ohne.fields]
+    mit = part_props.part_sheet(_comp(), layout={"footprint": "SOT89", "side": "bottom"})
+    fields = [(f.label, f.value) for f in mit.group("part").fields]
+    assert ("Footprint", "SOT89") in fields and ("Bestückseite", "unten") in fields
+
+
 def test_db_qualifizierer_ins_label():
     g = part_props.db_group({"mpn": "X", "params": {"supply_voltage_max": 5.5}}, None)
     assert ("supply voltage (max)", "5.5") in [(f.label, f.text) for f in g.fields]
@@ -137,7 +165,10 @@ def test_netz_gruppen_und_reihenfolge():
     s = _netinfo().net_sheet("+3V3")
     assert s.subject == im.Subject("net", "+3V3") and s.title == "Netz +3V3"
     assert [g.id for g in s.groups] == ["net.func", "net.ex", "net.potential", "net.topology"]
-    assert s.group("net.func").fields[0].value.startswith("3,3 V")
+    soll = s.group("net.func").fields[0]                 # einstellbar wie unter Spannungs-Rails
+    assert soll.label == "Sollspannung" and soll.value is None
+    assert soll.hint == "erkannt 3,3 V · aus dem Netznamen" and soll.action is None
+    assert soll.target == im.Target("rails", ("+3V3",))
     pins = s.group("net.topology").fields[1].value
     assert pins == "2: C2.1, U10.2"                      # natürlich sortiert
 
@@ -199,15 +230,15 @@ import project_props                                      # noqa: E402
 
 
 def test_projekt_lesen_und_einstellen_in_einer_liste():
-    man = {"project": "Board A", "inputs": {"schematic": "../a.sch", "schematic_type": "pulsonix"},
+    man = {"project": "Board A", "inputs": {"schematic": "../a.sch", "cad_type": "pulsonix"},
            "power": {"v_tol_default": 0.05, "rail_voltages": {"+5V": 5.0}}}
     s = project_props.project_sheet(man, "C:/x/xaminer", input_exists=lambda d: True)
     assert s.title == "Board A" and s.subject == im.Subject("project")
     ids = [g.id for g in s.groups]
     assert ids[:2] == ["project", "project.data"] and "project.import" in ids
     power = s.group("project.power")
-    assert [f.target.path for f in power.fields] == [("power", "v_tol_default"),
-                                                     ("power", "rail_voltages", "+5V")]
+    # die Schienen stellt der Navigator-Eintrag „Spannungs-Rails“ ein, nicht diese Liste
+    assert [f.target.path for f in power.fields] == [("power", "v_tol_default")]
     zo = s.group("project.import").fields[0]
     assert zo.target.path == ("import", "zero_ohm_short") and zo.value == "l1"
     assert "✓" in s.group("project.inputs").fields[0].value
@@ -296,7 +327,7 @@ def test_einstellungen_als_zeilen():
 
 
 def test_projekt_loetstopplack_nur_mit_layout():
-    man = {"project": "Board A", "inputs": {"schematic": "a.sch", "schematic_type": "pulsonix"}}
+    man = {"project": "Board A", "inputs": {"schematic": "a.sch", "cad_type": "pulsonix"}}
     s = project_props.project_sheet(man, "C:/x/xaminer")
     assert s.group("project.pcb") is None                         # ohne Layout keine Platine
     man["inputs"]["layout"] = "a.pcb"
@@ -306,3 +337,45 @@ def test_projekt_loetstopplack_nur_mit_layout():
     man["pcb"] = {"solder_mask": "red"}
     assert project_props.project_sheet(man, "C:/x/xaminer").group("project.pcb") \
         .fields[0].value == "red"
+
+
+def test_rail_eingabe_lesen_und_schreiben():
+    assert project_props.parse_rail_text("3,3") == (3.3, None)
+    assert project_props.parse_rail_text("9,6…15 V") == ({"min": 9.6, "max": 15.0}, None)
+    assert project_props.parse_rail_text("15 (9.6..15)") == ({"nom": 15.0, "min": 9.6, "max": 15.0}, None)
+    assert project_props.parse_rail_text("  ") == (None, None)          # Erklärung entfällt
+    for bad in ("drei", "16 (9,6…15)", "5…3"):
+        assert project_props.parse_rail_text(bad)[1], bad
+    for v in (3.3, {"min": 2.1, "max": 3.3}, {"nom": 15, "min": 9.6, "max": 15}):
+        assert project_props.parse_rail_text(project_props.rail_text(v))[0] == v
+
+
+def test_spannungs_rails_je_bezugspotential():
+    model = {"potentials": {"nets": {
+                 "3V3": {"role": "supply", "domain": "GND"},
+                 "VDD_ISO": {"role": "supply", "domain": "GND_ISO"},
+                 "VBUS": {"role": "supply", "domain": "GND"},
+                 "GND": {"role": "ground", "domain": "GND"}}},
+             "net_attrs_functional": {
+                 "3V3": {"v_nom": 3.3, "origin": "netzname", "intent": True},
+                 "$12": {"v_nom": 3.048, "origin": "fb_teiler:U5", "intent": False},
+                 "VBUS": {"v_nom": 5.0, "v_min": 4.4, "v_max": 5.5, "range": "deklariert",
+                          "origin": "deklariert", "intent": True}}}
+    man = {"power": {"rail_voltages": {"VBUS": {"nom": 5.0, "min": 4.4, "max": 5.5}, "ALT": 12}}}
+    s = project_props.rails_sheet(man, model)
+    assert s.subject == im.Subject("rails")
+    assert [g.title for g in s.groups] == ["Gerechnete und vorgeschlagene Spannungen", "Bezug GND (2)",
+                                           "Bezug GND_ISO (1)", "Bezug unbekannt (1)",
+                                           "Nicht im Schaltplan (1)"]
+    gnd = {f.label: f for f in s.group("rails.Bezug GND").fields}
+    assert gnd["3V3"].hint == "erkannt 3,3 V · aus dem Netznamen"    # Intent: nichts zu übernehmen
+    assert gnd["3V3"].value is None and gnd["3V3"].action is None
+    assert gnd["VBUS"].value == "5 (4,4…5,5)" and gnd["VBUS"].action is None
+    reg = s.group("rails.Bezug unbekannt").fields[0]                 # gerechneter Regler-Ausgang
+    assert reg.label == "$12" and reg.arg == "3,048" and reg.action_label == "Übernehmen"
+    iso = s.group("rails.Bezug GND_ISO").fields[0]
+    assert iso.hint.startswith("unbekannt") and iso.action is None
+    (btn,) = s.group("rails.adopt").fields
+    assert btn.arg == {"$12": "3,048"}
+    assert s.status[0] == "warn"                                     # VDD_ISO ohne Spannung
+

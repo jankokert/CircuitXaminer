@@ -7,9 +7,10 @@ jeden Schritt der Checker-Liste (`checker_registry.STEPS`). Darin steht alles, w
 Checker lesen darf:
 
   Eingaben     proj_dir, project, manifest, instances, conv, ex_spec, exbom,
-               schematic_path, schematic_type, csv_path, pin_maps
+               schematic_path, schematic_format, csv_path, pin_maps
   Modell       sheets (L1 je Blatt), refdes_sheet, model (globales Netzmodell, darf
-               None sein), g2 (L2-Graph, darf None sein)
+               None sein), g2 (L2-Graph, darf None sein), layout() (Bestückungsplan,
+               darf None sein)
   Ergebnisse   data[<Schlüssel>] — Zwischenergebnisse der Schritte, die spätere
                Schritte oder der Report brauchen (dividers, levels, domains …)
   Befunde      findings — kanonisch (findings.py), in Laufreihenfolge
@@ -25,6 +26,7 @@ import os
 import re
 import json
 
+import build_layout
 import channels as channelslib
 import findings as findingslib
 import project_file
@@ -43,7 +45,7 @@ class ProjectContext:
     def __init__(self, *, proj_dir, project, manifest, conv, ex_spec, exbom, schematic_path,
                  csv_path, pin_maps, sheets, refdes_sheet, model, g2, gate,
                  factsheet_dir, repo, model_path, load_factsheet, progress=None,
-                 schematic_type=None):
+                 schematic_format=None):
         self.proj_dir = proj_dir
         self.project = project
         self.manifest = manifest or {}
@@ -56,7 +58,7 @@ class ProjectContext:
         self.ex_spec = ex_spec
         self.exbom = exbom
         self.schematic_path = schematic_path
-        self.schematic_type = schematic_type              # schematic_source.TYPES-Schlüssel
+        self.schematic_format = schematic_format          # schematic_source.TYPES-Schlüssel
         self.csv_path = csv_path
         self.pin_maps = list(pin_maps or [])
         self.sheets = sheets
@@ -110,6 +112,19 @@ class ProjectContext:
             if c["id"] not in seen:
                 seen.add(c["id"])
                 self.calcs.append({**c, "sheet": c.get("sheet") or sheet})
+
+    def layout(self):
+        """Layout-Modell des Bestückungsplans (`import_L1/<Projekt>_layout.json`,
+        docs/layout-schema.md) oder None ohne Layout — einmal je Lauf gelesen."""
+        if "_layout" not in self.__dict__:
+            self._layout = None
+            if (self.manifest.get("inputs") or {}).get("layout"):
+                path = build_layout.model_path(
+                    os.path.join(self.proj_dir, project_file.IMPORT_L1), self.project)
+                if os.path.isfile(path):
+                    with open(path, encoding="utf-8") as fh:
+                        self._layout = json.load(fh)
+        return self._layout
 
     def findings_of(self, checker):
         return [f for f in self.findings if f.get("checker") == checker]

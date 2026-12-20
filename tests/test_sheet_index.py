@@ -5,6 +5,7 @@ import pytest
 
 from sheet_index import SheetIndex, flag_attachments
 import net_info
+import netlevels
 
 
 @pytest.fixture
@@ -59,8 +60,8 @@ def test_flag_attachments_folgt_der_leitung(proj):
 
 
 def test_net_info_texte():
-    assert net_info.origin_text("propagiert:3V3>L1") == "über 3V3 → L1"
-    assert net_info.origin_text("fb_teiler:U5") == "gerechnet am Regler U5"
+    assert netlevels.origin_text("propagiert:3V3>L1") == "über 3V3 → L1"
+    assert netlevels.origin_text("fb_teiler:U5") == "gerechnet am Regler U5"
     assert net_info.volt(3.3) == "3,3 V"
     assert net_info.potential_text({"role": "ground", "symbol": True}) == "Masse  (Symbol)"
     assert net_info.potential_text({"role": None}) is None

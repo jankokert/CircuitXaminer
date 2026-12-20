@@ -3,6 +3,17 @@ import pytest
 
 import calcengine
 import voltage_divider_check as vdc
+import netlevels
+
+
+def _vdc(sheets, *args, **kw):
+    """Teiler-Check mit der Spannungsebene der Blätter (wie im Runner: ohne gerechnete
+    Regler-Ausgänge)."""
+    levels = {}
+    for l1 in sheets.values():
+        levels.update(netlevels.build(l1, tol=(args[0] or {}).get("v_tol_default")
+                                      if args else None)[0])
+    return vdc.check(sheets, *args, levels=levels, **kw)
 from findings import OK
 
 
@@ -36,11 +47,11 @@ def _l1(top="+24V", mid="AIN_2V2", pin="AIN0", r1=100e3, r2=10e3):
 
 
 def test_checker_bindet_messteiler():
-    res = vdc.check({"S": _l1()})
+    res = _vdc({"S": _l1()})
     (c,) = res["calcs"]
     assert c["id"] == "divider_tap@R1" and c["template"] == "divider_tap"
     assert c["refs"] == {"R_top": ["R1"], "R_bot": ["R2"], "IC": ["U5"]}
-    assert c["sources"]["V_in"] == "+24V · Netzname"
+    assert c["sources"]["V_in"] == "+24V · Spannungsebene (aus dem Netznamen)"
     assert c["sources"]["V_mid,soll"] == "AIN_2V2 · Netzname" and c["verdict"] == OK
     div = [f for f in res["findings"] if f["tag"] == "DIV"]
     assert {f["level"] for f in div} == {"INFO", OK}
@@ -48,20 +59,20 @@ def test_checker_bindet_messteiler():
 
 
 def test_checker_namens_gegenprobe_aus_der_rechnung():
-    res = vdc.check({"S": _l1(mid="AIN_3V0")})
+    res = _vdc({"S": _l1(mid="AIN_3V0")})
     warn = [f for f in res["findings"] if f["level"] == "WARNUNG"]
     assert warn and "suggeriert 3 V" in warn[0]["msg"] and res["calcs"][0]["verdict"] == "WARNUNG"
     saved = {"divider_tap@R1": {"annahmen": {"V_mid,soll": "2,2 V"}}}
-    res = vdc.check({"S": _l1(mid="AIN_3V0")}, saved=saved)
+    res = _vdc({"S": _l1(mid="AIN_3V0")}, saved=saved)
     ok = [f for f in res["findings"] if f["level"] == OK]
     assert ok and "(Projektdatei)" in ok[0]["msg"]
 
 
 def test_ohne_soll_und_mit_schwellbereich():
     """Abgriff ohne Spannung im Namen: Rechnung ohne Urteil; Schwellbereich: keine Rechnung."""
-    res = vdc.check({"S": _l1(mid="AIN_SNS")})
+    res = _vdc({"S": _l1(mid="AIN_SNS")})
     assert res["calcs"][0]["verdict"] is None
-    res = vdc.check({"S": _l1(mid="EN_1V18_1V23")})
+    res = _vdc({"S": _l1(mid="EN_1V18_1V23")})
     assert not res["calcs"]
-    res = vdc.check({"S": _l1(top="VIN")})                 # Eingangsspannung unbekannt
+    res = _vdc({"S": _l1(top="VIN")})                 # Eingangsspannung unbekannt
     assert not res["calcs"]

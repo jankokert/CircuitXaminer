@@ -1,0 +1,34 @@
+# CC2824 — stromkompensierte Drossel, zwei Wicklungen (Laird)
+# Welche Pins eine Wicklung bilden und wo sie beginnt, steht nur im Datenblatt.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Laird"
+category: "Stromkompensierte Drossel (2 Leitungen, SMD)"
+datasheet: CC2824E474R-10_datasheet       # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Stromkompensierte Drossel mit zwei Wicklungen für Signal- und Versorgungsleitungen,
+  470 µH bei 100 kHz, 0,7 A, 80 V DC, Prüfspannung Wicklung–Wicklung 750 V AC.
+factsheet_status: "aus dem Datenblatt erfasst (Rev. H), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "CC2824<value>R-10"
+part_options:
+  value:
+    meaning: "Induktivität (Gleichtakt)"
+    values: {"E474": "470 µH"}
+
+# Wicklungen: Pin-Paare, die intern verbunden sind; `dot` = Wicklungsanfang.
+# function common_mode = stromkompensiert: jede Wicklung liegt in Reihe in einer Leitung,
+# beide Leitungen treten am Punkt ein (gleiche Seite der Schaltung).
+windings:
+  function: common_mode
+  coils:
+    - pins: ["1", "4"]
+      dot: "1"
+    - pins: ["2", "3"]
+      dot: "2"
+  sources: [{cite: CC2824E474R-10_datasheet, at: {page: 1, table: "Electrical Specification", note: "Test Leads 1-4/2-3; Schaltbild mit Punkten an 1 und 2"}}]
+
+sources:
+  - {cite: CC2824E474R-10_datasheet, at: {page: 1, table: "Electrical Specification"}}
+last_updated: "2026-12-18"

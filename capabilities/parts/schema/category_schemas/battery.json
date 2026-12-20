@@ -1,0 +1,38 @@
+{
+  "category": "battery",
+  "type": "battery",
+  "version": "1.0",
+  "description": "Batterien und Akkus als Bauteil auf der Platine (Digikey 'Batteries Non-Rechargeable (Primary)' und 'Batteries Rechargeable (Secondary)'): Knopfzellen (CR2032 …), Rundzellen, Packs mit Lötfahnen oder Stecker. Die Nennspannung ist die Spannung, die die Spannungsebene als Vorschlag für die versorgte Schiene nimmt. Abgrenzung: Batteriehalter ohne Zelle sind Steckverbinder, Lade-ICs gehören zu battery_charger.",
+  "inherit": [
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "passive.rated_voltage"
+  ],
+  "overrides": {
+    "passive.rated_voltage": {
+      "required": true,
+      "description": "Nennspannung der Zelle bzw. des Packs (Digikey 'Voltage - Rated'), z. B. 3,0 V für CR2032, 3,6 V für Lithium-Thionylchlorid."
+    }
+  },
+  "fields": {
+    "battery_chemistry": {
+      "type": "string",
+      "enum": ["li-mno2", "li-socl2", "li-cfx", "alkaline", "silver-oxide", "zinc-air", "li-ion", "lifepo4", "nimh", "nicd", "lead-acid"],
+      "description": "Zellchemie (Digikey 'Battery Chemistry'). Primär: li-mno2 = Lithium-Mangandioxid (CR…), li-socl2 = Lithium-Thionylchlorid (ER…), li-cfx = Lithium-Kohlenstoffmonofluorid (BR…), alkaline, silver-oxide, zinc-air. Wiederaufladbar: li-ion (mit Li-Polymer), lifepo4, nimh, nicd, lead-acid."
+    },
+    "cell_size": {
+      "type": "string",
+      "description": "Zellgröße bzw. Bauform nach Norm oder Hersteller (Digikey 'Battery Cell Size'), z. B. 'CR2032', 'AA', '1/2 AA'."
+    },
+    "capacity": {
+      "type": "number",
+      "unit": "mAh",
+      "description": "Nennkapazität (Digikey 'Capacity')."
+    },
+    "termination": {
+      "type": "string",
+      "description": "Anschlussart (Digikey 'Termination Style'), z. B. 'Solder Tabs', 'PC Pins', 'Wire Leads'."
+    }
+  }
+}

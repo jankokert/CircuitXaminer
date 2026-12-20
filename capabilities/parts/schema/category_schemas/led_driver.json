@@ -1,0 +1,55 @@
+{
+  "category": "led_driver",
+  "type": "ic",
+  "version": "1.0",
+  "description": "LED-Treiber (Digikey 'LED Drivers'): stellen den Strom durch eine oder mehrere LEDs ein, linear (Stromquelle je Kanal) oder schaltend (Boost/Buck für LED-Ketten, Hintergrundbeleuchtung). Abgrenzung: allgemeine DC/DC-Wandler regeln eine Spannung und gehören zu 'dcdc_converter'.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.output_voltage_max",
+    "power.output_current_max"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "general.channels": {
+      "description": "Anzahl der LED-Ausgänge (Kanäle)."
+    },
+    "power.output_current_max": {
+      "description": "Strom je Kanal; bei Schaltreglern der Schalterstrom (Digikey 'Current - Output / Channel')."
+    },
+    "power.output_voltage_max": {
+      "description": "Größte Ausgangsspannung (bei Boost-Treibern die Spannung der LED-Kette)."
+    }
+  },
+  "fields": {
+    "topology": {
+      "type": "string",
+      "enum": [
+        "linear",
+        "buck",
+        "boost",
+        "buck-boost",
+        "sepic",
+        "flyback",
+        "charge-pump"
+      ],
+      "description": "Linear = Stromquelle ohne Schaltregler; sonst die Wandlertopologie wie bei 'dcdc_converter'."
+    },
+    "switching_freq": {
+      "type": "number",
+      "unit": "kHz",
+      "description": "Schaltfrequenz (nur schaltende Treiber)."
+    },
+    "dimming": {
+      "type": "string",
+      "description": "Dimmverfahren laut Digikey, z.B. 'Analog, PWM'."
+    }
+  }
+}

@@ -12,16 +12,35 @@ Sprünge:
   - Mitlaufen: ist der Betrachter gezeigt, folgt die Markierung der Bauteilauswahl
     (Bestückungsplan im eigenen Fenster, Suchfeld); beim Öffnen einer Seite wird die
     aktuelle Auswahl markiert, wenn sie dort steht.
+  - Fundstelle zeigen (`show_source`): eine Quelle {cite, at, quote} aus Factsheet,
+    Befund oder Rechnung — Datenblatt aus dem Literatur-Katalog im selben Betrachter
+    öffnen (Schlüssel `lit:<cite>`), Stelle suchen (`citations.locate`), Seite zeigen und
+    markieren. Fehlt die PDF, fragt die App, ob sie sie laden soll.
+  - „Zurück“ (Werkzeugleiste des Betrachters): wieder die Ansicht davor (Schaltplan bzw.
+    Bestückungsplan) — etwa nach einer Fundstelle aus dem Dock „Rechnung“.
 """
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QProgressDialog
+from PySide6.QtWidgets import QApplication, QInputDialog, QMenu, QMessageBox, QProgressDialog
 
+import bibliography
+import citations
 import doclibrary
 import docfetch
 import project_file
 import project_yaml
 import projectdocs
 from pdf_panel import PdfPanel
+
+
+LIT_PREFIX = "lit:"            # Schlüssel eines Katalog-Dokuments im Betrachter
+
+
+def _size_text(size):
+    """Byte -> „2,7 MB“."""
+    if not size:
+        return ""
+    mb = int(size) / 1e6
+    return (f"{mb:.1f} MB" if mb >= 1 else f"{int(size) // 1000} kB").replace(".", ",")
 
 
 class DocumentsMixin:
@@ -32,11 +51,28 @@ class DocumentsMixin:
         self.doc_panel.search_requested.connect(self._search_in_document)
         self.doc_panel.external_requested.connect(
             lambda: self.doc_panel.path and self._open_local(self.doc_panel.path))
+        self.doc_panel.back_requested.connect(self._leave_document)
         self.central.addWidget(self.doc_panel)
+        self._doc_return = None            # Ansicht vor dem Betrachter (für „Zurück“)
         self.view.selection_changed.connect(lambda *_: self._follow_in_document())
 
     def _document_shown(self):
         return self.central.currentWidget() is self.doc_panel
+
+    def _show_document_panel(self):
+        """Betrachter in die zentrale Fläche; die Ansicht davor merkt sich „Zurück“."""
+        cur = self.central.currentWidget()
+        if cur is not self.doc_panel:
+            self._doc_return = cur
+        self.central.setCurrentWidget(self.doc_panel)
+
+    def _leave_document(self):
+        """„Zurück“: die Ansicht vor dem Betrachter wieder zeigen (Schaltplan bzw.
+        Bestückungsplan); sitzt der Plan inzwischen im eigenen Fenster, den Schaltplan."""
+        back = self._doc_return
+        if back is None or back is self.doc_panel or self.central.indexOf(back) < 0:
+            back = self.view
+        self.central.setCurrentWidget(back)
 
     def _project_documents(self):
         return projectdocs.resolve(self._manifest(), page_count=projectdocs.page_count)
@@ -54,7 +90,7 @@ class DocumentsMixin:
                 f"{key}: " + ("nicht im Literatur-Katalog." if entry is None or not entry["known"]
                               else "noch nicht geladen — Rechtsklick ▸ Herunterladen."))
             return False
-        self.central.setCurrentWidget(self.doc_panel)     # erst zeigen, dann einpassen
+        self._show_document_panel()                       # erst zeigen, dann einpassen
         if not self.doc_panel.open(key, entry["path"], entry["label"], page):
             self.statusBar().showMessage(f"{entry['label']}: PDF nicht lesbar.")
             return False
@@ -91,7 +127,8 @@ class DocumentsMixin:
         """Mitlaufen: Auswahl (`comps`, sonst die des Schaltplans) im gezeigten Dokument
         markieren. `switch_page`: steht das Bauteil auf einer anderen Seite desselben
         Dokuments, dorthin wechseln."""
-        if not self._document_shown() or not self.doc_panel.key:
+        if (not self._document_shown() or not self.doc_panel.key
+                or self.doc_panel.key.startswith(LIT_PREFIX)):   # Datenblatt: Fundstelle bleibt
             return
         comps = self.view.selected_comps() if comps is None else comps
         if not comps:
@@ -206,10 +243,14 @@ class DocumentsMixin:
         self.statusBar().showMessage(f"{key}: Verknüpfung entfernt (die Datei bleibt).")
 
     def _fetch_document(self, key):
-        """Dokument in die Bibliothek laden (mit Fortschritt, abbrechbar)."""
+        """Projekt-Dokument laden (Navigator ▸ Herunterladen) und zeigen."""
         doc = doclibrary.load_catalog().get(key)
-        if not doc:
-            return
+        if doc and self._download(key, doc):
+            self._documents_changed()
+            self._open_document(key)
+
+    def _download(self, key, doc):
+        """Dokument in die Bibliothek laden (mit Fortschritt, abbrechbar) -> True bei Erfolg."""
         dlg = QProgressDialog(f"{projectdocs.label(key, doc)} wird geladen …", "Abbrechen",
                               0, 0, self)
         dlg.setWindowModality(Qt.WindowModal)
@@ -226,8 +267,75 @@ class DocumentsMixin:
         finally:
             dlg.close()
         if res["status"] == docfetch.OK:
-            self._documents_changed()
-            self._open_document(key)
-        else:
-            self.statusBar().showMessage(f"{projectdocs.label(key, doc)}: {res['status']} "
-                                         f"— {res['message']}")
+            return True
+        self.statusBar().showMessage(f"{projectdocs.label(key, doc)}: {res['status']} "
+                                     f"— {res['message']}")
+        return False
+
+    # ------------------------------------------------------------ Fundstelle zeigen
+    def show_source(self, src):
+        """Quelle {cite, at: {page, table|figure|section …}, quote} im internen Betrachter:
+        Datenblatt öffnen, Stelle suchen, Seite zeigen und markieren; Ergebnis in der
+        Statuszeile. Fehlt die PDF: nachfragen und laden. -> True, wenn das Dokument
+        gezeigt wird."""
+        src = src or {}
+        cite = src.get("cite")
+        catalog = bibliography.load_documents()
+        doc = catalog.get(cite) if cite else None
+        if not doc:
+            self.statusBar().showMessage(
+                f"{cite}: nicht im Literatur-Katalog (knowledge/documents.yaml)." if cite
+                else "Quelle ohne Zitierschlüssel — nichts zu öffnen.")
+            return False
+        name = projectdocs.label(cite, doc)
+        path = doclibrary.local_path(doc)
+        if not path:
+            if not self._offer_download(cite, doc):
+                return False
+            path = doclibrary.local_path(doc)
+            if not path:
+                return False
+        offset = doc.get("page_offset", 0) or 0
+        key = LIT_PREFIX + cite
+        guess = citations.pdf_index(src.get("at"), offset)
+        if guess is None:                                 # ohne Seite: bleiben bzw. Seite 1
+            guess = self.doc_panel.page if self.doc_panel.key == key else 0
+        self._show_document_panel()                       # erst zeigen, dann einpassen
+        if not self.doc_panel.open(key, path, name, guess):
+            self.statusBar().showMessage(f"{name}: PDF nicht lesbar.")
+            return False
+        if not src.get("at") and not src.get("quote"):    # nur das Dokument (Bauteil-Menü)
+            self.doc_panel.mark([], reveal=False)
+            self.statusBar().showMessage(name)
+            return True
+        pdf = self.doc_panel.document()
+        cache = getattr(self, "_cite_cache", None)
+        if not cache or cache[0] is not pdf:              # gelesene Seiten je offener PDF
+            cache = self._cite_cache = (pdf, {})
+        res = citations.locate(pdf, src, offset, cache[1])
+        if res["page_index"] is not None:
+            self.doc_panel.show_page(res["page_index"])
+        self.doc_panel.mark(res["rects"], reveal=bool(res["rects"]))
+        if not res["rects"]:
+            self.doc_panel.view.fit()
+        self.statusBar().showMessage(
+            f"{bibliography.source_label(src, catalog)} — {citations.describe(res)}")
+        return True
+
+    def _offer_download(self, cite, doc):
+        """Fehlende PDF: „Dokument X (2,7 MB) laden?“ -> geladen? Ohne Online-Quelle nur
+        eine Meldung, wo die Datei hingehört."""
+        name = projectdocs.label(cite, doc)
+        if not doclibrary.online_url(doc):
+            where = doclibrary.expected_path(doc)
+            QMessageBox.information(
+                self, "Dokument fehlt",
+                f"{name} liegt nicht in der Bibliothek und hat keine Online-Quelle."
+                + (f"\n\nErwartet unter:\n{where}" if where else ""))
+            return False
+        size = _size_text((doc.get("pdf") or {}).get("size"))
+        ask = QMessageBox.question(
+            self, "Dokument laden",
+            f"{name}{f' ({size})' if size else ''} ist noch nicht in der Bibliothek.\n\n"
+            f"Jetzt laden?", QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes)
+        return ask == QMessageBox.Yes and self._download(cite, doc)

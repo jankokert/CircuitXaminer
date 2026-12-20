@@ -355,18 +355,32 @@ def _solve(inst, sug, solver, env):
     sh = inst.spec.sheet
     q = sh.q(sug.var)
     goal = _call(solver["goal"], env)
+    missing = sorted({a for args, _ in solver["fns"] for a in args if env.get(a) is None}
+                     | {a for a in solver["goal"][0] if env.get(a) is None},
+                     key=lambda a: a.name)
+    if missing:
+        names = ", ".join(f"{sh.q(a).label} ({a.name})" for a in missing)
+        return SuggestResult(sug, None, None, q.series, goal, None,
+                             note=f"nicht lösbar: es fehlt {names}")
+    if not solver["fns"]:
+        return SuggestResult(sug, None, None, q.series, goal, None,
+                             note="nicht lösbar: die Gleichung lässt sich nicht nach "
+                                  f"{sug.var.name} umstellen")
     cands = []                                           # (Wert, Index der Lösung)
+    failed = False
     for i, pair in enumerate(solver["fns"]):
         v = _call(pair, env)
         if v is None:
+            failed = True
             continue
         v = complex(v)
         if abs(v.imag) <= 1e-9 * (abs(v.real) + 1e-30):
             cands.append((v.real, i))
     pos = [c for c in cands if c[0] > 0]
     if not cands:
-        return SuggestResult(sug, None, None, q.series, goal, None,
-                             note="nicht lösbar (Eingaben fehlen oder keine reelle Lösung)")
+        note = ("nicht lösbar: die Rechnung teilt mit diesen Eingaben durch null"
+                if failed else "nicht lösbar: mit diesen Eingaben gibt es keine reelle Lösung")
+        return SuggestResult(sug, None, None, q.series, goal, None, note=note)
     if not pos:
         return SuggestResult(sug, max(cands)[0], None, q.series, goal, None,
                              note="nur mit negativem Wert erreichbar — Ziel ohne dieses "

@@ -22,6 +22,7 @@ V_TOLERANCE = 10.0
 
 
 @calc("fb_divider", title="Rückkopplungsteiler am Spannungsregler", chapter=_divider.CHAPTER,
+      mode=_divider.FEEDBACK[0], rank=_divider.FEEDBACK[1],
       roles={"R_top": "Widerstand Ausgang–FB", "R_bot": "Widerstand FB–Masse", "IC": "Regler"},
       main=_divider.MAIN, sources=["Hersteller-Datenblätter: Setting the Output Voltage"])
 def fb_divider(s):

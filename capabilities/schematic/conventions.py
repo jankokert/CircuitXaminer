@@ -112,6 +112,9 @@ class Conventions:
                                for r in (data.get("package_from_name") or [])
                                if isinstance(r, dict) and r.get("regex") and r.get("format")]
         self._ex_marker = data.get("ex_marker") or None
+        # Prüfung der Library ohne Schaltplan (capabilities/checks/library_audit.py):
+        # skip_partitions, contradictions
+        self.library_audit = data.get("library_audit") or {}
         self._footprint_rules = [r for r in ((data.get("footprint_naming") or {}).get("rules")
                                              or []) if isinstance(r, dict)]
         # Älterer Schlüssel 'starpoint_part_regex' (Sternpunkte hießen früher eigens) zählt

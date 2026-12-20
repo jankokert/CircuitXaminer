@@ -2,59 +2,91 @@
 packages.py - Gehäuse als vergleichbare Kennwerte: Familie, Pinzahl, Körpergröße,
 Exposed Pad.
 
-Allgemeines Branchenwissen, deshalb zentral im Code (wie GND/VCC): die Familiennamen und
-ihre Synonyme, das Gehäuse-Schema von Digikey (herstellerübergreifend gleich, z.B.
-„32-LFCSP (5x5)“, „8-SOIC-EP“, „SC-70-6“) und der Vergleich zweier Angaben.
-Kundenspezifisch ist nur die Benennung der Footprints — die Regeln dafür stehen in der
-Library-Konvention (`footprint_naming`, `from_footprint`). Die Codes im Bestellschlüssel
-(TI DCK, ADI CP …) liefern die Herstellerdateien (`specs` je Optionswert).
+Das Branchenwissen (Familien, Standardnamen, Gehäuse-Schema von Digikey wie
+„32-LFCSP (5x5)“, „8-SOIC-EP“, „SC-70-6“) steht im Gehäuse-Katalog
+`knowledge/standards/packages.yaml`; hier nur Lesen und Vergleichen. Ein Footprint-Name
+wird zuerst nach den Regeln der Library-Konvention gelesen (`footprint_naming`, die
+hauseigene Benennung mit Maßen und Pinzahl), sonst an einem Standardnamen des Katalogs
+(„SOT89_TO-243-AA“). Die Codes im Bestellschlüssel (TI DCK, ADI CP …) liefern die
+Herstellerdateien (`specs` je Optionswert).
 
 Ein Gehäuse ist ein Dict {family, pins, body, ep}; jedes Feld darf fehlen (None):
-  family  kanonischer Familienname (FAMILIES) — „NOLEAD“ heißt QFN oder DFN, unbestimmt
+  family  kanonischer Familienname (Katalog) — „NOLEAD“ heißt QFN oder DFN, unbestimmt
           (ADI-LFCSP, ein Footprint „QFN10_…_VSON“)
-  pins    Anschlüsse OHNE Exposed Pad
+  pins    Anschlüsse OHNE Exposed Pad; bei Familien mit Lasche (SOT-89, DPAK) None,
+          weil Hersteller und Digikey die Lasche mal mitzählen, mal nicht
   body    Körpergröße in mm: (a, b) sortiert, oder (None, max) wenn nur die größere
           Kante bekannt ist (Footprint „Q5FN32“ = 5 mm)
   ep      Exposed Pad vorhanden (True/False)
 """
 from __future__ import annotations
 
+import os
 import re
+from functools import lru_cache
 
-# Kanonische Familien. Gleiche Familie = gleiche Lötflächen-Art; Pinzahl und Größe
-# unterscheiden sich innerhalb. TQFP/LQFP (nur die Bauhöhe verschieden) sind eine.
-FAMILIES = ("SOT23", "SC70", "SOT583", "SOT223", "SOIC", "SSOP", "TSSOP", "MSOP", "QFP",
-            "QFN", "DFN", "NOLEAD", "BGA", "TO252", "TO263")
-NOLEAD = {"QFN", "DFN", "NOLEAD"}                  # ohne Beinchen, Pads unter dem Körper
-LEADED = {"SOT23", "SC70", "SOT583", "SOT223", "SOIC", "SSOP", "TSSOP", "MSOP", "QFP"}
+from check_paths import KNOWLEDGE  # legt capabilities/schematic auf den Suchpfad
+import yamlio
 
-# Digikey-Gehäusename (ohne Pinzahl/Maße, Bindestriche entfernt, groß) -> (Familie,
-# Exposed Pad implizit). Längster Präfix gewinnt; `=` vorn verlangt exakte Gleichheit.
-_DIGIKEY = [
-    ("SOT23", "SOT23", None), ("TSOT23", "SOT23", None),
-    ("SC70", "SC70", None), ("SOT323", "SC70", None), ("SOT363", "SC70", None),
-    ("SOT583", "SOT583", None), ("SOT223", "SOT223", None),
-    ("SOIC", "SOIC", None), ("=SO", "SOIC", None),
-    ("SSOP", "SSOP", None), ("QSOP", "SSOP", None),
-    ("TSSOP", "TSSOP", None), ("HTSSOP", "TSSOP", True),
-    ("MSOP", "MSOP", None), ("VSSOP", "MSOP", None), ("HVSSOP", "MSOP", True),
-    ("TQFP", "QFP", None), ("LQFP", "QFP", None), ("=QFP", "QFP", None),
-    ("QFN", "QFN", None), ("WQFN", "QFN", None), ("VQFN", "QFN", None),
-    ("UQFN", "QFN", None), ("TQFN", "QFN", None), ("UFQFPN", "QFN", None),
-    ("VFQFPN", "QFN", None), ("X2QFN", "QFN", None),
-    ("DFN", "DFN", None), ("TDFN", "DFN", None), ("UDFN", "DFN", None),
-    ("WDFN", "DFN", None), ("UFDFPN", "DFN", None), ("UDFPN", "DFN", None),
-    ("SON", "DFN", None), ("VSON", "DFN", None), ("WSON", "DFN", None),
-    ("USON", "DFN", None), ("X2SON", "DFN", None),
-    ("LFCSP", "NOLEAD", None),
-    ("BGA", "BGA", None), ("UFBGA", "BGA", None), ("TFBGA", "BGA", None),
-    ("FBGA", "BGA", None), ("LFBGA", "BGA", None), ("WFBGA", "BGA", None),
-    ("CSPBGA", "BGA", None), ("DSBGA", "BGA", None), ("WLCSP", "BGA", None),
-    ("TO252", "TO252", None), ("TO263", "TO263", None), ("D2PAK", "TO263", None),
-]
-_DIGIKEY.sort(key=lambda a: -len(a[0].lstrip("=")))
+CATALOG = os.path.join(KNOWLEDGE, "standards", "packages.yaml")
 
 BODY_TOL = 0.15                                     # mm, Rundung der Datenblätter
+
+
+def _flat(s: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", str(s).upper())
+
+
+@lru_cache(maxsize=None)
+def catalog() -> dict:
+    """Familien des Katalogs: {Familie: Eintrag} (`knowledge/standards/packages.yaml`)."""
+    return (yamlio.load(CATALOG) or {}).get("families") or {}
+
+
+def leads(family: str | None) -> str | None:
+    """Art der Anschlüsse: leaded / nolead / tab / array (None = unbekannt)."""
+    return (catalog().get(family) or {}).get("leads") if family else None
+
+
+@lru_cache(maxsize=None)
+def _digikey_prefixes():
+    """[(Präfix, exakt, Familie, Exposed Pad implizit)], längster Präfix zuerst."""
+    out = []
+    for fam, e in catalog().items():
+        for d in e.get("digikey") or []:
+            name, ep = (d.get("name"), d.get("ep")) if isinstance(d, dict) else (d, None)
+            exact = str(name).startswith("=")
+            out.append((_flat(name), exact, fam, ep))
+    out.sort(key=lambda a: -len(a[0]))
+    return out
+
+
+@lru_cache(maxsize=None)
+def _name_patterns():
+    """[(Regex, Familie)] für Standardnamen: Trenner zwischen Buchstaben- und
+    Zifferngruppen optional; endet der Name auf eine Ziffer, braucht eine angehängte
+    Pinzahl den Bindestrich („SOT23-5“, nicht „SOT235“)."""
+    out = []
+    for fam, e in catalog().items():
+        for name in e.get("names") or []:
+            groups = re.findall(r"[A-Z]+|[0-9]+", _flat(name))
+            core = r"[-\s]?".join(groups)
+            sep = "-" if groups[-1].isdigit() else "-?"
+            out.append((re.compile(rf"^{core}(?:{sep}(?P<pins>\d+))?$", re.I), fam,
+                        len(_flat(name))))
+    out.sort(key=lambda a: -a[2])
+    return [(rx, fam) for rx, fam, _n in out]
+
+
+def _finish(fam, pins, body, ep, text):
+    """Gehäuse-Dict mit den Vorgaben der Familie (feste Pinzahl, Pad nach Art)."""
+    e = catalog().get(fam) or {}
+    kind = e.get("leads")
+    if kind == "tab":
+        pins, ep = None, None                       # Lasche: Zählweise uneinheitlich
+    elif pins is None:
+        pins = e.get("pins")
+    return {"family": fam, "pins": pins, "body": body, "ep": ep, "text": text}
 
 
 def _num(s):
@@ -96,17 +128,14 @@ def from_digikey(text: str | None) -> dict | None:
         m = re.match(r"^((?:T?SOT|SC|TO)-\d+|D2PAK)-(\d+)$", name)
         if m:
             name, pins = m.group(1), int(m.group(2))
-    flat = re.sub(r"[^A-Z0-9]", "", name)
-    for alias, fam, ep_impl in _DIGIKEY:
-        exact = alias.startswith("=")
-        a = alias.lstrip("=")
+    flat = _flat(name)
+    for a, exact, fam, ep_impl in _digikey_prefixes():
         if (flat == a) if exact else flat.startswith(a):
             if ep is None:
                 ep = ep_impl
-            if ep is None and fam in LEADED:        # Digikey nennt ein Pad mit „-EP“
+            if ep is None and leads(fam) == "leaded":   # Digikey nennt ein Pad mit „-EP“
                 ep = False
-            return {"family": fam, "pins": pins, "body": body, "ep": ep,
-                    "text": str(text).strip()}
+            return _finish(fam, pins, body, ep, str(text).strip())
     return None
 
 
@@ -119,13 +148,48 @@ def compile_footprint_rules(rules) -> list:
     return out
 
 
+def _ep_by(fam, pins, pin_count):
+    """Exposed Pad: hat das Library-Teil mehr Pins als das Gehäuse, ist das Pad ein
+    eigener Pin; sonst nach der Art (ohne Beinchen: mit Pad, mit Beinchen: ohne)."""
+    kind = leads(fam)
+    if kind in ("array", "tab"):
+        return None
+    if pins and pin_count:
+        return int(pin_count) > pins
+    if kind == "nolead":
+        return True
+    if kind == "leaded":
+        return False
+    return None
+
+
+def from_standard_name(name: str | None, pin_count: int | None = None) -> dict | None:
+    """Gehäuse aus einem Standardnamen im Footprint-Namen (Katalog `names`): jedes Token
+    (Trenner „_“, Leerzeichen) wird gegen die Standardnamen geprüft; nennen zwei Token
+    verschiedene Familien, ist der Name mehrdeutig (None)."""
+    if not name:
+        return None
+    found = {}
+    for tok in re.split(r"[_\s]+", str(name).strip()):
+        for rx, fam in _name_patterns():
+            m = rx.match(tok)
+            if m:
+                found.setdefault(fam, int(m.group("pins")) if m.group("pins") else None)
+                break
+    if len(found) != 1:
+        return None
+    (fam, pins), = found.items()
+    pkg = _finish(fam, pins, None, None, name)
+    pkg["ep"] = _ep_by(fam, pkg["pins"], pin_count)
+    return pkg
+
+
 def from_footprint(name: str | None, pin_count: int | None, rules) -> dict | None:
-    """Gehäuse aus dem Footprint-Namen nach den Regeln der Library-Konvention (erste
-    passende gewinnt). Benannte Gruppen: pins, body (größere Kante), bx/by (beide
-    Kanten), body4 („3030“ = 3,0 × 3,0 mm). Exposed Pad: hat das Library-Teil mehr Pins
-    (`pin_count`, Part-Details-Report) als der Footprint-Name, ist das Pad ein eigener
-    Pin; sonst nach der Familie (ohne Beinchen: mit Pad, mit Beinchen: ohne). None,
-    wenn keine Regel passt."""
+    """Gehäuse aus dem Footprint-Namen: zuerst nach den Regeln der Library-Konvention
+    (erste passende gewinnt), sonst an einem Standardnamen des Katalogs
+    (`from_standard_name`). Benannte Gruppen der Regeln: pins, body (größere Kante),
+    bx/by (beide Kanten), body4 („3030“ = 3,0 × 3,0 mm). Exposed Pad über `pin_count`
+    (Part-Details-Report) bzw. die Art der Familie (`_ep_by`). None, wenn nichts passt."""
     if not name:
         return None
     for rx, r in rules or []:
@@ -146,16 +210,10 @@ def from_footprint(name: str | None, pin_count: int | None, rules) -> dict | Non
             if b and lim and "." not in b and float(b) > lim:
                 b = str(float(b) / 10)
             body = _body(b)
-        ep = None
-        if fam != "BGA":
-            if pins and pin_count:
-                ep = int(pin_count) > pins
-            elif fam in NOLEAD:
-                ep = True
-            elif fam in LEADED:
-                ep = False
-        return {"family": fam, "pins": pins, "body": body, "ep": ep, "text": name}
-    return None
+        pkg = _finish(fam, pins, body, None, name)
+        pkg["ep"] = _ep_by(fam, pkg["pins"], pin_count)
+        return pkg
+    return from_standard_name(name, pin_count)
 
 
 def from_specs(specs: list[dict]) -> dict | None:
@@ -173,9 +231,12 @@ def from_specs(specs: list[dict]) -> dict | None:
 
 
 def family_compatible(a, b) -> bool:
+    """Gleiche Familie, oder eine nennt die andere unter `either` (NOLEAD = QFN/DFN)."""
     if a is None or b is None or a == b:
         return True
-    return "NOLEAD" in (a, b) and {a, b} <= NOLEAD
+    cat = catalog()
+    return (b in ((cat.get(a) or {}).get("either") or ())
+            or a in ((cat.get(b) or {}).get("either") or ()))
 
 
 def body_compatible(a, b) -> bool:

@@ -30,6 +30,8 @@ TARGET_UNIT_FACTOR = {
     # LED: '572nm', '15mcd', '170°' liest parse_value als reine Zahl ('n'/'m' sind
     # dort kein Präfix, weil weder 'm' noch 'cd' eine Basiseinheit ist).
     "nm": 1.0, "mcd": 1.0, "deg": 1.0,
+    # Batterie: '220mAh' liest parse_value als 0,22 (Basis A, Präfix m).
+    "mAh": 1e-3,
 }
 
 # Zahl + optionale Einheit. Das '±' bei Toleranzangaben ('±0.5%') wird

@@ -34,6 +34,7 @@ STYLE = {
     "laminate": "#b9a463",           # offenes Basismaterial
     "pad": "#d9b45a",                # offenes Kupfer / Oberfläche der Pads
     "hole": "#141414",               # Bohrung
+    "tented_hole": 0.45,             # abgedeckte Bohrung: Anteil der Lochfarbe im Lack
     "silk_plain": "#000000",         # Bestückungsdruck ohne Platinenoberfläche
     "silk_width": 0.08,              # Strichbreite des Bestückungsdrucks (mm)
     "round_steps": 6,                # Punkte je Viertelkreis gerundeter Pad-Ecken
@@ -149,6 +150,47 @@ def pad_outline(pad: dict, shape: dict | None = None) -> list:
     return [(x0 + x * c - y * s, y0 + x * s + y * c) for x, y in pts]
 
 
+def _mix(a: str, b: str, t: float) -> str:
+    """Farbe zwischen `a` und `b` (#rrggbb), Anteil `t` von `b`."""
+    ca, cb = (tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in (a, b))
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(ca, cb))
+
+
+def _openings(pads) -> list:
+    """Lötstoppöffnungen der Pads einer Seite für `_in_opening`: (Rechteck, Pad, Form,
+    Eckpunkte)."""
+    out = []
+    for p in pads:
+        g = p["open"]
+        if not g:
+            continue
+        poly = None if g["s"] == "round" else pad_outline(p, g)
+        r = g["w"] / 2 if poly is None else 0
+        xs = [q[0] for q in poly] if poly else [p["p"][0] - r, p["p"][0] + r]
+        ys = [q[1] for q in poly] if poly else [p["p"][1] - r, p["p"][1] + r]
+        out.append(((min(xs), min(ys), max(xs), max(ys)), p, g, poly))
+    return out
+
+
+def _in_opening(point, openings) -> bool:
+    """Liegt `point` (Layout-mm) in einer Lötstoppöffnung (aus `_openings`)?"""
+    x, y = point
+    for (bx0, by0, bx1, by1), p, g, poly in openings:
+        if not (bx0 <= x <= bx1 and by0 <= y <= by1):
+            continue
+        if poly is None:
+            if math.dist(point, p["p"]) < g["w"] / 2:
+                return True
+            continue
+        inside = False
+        for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+            if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+                inside = not inside
+        if inside:
+            return True
+    return False
+
+
 def _surface(model, side, pr, pt, text, surface, silk, st) -> list:
     """Die Platine von unten nach oben: Lack, Kupfer, Öffnungen im Lack, Bohrungen,
     Bestückungsdruck. `st` = STYLE samt den Farben des Lötstopplacks."""
@@ -220,6 +262,14 @@ def _surface(model, side, pr, pt, text, surface, silk, st) -> list:
         out += [line(t["pts"], copper, t["w"]) for t in layer["tracks"] if t["w"]]
         out += [pad(p, p, copper) for p in layer["pads"] if not p.get("bare")]
         out += [text(t, copper, False) for t in layer["copper_texts"]]
+        # abgedeckte Vias: Bohrung gedämpft unter dem Lack (im Pad zeigt sie sich unten offen)
+        openings = _openings(layer["pads"])
+        tented = _mix(st["mask_copper"], st["hole"], st["tented_hole"])
+        open_drill = [p for p in layer["pads"] if p.get("drill")
+                      and (p["open"] or p.get("bare") or _in_opening(p["p"], openings))]
+        shown = {id(p) for p in open_drill}
+        out += [circle(p["p"], p["drill"], tented) for p in layer["pads"]
+                if p.get("drill") and id(p) not in shown]
         out += printed                       # Öffnungen sparen den Druck wieder aus
         out += [e for a in layer["mask"] for e in shape(a, st["laminate"])]
         out += [e for a in layer["areas"] if a.get("exposed") for e in shape(a, st["pad"])]
@@ -232,9 +282,9 @@ def _surface(model, side, pr, pt, text, surface, silk, st) -> list:
                 small = min((p, opening), key=lambda g: g["w"] * g["h"])
                 out.append(pad(p, small, st["pad"]))
         out += [text(t, st["pad"], False) for t in layer["mask_texts"]]
-        # Bohrungen, soweit der Lack dort offen ist (abgedeckte Vias bleiben zu)
-        out += [circle(p["p"], p["drill"], st["hole"]) for p in layer["pads"]
-                if p.get("drill") and (p["open"] or p.get("bare"))]
+        # Bohrungen, soweit der Lack dort offen ist - auch in der Öffnung eines anderen
+        # Pads (Via im Pad)
+        out += [circle(p["p"], p["drill"], st["hole"]) for p in open_drill]
     else:
         out += [line(s["pts"] + s["pts"][:1], st["board"], st["board_width"])
                 for s in model["board"]]

@@ -1,21 +1,27 @@
-# CircuitXaminer – Factsheet: TLV803E (Spannungswächter, Open Drain, aktiv low)
-# ---------------------------------------------------------------------------
-# Eigenständiger Factsheet (kein extends). Drei-Pin-Supervisor mit FESTER Schwelle und
-# FESTER Reset-Verzögerung: beides steckt im Bestellschlüssel, nichts davon ist am
-# Schaltplan einstellbar. Prüfbar ist deshalb die Beschaltung — Pull-up am Open-Drain-
-# Ausgang (Pflicht), Entkopplung an VDD — und dass die gewählte Schwelle zur
-# überwachten Schiene passt (Netzname/Spannungsebene, siehe experience_notes).
-#
-# Familie: TLV803E = Open Drain, aktiv low. Die Geschwister TLV809E (Push-Pull, aktiv
-# low) und TLV810E (Push-Pull, aktiv HIGH) haben dasselbe Pinout, brauchen aber KEINEN
-# Pull-up bzw. kehren die Logik um — das ändert die Beschaltung, deshalb steht „803E“
-# fest im Muster und die anderen beiden bekämen ein eigenes Factsheet.
-#
-# Bestellschlüssel nach Abb. 5-1 und Tab. 12-1, Beispiel TLV803EA29DCKR:
-#   TLV803E  A      29        –         DCK      R
-#            delay  threshold [pinout]  package  [packing [material]]
-# Werte aus dem Datenblatt SLVSES2J (Rev. J, Mai 2021) inkl. Package Option Addendum.
-# ---------------------------------------------------------------------------
+# TLV803E — Spannungswächter mit fester Schwelle und Verzögerung, Open Drain, aktiv low
+# Datenblatt SLVSES2J (Rev. J). Schwelle und Verzögerung stecken im Bestellschlüssel.
+# Geschwister mit gleichem Pinout: TLV809E (Push-Pull, aktiv low), TLV810E (Push-Pull,
+# aktiv high) — andere Beschaltung, eigenes Factsheet.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Texas Instruments"
+category: "Spannungswächter (Supervisor) mit fester Schwelle und Verzögerung, Open Drain"
+package: "DCK (SC70-3) | DBZ (SOT-23-3, Pinout Standard/R/V) | DPW (X2SON-5)"
+datasheet: TLV803E_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Überwacht seine eigene Versorgung VDD: fällt sie unter die feste Schwelle V_IT−,
+  zieht der Open-Drain-Ausgang RESET nach Masse; steigt sie über V_IT+ (= V_IT− plus
+  Hysterese), gibt er RESET nach der festen Verzögerung t_D frei. Ruhestrom 250 nA,
+  VDD 1,7 … 6 V, definierter Ausgang ab V_POR = 0,7 V. Nur im X2SON zusätzlich ein
+  Handreset-Eingang MR mit internem Pull-up.
+factsheet_status: "aus dem Datenblatt erfasst (SLVSES2J), ungeprüft"
+scope: >
+  Beschaltung: Pull-up am Open-Drain-Ausgang RESET, Entkopplung an VDD, Versorgungs-
+  und Ausgangsfenster. Schwelle und Verzögerung liegen im Bestellschlüssel; ob die
+  Schwelle zur überwachten Schiene passt, beantwortet der Abgleich mit deren Spannung
+  (noch nicht automatisch, siehe experience_notes).
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "TLV803E<delay><threshold>[<pinout>]<package>[<packing>[<material>]]"
 part_options:                      # Abb. 5-1 (S. 3), Tab. 12-1 (S. 26), Tab. 7.6 (S. 9)
   delay:
@@ -68,7 +74,7 @@ part_options:                      # Abb. 5-1 (S. 3), Tab. 12-1 (S. 26), Tab. 7.
       "DBZ": "SOT-23-3 (ohne Pinout-Buchstabe: Pin 1 GND, 2 RESET, 3 VDD)"
       "DCK": "SC70-3 (Pin 1 GND, 2 RESET, 3 VDD)"
       "DPW": "X2SON-5 (1 RESET, 2 MR, 3 PAD, 4 GND, 5 VDD) — mit Handreset-Eingang MR"
-    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+    specs:                       # Gehäuse-Kennwerte je Code
       "DCK": {pins: 3}
     sources:
       - {cite: TLV803E_datasheet, at: {table: "12-1", page: 26}}
@@ -78,124 +84,45 @@ part_options:                      # Abb. 5-1 (S. 3), Tab. 12-1 (S. 26), Tab. 7.
     only: ["R"]                    # Tab. 12-1: nur große Rolle
   material:
     values_from: ti.material       # z.B. TLV803EA26DBZRG4 (Package Option Addendum)
-manufacturer: "Texas Instruments"
-category: "Spannungswächter (Supervisor) mit fester Schwelle und Verzögerung, Open Drain"
-package: "DCK (SC70-3) | DBZ (SOT-23-3, Pinout Standard/R/V) | DPW (X2SON-5)"
-datasheet: TLV803E_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
-short_description: >
-  Überwacht seine eigene Versorgung VDD: fällt sie unter die feste Schwelle V_IT−,
-  zieht der Open-Drain-Ausgang RESET nach Masse; steigt sie über V_IT+ (= V_IT− plus
-  Hysterese), gibt er RESET nach der festen Verzögerung t_D frei. Ruhestrom 250 nA,
-  VDD 1,7 … 6 V, definierter Ausgang ab V_POR = 0,7 V. Nur im X2SON zusätzlich ein
-  Handreset-Eingang MR mit internem Pull-up.
-factsheet_status: "KI-recherchiert, ungeprüft"
-scope: >
-  Beschaltung: Pull-up am Open-Drain-Ausgang RESET, Entkopplung an VDD, Versorgungs-
-  und Ausgangsfenster. Schwelle und Verzögerung liegen im Bestellschlüssel; ob die
-  Schwelle zur überwachten Schiene passt, beantwortet der Abgleich mit deren Spannung
-  (noch nicht automatisch, siehe experience_notes).
 
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: TLV803E_datasheet, at: {table: "6-1", page: 5}}
+pins:
+  - {name: "GND", pin_type: "GND", function: "Masse, Bezug der überwachten Spannung",
+     pin_numbers: {DCK: ["1"], DBZ: ["1"], RDBZ: ["2"], VDBZ: ["3"], DPW: ["4"]}}
+  - {name: "RESET", pin_type: "OCOL", signal: "digital", function: "Reset-Ausgang, Open Drain, aktiv low; Low bei VDD < V_IT− und für t_D nach VDD > V_IT+",
+     pin_numbers: {DCK: ["2"], DBZ: ["2"], RDBZ: ["1"], VDBZ: ["1"], DPW: ["1"]}}
+  - {name: "VDD", pin_type: "PWR", function: "Versorgung und zugleich überwachte Spannung (Schwelle intern)",
+     pin_numbers: {DCK: ["3"], DBZ: ["3"], RDBZ: ["3"], VDBZ: ["2"], DPW: ["5"]}}
+  - {name: "MR", pin_type: "I", signal: "digital", function: "Handreset, aktiv low, intern 100 kΩ nach VDD; darf offen bleiben, nie über VDD treiben",
+     pin_numbers: {DPW: ["2"]}}
+  - {name: "PAD", pin_type: "NC", function: "Thermal-Pad ohne Funktion, auf GND oder offen", pin_numbers: {DPW: ["3"]}}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
 function_aliases:
   "RESET": ["RESET\\", "RESET'", "RESET#", "/RESET", "NRESET", "NRST", "RST", "RESET_N"]
   "MR":    ["MR\\", "MR'", "MR#", "/MR", "NMR"]
 
-# --- Betriebsmodi ----------------------------------------------------------
-# Keine: Schwelle und Verzögerung sind Bestelloptionen, keine Schaltplan-Wahl.
+# --- Betriebsmodi -------------------------------------------------------------------
 modes: []
 
-# --- Zulässige Pin-Spannungen (pin_range_check) ----------------------------
-pin_voltage_ranges:
-  - pins: ["VDD"]
-    min_v: 1.7
-    max_v: 6.0
-    criticality: "FIX"
-    justification: >
-      Tab. 7.3: VDD 1,7 … 6 V (Abs. Max. 6,5 V). Unter 1,7 V bleibt RESET gehalten,
-      unter V_POR = 0,7 V ist der Ausgang undefiniert (Abschnitt 8.4.3).
-    sources:
-      - {cite: TLV803E_datasheet, at: {section: "7.3", page: 6}}
-  - pins: ["RESET"]
-    min_v: 0.0
-    max_v: 6.0
-    criticality: "FIX"
-    justification: >
-      Tab. 7.3: RESET 0 … 6 V, beim TLV803E (Open Drain) Abs. Max. 6,5 V UNABHÄNGIG von
-      VDD — der Pull-up darf an einer höheren Schiene liegen als VDD (Abschnitt 8.3.5.1).
-    sources:
-      - {cite: TLV803E_datasheet, at: {section: "7.1/7.3", page: 6}}
-
-# --- Spannungsversorgung ---------------------------------------------------
-power_rails:
-  - rail_id: "VDD"
-    nominal_voltage: "1,7 V … 6 V"
-    tolerance: "Betriebsbereich; VDD ist zugleich die ÜBERWACHTE Spannung"
-    sequencing_note: >
-      Kein Sequencing. Zwischen V_POR (0,7 V) und 1,7 V hält das Bauteil RESET aktiv;
-      darunter ist der Ausgang undefiniert — ein Pull-up an einer früher anlaufenden
-      Schiene kann RESET dann kurz high zeigen.
-    bypass_recommendation:
-      value: "100nF … 1uF"
-      criticality: "RANGE"
-      justification: >
-        Abschnitt 8.3.1: 0,1 … 1 µF an VDD „for noisy applications“; Abschnitt 10
-        empfiehlt einen Eingangskondensator, Abschnitt 11.1 mindestens 0,1 µF keramisch
-        nah am Pin. Empfehlung, keine Pflicht — deshalb RANGE.
-      quantity_per_pin: 1
-
-# --- Pin-Liste -------------------------------------------------------------
-# Pin-Nummern für DCK und DBZ ohne Pinout-Buchstabe (Tab. 6-1). DBZ-R: RESET 1, GND 2,
-# VDD 3. DBZ-V: RESET 1, VDD 2, GND 3. DPW: RESET 1, MR 2, PAD 3, GND 4, VDD 5.
-# Die Prüfungen gehen über den Pin-NAMEN, die Nummern sind Doku.
-pins:
-  - pin_numbers: ["1"]
-    name: "GND"
-    pin_type: "GND"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "MANDATORY"
-    connection_type: "Masse; zugleich Bezug der überwachten Spannung VDD."
-  - pin_numbers: ["2"]
-    name: "RESET"
-    pin_type: "OCOL"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "MANDATORY"
-    connection_type: >
-      Open-Drain-Reset, aktiv low. BRAUCHT einen externen Pull-up auf die gewünschte
-      Schnittstellenspannung (bis 6 V, unabhängig von VDD). Low, solange VDD < V_IT−,
-      und für t_D nach VDD > V_IT+. Wired-OR mit anderen Open-Drain-Quellen möglich.
-    voltage_current_limits:
-      abs_max_voltage: "−0,3 V … 6,5 V"
-      typ_operating_voltage: "0 V … 6 V"
-      max_current: "±5 mA empfohlen, ±20 mA Abs. Max.; V_OL ≤ 0,3 V bei 0,5 mA (VDD 1,7 V) bzw. 2 mA (VDD 3,3 V)"
-  - pin_numbers: ["3"]
-    name: "VDD"
-    pin_type: "PWR"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "MANDATORY"
-    connection_type: >
-      Versorgung UND Messeingang: das Bauteil überwacht genau diese Spannung (keine
-      externen Teiler, die Schwelle ist intern).
-    voltage_current_limits:
-      abs_max_voltage: "−0,3 V … 6,5 V"
-      typ_operating_voltage: "1,7 V … 6 V"
-      max_current: "I_DD 0,25 µA typ., 1 µA max. (3,3 V)"
-  - pin_numbers: []
-    name: "MR"
-    pin_type: "I"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "OPTIONAL"
-    connection_type: >
-      Nur DPW (X2SON, Pin 2): Handreset, aktiv low, intern 100 kΩ nach VDD. Darf offen
-      bleiben. Low < 0,4 V, high > 0,8·VDD; nie über VDD treiben.
-  - pin_numbers: []
-    name: "PAD"
-    pin_type: "NC"
-    applies_in_modes: ["ALL"]
-    connection_requirement: "OPTIONAL"
-    connection_type: "Nur DPW (Pin 3): Thermal-Pad ohne Funktion, darf auf GND oder offen."
-
-# --- Beschaltung (pin_circuit_check) --------------------------------------
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALLE"
+
+  supply_ranges:
+    - pins: ["VDD"]
+      min_v: 1.7
+      max_v: 6.0
+      criticality: "FIX"
+      justification: >
+        Tab. 7.3: VDD 1,7 … 6 V (Abs. Max. 6,5 V). Unter 1,7 V bleibt RESET gehalten,
+        unter V_POR = 0,7 V ist der Ausgang undefiniert (Abschnitt 8.4.3).
+        # Zwischen V_POR (0,7 V) und 1,7 V hält das Bauteil RESET aktiv; ein Pull-up an einer
+        # früher anlaufenden Schiene kann RESET darunter kurz high zeigen.
+      sources:
+        - {cite: TLV803E_datasheet, at: {section: "7.3", page: 6}}
 
   required_parts:
     - id: "vdd_bypass"
@@ -245,12 +172,19 @@ power_topology:
         - {cite: TLV803E_datasheet, at: {section: "9.2.1", page: 20}}
         - {cite: TLV803E_datasheet, at: {section: "7.5", page: 8}}
 
-# --- Signalklassen (mcu_pin_multiplexing_check) ----------------------------
-signal_classes:
-  - pins: ["RESET", "MR"]
-    signal_class: "digital"
+# --- Eingangsbereiche ---------------------------------------------------------------
+pin_voltage_ranges:
+  - pins: ["RESET"]
+    min_v: 0.0
+    max_v: 6.0
+    criticality: "FIX"
+    justification: >
+      Tab. 7.3: RESET 0 … 6 V, beim TLV803E (Open Drain) Abs. Max. 6,5 V UNABHÄNGIG von
+      VDD — der Pull-up darf an einer höheren Schiene liegen als VDD (Abschnitt 8.3.5.1).
+    sources:
+      - {cite: TLV803E_datasheet, at: {section: "7.1/7.3", page: 6}}
 
-# --- Erfahrungs-/Freiheitsgradnotizen --------------------------------------
+# --- Erfahrung ----------------------------------------------------------------------
 experience_notes:
   - topic: "Schwelle gegen die überwachte Schiene"
     note: >
@@ -288,4 +222,4 @@ sources:
       (S. 3) und Tab. 12-1 (S. 26), Pinbelegung 6/Tab. 6-1 (S. 4–5), Grenzwerte 7.1/7.3
       (S. 6), Kennwerte 7.5 (S. 8), Zeiten 7.6 (S. 9), Ausgang 8.3.5.1 (S. 18),
       Pull-up-Rechnung 9.2.1 (S. 20), Layout 11.1 (S. 24), Package Option Addendum.
-last_updated: "2026-10-16"
+last_updated: "2026-12-19"

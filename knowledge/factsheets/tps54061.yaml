@@ -1,12 +1,18 @@
-# CircuitXaminer – Factsheet: TPS54061 (Wide-Input 60 V, 200 mA synchroner Step-Down)
-# ---------------------------------------------------------------------------
-# Eigenständiger Factsheet (kein extends). Fokus dieses Factsheets: die ANALOGE
-# Konfiguration über externe Passiva (analog_config_check) — konkret die Schaltfrequenz
-# f_SW, die über den Timing-Widerstand R_T am RT/CLK-Pin gesetzt wird. Der Soft-Start
-# ist beim TPS54061 INTERN (Referenz-DAC, t_SS = 1114/f_SW, Gl. 4) und braucht keinen
-# externen Kondensator; DFN8 hat keinen SS-Pin.
-# Werte/Formeln aus dem Datenblatt SLVSBB7E (Rev. E).
-# ---------------------------------------------------------------------------
+# TPS54061 — 60 V, 200 mA synchroner Abwärtswandler
+# Datenblatt SLVSBB7E (Rev. E). Soft-Start intern (t_SS = 1114/f_SW, Gl. 4), kein SS-Pin.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Texas Instruments"
+category: "DC/DC-Abwärtswandler (synchron, 60 V, 200 mA)"
+package: "DFN8 (WSON-8, Exposed Pad)"
+datasheet: TPS54061_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Synchroner Step-Down 60 V / 200 mA. Schaltfrequenz 50…1100 kHz über einen Widerstand
+  R_T von RT/CLK nach GND (RT/CLK-Pin ≈ 0,53 V). Interner Soft-Start (Referenz-DAC).
+factsheet_status: "aus dem Datenblatt erfasst (SLVSBB7E), ungeprüft"
+scope: "Analoge Konfiguration: f_SW über R_T (RT/CLK-Pin); Beschaltung BOOT und COMP (Topologie)."
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "TPS54061[<package>[<packing>][<material>]]"
 part_options:                      # Package Option Addendum S. 32
   package:
@@ -20,45 +26,81 @@ part_options:                      # Package Option Addendum S. 32
     sources: [{cite: TPS54061_datasheet, at: {section: "Package Option Addendum", page: 32}}]
   material:
     values_from: ti.material
-manufacturer: "Texas Instruments"
-category: "DC/DC-Abwärtswandler (synchron, 60 V, 200 mA)"
-package: "DFN8 (WSON-8, Exposed Pad)"
-datasheet: TPS54061_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
-short_description: >
-  Synchroner Step-Down 60 V / 200 mA. Schaltfrequenz 50…1100 kHz über einen Widerstand
-  R_T von RT/CLK nach GND (RT/CLK-Pin ≈ 0,53 V). Interner Soft-Start (Referenz-DAC).
-factsheet_status: "KI-recherchiert, Datenblatt-Formeln verifiziert"
-scope: "Analoge Konfiguration: f_SW über R_T (RT/CLK-Pin); Beschaltung BOOT und COMP (Topologie)."
 
-# --- Betriebsmodi (Enum) --------------------------------------------------
-# (Keine Strap-Modi in dieser Beschaltung; f_SW ist ein analoger Parameter, s.u.)
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: TPS54061_datasheet, at: {section: "Pin Functions", page: 3}}
+pins:
+  - {name: "BOOT", pin_numbers: ["1"], pin_type: "PWR",
+     function: "Bootstrap-Versorgung des High-Side-FETs (C_BOOT nach PH)"}
+  - {name: "VIN", pin_numbers: ["2"], pin_type: "PWR", function: "Eingangsspannung"}
+  - {name: "EN", pin_numbers: ["3"], pin_type: "I", signal: "analog",
+     function: "Enable mit interner Pull-up-Stromquelle; offen = ein; UVLO über Teiler einstellbar"}
+  - {name: "RT/CLK", pin_numbers: ["4"], pin_type: "I", signal: "analog",
+     function: "Schaltfrequenz über R_T nach GND oder Synchronisationseingang (PLL)"}
+  - {name: "VSENSE", pin_numbers: ["5"], pin_type: "I", signal: "analog",
+     function: "Invertierender Eingang des Fehlerverstärkers (Rückkopplung)"}
+  - {name: "COMP", pin_numbers: ["6"], pin_type: "O", signal: "analog",
+     function: "Ausgang des Fehlerverstärkers, Kompensationsnetz nach GND"}
+  - {name: "GND", pin_numbers: ["7"], pin_type: "GND", function: "Masse"}
+  - {name: "PH", pin_numbers: ["8"], pin_type: "OPWR",
+     function: "Schaltknoten (Source High-Side-, Drain Low-Side-FET)"}
+  - {name: "Thermal Pad", pin_numbers: ["9"], pin_type: "GND",
+     function: "Exposed Pad, mit GND auf der Leiterplatte verbinden"}
 
-# --- Analoge Konfiguration (analog_config_check) --------------------------
-# Ein externes Passiv stellt über eine Datenblatt-Beziehung einen stufenlosen Parameter
-# ein. Gerechnet wird in der Rechenvorlage (capabilities/calc/calctemplates/); das Soll
-# (f_SW,soll) ist eine Annahme der Rechnung in project.cix `calculations:`.
-analog_config:
-  - calc: "rt_freq_powerlaw"           # R_T = A · (f_0/f_SW)^b
-    component:                         # welches Passiv, wo, welche Rolle der Vorlage
-      kind: "R"
-      pin: "RT"                        # kanonischer Pin-Name (RT/CLK)
-      to: "GND"
-      role: "R_T"
-    given:                             # Datenblatt Gl. 5: R_T(kΩ) = 71657 / f_SW(kHz)^1.039
-      A: "71657 kΩ"
-      b: 1.039
-      f_0: "1 kHz"
-      "f_SW,min": "50 kHz"             # Datenblatt-Bereich f_SW
-      "f_SW,max": "1100 kHz"
-    sources:
-      - {cite: TPS54061_datasheet, at: {equation: 5, page: 13}}
-      - {cite: TPS54061_datasheet, at: {section: "7.3.8 RT/CLK", page: 13}}
+# --- Pin-Namen im Symbol ------------------------------------------------------------
+function_aliases:
+  "VSENSE": ["VSNS"]
 
-# --- Beschaltung BOOT und COMP (interface_check) ------------------------------
-# BOOT: fester Wert laut Datenblatt (0,01 µF, ≥ 10 V, X5R oder besser) -> Wert + Spannung
-# prüfbar. COMP: Typ-II-Kompensation (R_COMP + C_COMP in Serie nach GND, C_POLE parallel
-# nach GND). Deren WERTE hängen von V_OUT, C_OUT, I_OUT und f_SW ab (Gl. 19–26) — hier
-# nur die Topologie; die Rechnung braucht die Betriebsbedingungen des Wandlers.
+# --- Versorgung ---------------------------------------------------------------------
+power_topology:
+  supply_ranges:
+    - pins: ["VIN"]
+      min_v: 4.7
+      max_v: 60.0
+      criticality: "FIX"
+      justification: "Pin Functions und Recommended Operating Conditions: VIN 4,7 V … 60 V."
+      sources:
+        - {cite: TPS54061_datasheet, at: {table: "Pin Functions", ref: "VIN", page: 3}}
+        - {cite: TPS54061_datasheet, at: {section: "6.3 Recommended Operating Conditions", page: 4}}
+  required_parts:
+    - id: "vin_cap"
+      on_pin: "VIN"
+      kind: "C"
+      role: "Eingangskondensator"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      tol: {down: 1.0, up: 100}
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        Keramik X5R/X7R mit mindestens 1 µF wirksamer Kapazität (nach DC-Bias-Abschlag);
+        Nennspannung über der größten Eingangsspannung. Beispiel im Datenblatt: 2,2 µF.
+      sources: [{cite: TPS54061_datasheet, at: {section: "8.2.1.2.4 Input Capacitor", page: 19}}]
+
+pin_voltage_ranges:                # Absolute Maximum Ratings (S. 4); Betrieb nennt nur VIN
+  - pins: ["EN"]
+    min_v: -0.3
+    max_v: 8.0
+    criticality: "FIX"
+    justification: "EN höchstens 8 V; nie direkt an VIN, Einschaltschwelle über einen Teiler (7.3.6)."
+    sources: [{cite: TPS54061_datasheet, at: {section: "6.1 Absolute Maximum Ratings", page: 4}}]
+  - pins: ["VSENSE", "RT/CLK"]
+    min_v: -0.3
+    max_v: 6.0
+    criticality: "FIX"
+    justification: "VSENSE und RT/CLK höchstens 6 V."
+    sources: [{cite: TPS54061_datasheet, at: {section: "6.1 Absolute Maximum Ratings", page: 4}}]
+  - pins: ["COMP"]
+    min_v: -0.3
+    max_v: 3.0
+    criticality: "FIX"
+    justification: "COMP höchstens 3 V."
+    sources: [{cite: TPS54061_datasheet, at: {section: "6.1 Absolute Maximum Ratings", page: 4}}]
+
+# --- Bootstrap und Kompensation -----------------------------------------------------
 interfaces:
   - id: "BOOTSTRAP"
     description: "Bootstrap-Kondensator zwischen BOOT und PH (Gate-Versorgung des High-Side-FETs)."
@@ -125,7 +167,39 @@ interfaces:
         justification: *tps_comp_just
         sources: *tps_comp_src
 
+# --- Schaltfrequenz und Einschaltschwelle -------------------------------------------
+analog_config:
+  - calc: "rt_freq_powerlaw"           # R_T = A · (f_0/f_SW)^b
+    component:                         # welches Passiv, wo, welche Rolle der Vorlage
+      kind: "R"
+      pin: "RT"                        # kanonischer Pin-Name (RT/CLK)
+      to: "GND"
+      role: "R_T"
+    given:                             # Gl. 5: R_T(kΩ) = 71657 / f_SW(kHz)^1.039
+      A: "71657 kΩ"
+      b: 1.039
+      f_0: "1 kHz"
+      "f_SW,min": {value: "50 kHz",    # „Switching frequency set by RT/CLK resistor“
+                   sources: [{cite: TPS54061_datasheet,
+                              at: {section: "6.3 Recommended Operating Conditions", page: 4}}]}
+      "f_SW,max": {value: "1100 kHz",
+                   sources: [{cite: TPS54061_datasheet,
+                              at: {section: "6.3 Recommended Operating Conditions", page: 4}}]}
+    sources:
+      - {cite: TPS54061_datasheet, at: {equation: 5, page: 13}}
+  - calc: "divider_threshold"          # Einschalt-/UVLO-Spannung über den Teiler am EN-Pin
+    component:                         # Teiler aus der Erkennung
+      kind: "divider"
+      pin: "EN"
+    given:                             # Elektrische Kennwerte „ENABLE AND UVLO (EN PIN)“, typ.
+      "V_th,rise": "1,23 V"
+      "V_th,fall": "1,18 V"
+      I_pu: "1,2 µA"                   # Eingangsstrom bei Schwelle − 50 mV
+      I_hys: "3,5 µA"                  # Hysteresestrom oberhalb der Schwelle
+    sources:
+      - {cite: TPS54061_datasheet, at: {section: "Electrical Characteristics, EN pin", page: 5}}
+
 sources:
   - type: "datasheet"
     reference: "TPS54061 Data Sheet, Texas Instruments, SLVSBB7E (Gl. 5 R_T↔f_SW S.13, Gl. 4 interner Soft-Start, 8.2.1.2.5 Bootstrap S.19, Gl. 19–26 Kompensation S.20)."
-last_updated: "2026-10-07"
+last_updated: "2026-12-19"

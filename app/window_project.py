@@ -78,6 +78,12 @@ class ProjectMixin:
         import literature_dialog
         literature_dialog.open_dialog(self)
 
+    def _open_pinout_fetch(self):
+        """Bauteile -> Pinning online holen: Halbleiter des Projekts mit Stand im Puffer,
+        Abruf bei EasyEDA/LCSC erst nach Bestätigung, Protokoll je Anfrage."""
+        import pinout_fetch_dialog
+        pinout_fetch_dialog.open_dialog(self)
+
     def check_literature(self):
         """Nach dem Öffnen: fehlt Literatur auf diesem Rechner, einmal je Programmlauf
         fragen, ob das Literaturverzeichnis geöffnet werden soll."""

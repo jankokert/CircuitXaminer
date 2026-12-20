@@ -1,10 +1,16 @@
-# CircuitXaminer – Factsheet: TP4054 (Linear-Lader für eine Li-Ionen-Zelle)
-# ---------------------------------------------------------------------------
-# Lader mit Konstantstrom/Konstantspannung (4,2 V) im SOT-23-5, pinkompatibel zu den
-# übrigen 4054-Ladern. Der Ladestrom wird über den Widerstand R_PROG von PROG nach GND
-# gesetzt: I_BAT = 1000 V / R_PROG (z. B. 2 kΩ -> 500 mA). CHRG ist ein Open-Drain-
-# Ausgang für die Lade-LED.
-# ---------------------------------------------------------------------------
+# TP4054 — Linear-Lader für eine Li-Ionen-Zelle (CC/CV 4,2 V), SOT-23-5
+# Ladestrom über R_PROG von PROG nach GND: I_BAT = 1000 · V_PROG / R_PROG (V_PROG = 1 V).
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "mehrere (UMW, Top Power, Fuman …), pinkompatibel u. a. BL4054B, LTC4054"
+category: "Linear-Lader Li-Ion (1 Zelle)"
+datasheet: TP4054_datasheet             # UMW-Fassung; Hersteller des bestückten Teils prüfen
+short_description: >
+  Linear-Lader für eine Li-Ionen-Zelle, 4,2 V Ladeschluss, Ladestrom bis 500 mA über
+  R_PROG, Versorgung 4,25 … 6,5 V (USB).
+factsheet_status: "aus dem Datenblatt erfasst (UMW, 2022-06), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "TP4054[<vfloat>]<package>[<packing>]"
 part_options:
   vfloat:
@@ -17,20 +23,36 @@ part_options:
   packing:
     meaning: "Verpackung"
     values: {"R": "Rolle"}
-manufacturer: "Shenzhen Fuman (TP4054), pinkompatibel u. a. BL4054B"
-category: "Linear-Lader Li-Ion (1 Zelle)"
-short_description: >
-  Linear-Lader für eine Li-Ionen-Zelle, 4,2 V Ladeschluss, Ladestrom bis 500 mA über
-  R_PROG, Versorgung 4,25 … 6,5 V (USB).
-factsheet_status: "KI-recherchiert, ungeprüft"
-sources:
-  - {note: "TP4054 Datenblatt (Fuman), Kap. „Pin Description“ und „Application“"}
-last_updated: "2026-12-05"
 
-modes: []
+# --- Betriebsmodi -------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: TP4054_datasheet, at: {section: "Pin description", page: 3}}
+pins:                              # Pin description S. 3, SOT-23-5
+  - {name: "CHRG", pin_type: "O", signal: "digital", function: "Ladeanzeige, Open Drain: low = lädt, hochohmig = fertig", pin_numbers: ["1"]}
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: ["2"]}
+  - {name: "BAT", pin_type: "OPWR", function: "Ladestrom-Ausgang zur Zelle, Ladeschluss 4,2 V", pin_numbers: ["3"]}
+  - {name: "VCC", pin_type: "PWR", function: "Eingang 4,25 … 6,5 V", pin_numbers: ["4"]}
+  - {name: "PROG", pin_type: "I", signal: "analog", function: "R_PROG nach GND setzt den Ladestrom; Spannung bildet den Strom ab (1 V bei Konstantstrom)", pin_numbers: ["5"]}
+
+function_aliases:
+  CHRG: ["CHRGB", "CHRG#", "/CHRG"]
+  BAT: ["VBAT"]
+
+modes:
+  - mode_id: "CHRG_LED"
+    mode_type: "led_wiring"
 
 power_topology:
   applies_in_mode: "ALL"
+  supply_ranges:
+    - pins: ["VCC"]
+      min_v: 4.25
+      max_v: 6.5
+      criticality: "FIX"
+      justification: "VCC 4,25 … 6,5 V; bei verpolter Zelle höchstens etwa 5 V, nie über 8 V."
+      sources:
+        - {cite: TP4054_datasheet, at: {section: "Pin function, VCC", page: 3}}
+        - {cite: TP4054_datasheet, at: {section: "Battery reverse connection protection", page: 7}}
   required_parts:
     - id: "vcc_cap"
       on_pin: "VCC"
@@ -44,20 +66,39 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "Eingangskondensator ≥ 1 µF an VCC; mehr ist unkritisch."
-      sources: [{note: "TP4054 Datenblatt, „Application“"}]
-    - id: "prog_r"
-      on_pin: "PROG"
-      kind: "R"
-      role: "R_PROG (Ladestrom)"
-      value_display: "2k"
-      value_si: 2000.0
-      value_si_min: 2000.0
-      value_si_max: 10000.0
-      to_net: "GND"
-      per: "net"
-      count_min: 1
-      criticality: "RANGE"
-      justification: >
-        R_PROG von PROG nach GND setzt den Ladestrom I_BAT = 1000 V / R_PROG; 2 kΩ ergibt
-        den Höchstwert 500 mA, 10 kΩ 100 mA. Kleiner als 2 kΩ überschreitet den Höchststrom.
-      sources: [{note: "TP4054 Datenblatt, Tabelle R_PROG ↔ I_BAT"}]
+      sources: [{cite: TP4054_datasheet, at: {section: "Pin function, VCC", page: 3}}]
+
+# --- Status-LED ---------------------------------------------------------------------
+# CHRG zieht beim Laden nach GND, sonst hochohmig; ohne Zelle blinkt er (0,5 … 2 s bei
+# 10 µF an BAT). Unbenutzt an GND legen.
+led_outputs:
+  - id: "CHRG"
+    pins: ["CHRG", "CHRGB", "CHRG#", "/CHRG"]
+    wiring_mode: "CHRG_LED"
+    polarity: "active_low"
+    fixed_function: "Ladezustand: an = lädt, aus = fertig, blinkt = keine Zelle"
+    sources:
+      - {cite: TP4054_datasheet, at: {section: "Pin function, CHRG", page: 3}}
+      - {cite: TP4054_datasheet, at: {section: "State of charge indicator (CHRG)", page: 7}}
+
+# --- Analoge Konfiguration ----------------------------------------------------------
+analog_config:
+  - calc: "rprog_current"              # Ladestrom über R_PROG (Stromverhältnis 1000, S. 6)
+    component: {kind: "R", pin: "PROG", to: "GND", role: "R_PROG"}
+    given:                             # Fundstelle je Wert; ohne eigene gilt die Tabelle S. 7
+      V_PROG: {value: "1.0 V",         # Kennwerte: V_PROG typ. 1,0 V (R_PROG = 10 kΩ)
+               sources: [{cite: TP4054_datasheet,
+                          at: {section: "Electrical characteristics, V_PROG", page: 10}}]}
+      "R_PROG,ref": "2 kΩ"             # Tabelle R_PROG ↔ I_BAT: 2 kΩ → 500 mA
+      "I_OUT,ref": "500 mA"
+      "I_OUT,min": {value: "0 mA", sources: []}   # Datenblatt nennt keine Untergrenze
+      "I_OUT,max": {value: "500 mA",   # höchstens etwa 500 mA mit wärmegerechtem Layout
+                    sources: [{cite: TP4054_datasheet, at: {page: 6},
+                               quote: "can provide a maximum charging current of about 500MA"}]}
+    sources:
+      - {cite: TP4054_datasheet, at: {page: 7},
+         quote: "The relationship between rprog and charging current is determined as follows"}
+
+sources:
+  - {note: "TP4054 Datenblatt UMW (2022-06): Pins S. 3, Anwendung S. 2, R_PROG-Tabelle S. 7"}
+last_updated: "2026-12-19"

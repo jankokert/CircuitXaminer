@@ -1,0 +1,113 @@
+# TPS7B81 — LDO 150 mA bis 40 V Eingang, Ruhestrom 2,7 µA, feste Ausgangsspannung
+# Spannung im Bestellschlüssel (TPS7B8133 = 3,3 V, TPS7B8150 = 5,0 V).
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Texas Instruments"
+category: "Linearregler (LDO), fest"
+datasheet: TPS7B81_datasheet             # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  TPS7B81: LDO 150 mA für 3 … 40 V Eingang (45 V für 200 ms), Ruhestrom typ. 2,7 µA,
+  Genauigkeit 1,5 %; Ausgang fest 3,3 V oder 5,0 V. Gehäuse HVSSOP-8 (DGN) oder WSON-6 (DRV),
+  beide mit Thermal Pad.
+factsheet_status: "aus dem Datenblatt erfasst (SBVS402, April 2020), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "TPS7B81<vout><package>[<packing>]"
+part_options:                      # Package Option Addendum (S. 19)
+  vout:
+    meaning: "Nennausgangsspannung"
+    values:
+      "33": "3,3 V"
+      "50": "5,0 V"
+    sources: [{cite: TPS7B81_datasheet, at: {section: "Package Option Addendum", page: 19}}]
+  package:
+    values_from: ti.package        # knowledge/manufacturers/ti.yaml
+    only: ["DRV", "DGN"]
+    values: {"DGN": "HVSSOP-8 mit PowerPAD (3 × 3 mm)"}
+    specs: {"DGN": {family: "MSOP", pins: 8, body: "3x3", ep: true}}
+  packing:
+    values_from: ti.packing
+    only: ["R"]
+
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: TPS7B81_datasheet, at: {section: "Pin Functions", page: 3}}
+pins:                              # Pin Functions (S. 3)
+  - {name: "IN", pin_type: "PWR",
+     function: "Eingang der Versorgung; für bestes Lastsprungverhalten und kleine Eingangsimpedanz einen keramischen Kondensator nach Masse, so nah wie möglich am Baustein",
+     pin_numbers: {DGN: ["1"], DRV: ["1"]}}
+  - {name: "EN", pin_type: "I", signal: "digital",
+     function: "Enable: über VIH schaltet den Regler ein, unter VIL in den Abschaltzustand",
+     pin_numbers: {DGN: ["2"], DRV: ["2"]}}
+  - {name: "GND", pin_type: "GND", function: "Masse (Bezug)",
+     pin_numbers: {DGN: ["4", "5", "6"], DRV: ["3", "4"]}}
+  - {name: "OUT", pin_type: "OPWR",
+     function: "Geregelter Ausgang; Kondensator nach Masse für Stabilität nötig, keramisch mit mindestens dem empfohlenen Wert, nah am Baustein",
+     pin_numbers: {DGN: ["8"], DRV: ["6"]}}
+  - {name: "NC", pin_type: "NC", function: "intern nicht verbunden", pin_numbers: {DGN: ["3", "7"]}}
+  - {name: "DNC", pin_type: "DNC",
+     function: "Nicht an eine Spannung anschließen; an Masse legen oder offen lassen",
+     pin_numbers: {DRV: ["5"]}}
+  - {name: "Thermal Pad", pin_type: "GND",
+     function: "Thermal Pad; für die Wärmeabfuhr an eine große GND-Fläche anschließen",
+     pin_numbers: {DGN: ["EP"], DRV: ["EP"]}}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
+function_aliases:
+  "Thermal Pad": ["EP", "EXP", "PAD"]
+
+# --- Beschaltung --------------------------------------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["IN"]
+      min_v: 3.0
+      max_v: 40.0
+      criticality: "FIX"
+      justification: "Tab. 6.3: VIN 3 … 40 V (Abs. max. 45 V für 200 ms); für Regelung mindestens VOUT + V_Dropout (Tab. 6.5)."
+      sources:
+        - {cite: TPS7B81_datasheet, at: {section: "6.3 Recommended Operating Conditions", page: 4}}
+        - {cite: TPS7B81_datasheet, at: {section: "6.5 Electrical Characteristics", page: 5}}
+  required_parts:
+    - id: "out_cap"
+      on_pin: "OUT"
+      kind: "C"
+      role: "Ausgangskondensator (Stabilität)"
+      value_display: "10uF"
+      value_si: 10.0e-6
+      value_si_min: 1.0e-6
+      value_si_max: 200.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FIX"
+      justification: "S. 16: für Stabilität 1 … 200 µF (effektiv) mit ESR 0,001 … 5 Ω, keramisch empfohlen; Kennwerte mit 10 µF gemessen."
+      sources:
+        - {cite: TPS7B81_datasheet, at: {section: "6.3 Recommended Operating Conditions", page: 4}}
+        - {cite: TPS7B81_datasheet, at: {section: "8.2.2.2 Output Capacitor", page: 16}}
+    - id: "in_cap"
+      on_pin: "IN"
+      kind: "C"
+      role: "Eingangskondensator"
+      value_display: "10uF"
+      value_si: 10.0e-6
+      tol: {down: 2, up: 2.2}
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: "S. 15: für die Stabilität nicht nötig, gute Praxis 10 … 22 µF von IN nach GND (Lastsprung, Ripple, PSRR); Spannungsfestigkeit über der größten Eingangsspannung."
+      sources: [{cite: TPS7B81_datasheet, at: {section: "8.2.2.1 Input Capacitor", page: 15}}]
+  connectivity_rules:
+    - id: "GND_ALL"
+      require_single_net: "GND"
+      criticality: "FIX"
+      justification: "Pin Functions: GND ist der Bezug des Reglers; alle GND-Pins auf eine Masse."
+    - id: "PAD_GND"
+      require_same_net: ["Thermal Pad", "GND"]
+      criticality: "RANGE"
+      justification: "Pin Functions: Thermal Pad an eine große GND-Fläche."
+
+sources:
+  - {note: "TPS7B81 Datenblatt TI SBVS402 (April 2020)"}
+last_updated: "2026-12-20"

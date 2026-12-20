@@ -256,5 +256,4 @@ def test_keine_kicad_datei(tmp_path):
 
 
 def test_layouttyp_kicad():
-    assert build_layout.type_for("Board.kicad_pcb") == "kicad"
     assert "kicad" in build_layout.TYPES and "kicad" in build_layout.FILTERS

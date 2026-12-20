@@ -55,6 +55,7 @@ bei einem Stecker die Funktionsspalte seiner Belegungsliste (MCU auf anderer Bau
 import os
 import re
 
+import netlevels
 import yamlio
 from check_paths import KNOWLEDGE
 from checklib import is_gnd_net, is_rail_net, plain_index, series_ends
@@ -252,7 +253,13 @@ def _check_supply(emit, x, p, spec, feed, levels, v_tol):
             emit(OK, f"{pin} ist offen, der Stecker speist nichts ein.", p, refs,
                  "STD_SUPPLY_UNUSED")
         return
-    have = (levels.get(net) or {}).get("v_nom")
+    lv = levels.get(net) or {}
+    # Die Spannung, die die Spannungsebene aus genau diesem Stecker vorschlägt, ist keine
+    # Gegenprobe: sie zählt hier als unbekannt. Ein anderer Vorschlag zählt, das Urteil
+    # darauf ist höchstens HINWEIS.
+    own = str(lv.get("origin") or "").startswith(f"vorschlag:stecker:{x}.")
+    have = None if own else lv.get("v_nom")
+    guess = netlevels.proposed(lv)
     if have is None:
         if feed:
             emit("HINWEIS", f"{pin} versorgt '{net}', die Spannung des Netzes ist nicht "
@@ -264,8 +271,9 @@ def _check_supply(emit, x, p, spec, feed, levels, v_tol):
     elif abs(have - v) > v_tol * v:
         how = ("Versorgungseingang und Netz weichen voneinander ab" if feed else
                "der Stecker speist gegen die Schiene, Pin offen lassen")
-        emit("FEHLER", f"{pin} liegt auf '{net}' ({have:g} V): {how}.", p, refs,
-             "STD_SUPPLY_CONFLICT")
+        emit(netlevels.capped("FEHLER", guess),
+             f"{pin} liegt auf '{net}' ({have:g} V{', vorgeschlagen, nicht bestätigt' if guess else ''}): "
+             f"{how}.", p, refs, "STD_SUPPLY_CONFLICT")
     elif feed:
         emit(OK, f"{pin} versorgt '{net}' ({have:g} V), wie in der Projektdatei erklärt.",
              p, refs, "STD_SUPPLY_INPUT")

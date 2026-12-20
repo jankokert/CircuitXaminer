@@ -1,38 +1,74 @@
-# CircuitXaminer – Factsheet: DS3231M (Echtzeituhr mit MEMS-Resonator, I²C)
-# ---------------------------------------------------------------------------
-# Versorgung VCC 2,3…5,5 V, Batterie an VBAT. Ausgänge 32kHz, INT/SQW und RST sind
-# Open-Drain. RST ist zugleich Eingang (Taster) und hat einen internen Pull-up.
-# ---------------------------------------------------------------------------
-part_number: "DS3231M[<lead>][<packing>]"
-part_options:
+# DS3231M — Echtzeituhr mit MEMS-Resonator, I²C
+# Datenblatt 19-5312 Rev 7.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Analog Devices (Maxim)"
+category: "Echtzeituhr (RTC), I²C"
+datasheet: DS3231M_datasheet             # Zitierschlüssel in knowledge/documents.yaml
+short_description: "DS3231M: RTC ±5 ppm mit integriertem MEMS-Resonator, Batterieumschaltung, I²C bis 400 kHz."
+factsheet_status: "aus dem Datenblatt erfasst (19-5312 Rev 7), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "DS3231M<package>[/V][<lead>][<packing>]"
+part_options:                      # Ordering Information (S. 1): DS3231MZ+, DS3231MZ/V+, DS3231M+
+  package:
+    meaning: "Gehäuse"
+    values: {"Z": "8 SO", "": "16 SO (ohne Buchstabe)"}
+    specs:
+      "Z": {family: "SOIC", pins: 8}
+      "": {family: "SOIC", pins: 16}
+    sources: [{cite: DS3231M_datasheet, at: {section: "Ordering Information", page: 1}}]
   lead:
     meaning: "Bleifrei"
     values: {"+": "bleifrei (RoHS)"}
   packing:
     meaning: "Verpackung"
     values: {"TRL": "Rolle", "T": "Rolle"}
-category: "Echtzeituhr (RTC), I²C"
-manufacturer: "Analog Devices (Maxim)"
-short_description: "DS3231M: RTC ±5 ppm mit integriertem MEMS-Resonator, Batterieumschaltung, I²C bis 400 kHz."
-factsheet_status: "am Datenblatt geprüft (19-5312 Rev 7)"
-sources:
-  - {note: "DS3231M Datenblatt 19-5312 Rev 7 (3/15)"}
-last_updated: "2026-11-26"
 
-bus_interfaces:
-  - protocol: "i2c"
-    role: "target"
-    pins: {SCL: "SCL", SDA: "SDA"}
-    pullup:
-      value_si_min: 1000.0
-      value_si_max: 10000.0
-      criticality: "RANGE"
-      justification: "SDA ist Open-Drain, SCL Eingang; beide brauchen externe Pull-ups."
-    sources: [{note: "DS3231M Datenblatt 19-5312 Rev 7 (3/15), S. 7 (Pin Description)"}]
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: DS3231M_datasheet, at: {section: "Pin Description", page: 7}}
+pins:                              # Pin Description (S. 7–8), Spalten 8 SO / 16 SO
+  - {name: "32KHZ", pin_type: "OCOL", signal: "digital", function: "32,768-kHz-Ausgang, Open Drain", pin_numbers: {Z: ["1"], "": ["1"]}}
+  - {name: "VCC", pin_type: "PWR", function: "Versorgung", pin_numbers: {Z: ["2"], "": ["2"]}}
+  - {name: "INT/SQW", pin_type: "OCOL", signal: "digital", function: "Interrupt oder Rechtecksignal, Open Drain", pin_numbers: {Z: ["3"], "": ["3"]}}
+  - {name: "RST", pin_type: "B", signal: "digital", function: "Reset, Open-Drain-Ein-/Ausgang mit internem 50-kΩ-Pull-up; unbenutzt offen", pin_numbers: {Z: ["4"], "": ["4"]}}
+  - {name: "N.C.", pin_type: "GND", function: "ohne Verbindung im Chip, laut Datenblatt mit Masse verbinden",
+     pin_numbers: {"": ["5", "6", "7", "8", "9", "10", "11", "12"]}}
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: {Z: ["5"], "": ["13"]}}
+  - {name: "VBAT", pin_type: "PWR", function: "Batterie für den Uhrbetrieb ohne VCC; unbenutzt an Masse", pin_numbers: {Z: ["6"], "": ["14"]}}
+  - {name: "SDA", pin_type: "OCOL", signal: "digital", function: "I²C-Daten, Open Drain", pin_numbers: {Z: ["7"], "": ["15"]}}
+  - {name: "SCL", pin_type: "I", signal: "digital", function: "I²C-Takt", pin_numbers: {Z: ["8"], "": ["16"]}}
 
+# --- Pin-Namen im Symbol ------------------------------------------------------------
+function_aliases:
+  "32KHZ": ["32kHz"]
+  "INT/SQW": ["INT/SQW\\", "INT/SQW#", "INT#/SQW"]
+  "RST": ["RST\\", "RST#", "/RST"]
+
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALLE"
+
+  supply_ranges:
+    - pins: ["VCC"]
+      min_v: 2.3
+      max_v: 5.5
+      criticality: "FIX"
+      justification: "VCC 2,3 … 5,5 V."
+      sources: [{cite: DS3231M_datasheet, at: {section: "Recommended Operating Conditions", page: 2}}]
+    - pins: ["VBAT"]
+      min_v: 2.3
+      max_v: 5.5
+      criticality: "FIX"
+      justification: "VBAT 2,3 … 5,5 V; unbenutzt an Masse."
+      sources: [{cite: DS3231M_datasheet, at: {section: "Recommended Operating Conditions", page: 2}}]
   connectivity_rules:
+    - id: "NC_TO_GND"
+      require_same_net: ["N.C.", "GND"]
+      criticality: "FIX"
+      justification: "S. 7, 16 SO: „No Connection. These pins must be connected to ground.“ (Pin 5–12)"
+      sources: [{cite: DS3231M_datasheet, at: {section: "Pin Description", page: 7}}]
     - id: "RST_NOT_ON_VCC"
       require_different_net: ["RST", "VCC"]
       criticality: "FIX"
@@ -41,7 +77,7 @@ power_topology:
         falls below VPF, the RST pin is driven low“ und „No external pullup resistors
         should be connected.“ Direkt an VCC treibt der Ausgang bei Unterspannung gegen die
         Versorgung, und die Reset-Meldung geht verloren. Unbenutzt offen lassen.
-      sources: [{note: "DS3231M Datenblatt 19-5312 Rev 7 (3/15), S. 7 (Pin Description RST)"}]
+      sources: [{cite: DS3231M_datasheet, at: {section: "Pin Description", page: 7}}]
   required_parts:
     - id: "vcc_bypass"
       on_pin: "VCC"
@@ -55,8 +91,20 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "S. 7: „This pin should be decoupled using a 0.1µF to 1.0µF capacitor.“"
-      sources: [{note: "DS3231M Datenblatt 19-5312 Rev 7 (3/15), S. 7 (Pin Description VCC)"}]
+      sources: [{cite: DS3231M_datasheet, at: {section: "Pin Description", page: 7}}]
 
-signal_classes:
-  - pins: ["SCL", "SDA", "INT/SQW", "32KHZ", "RST"]
-    signal_class: "digital"
+# --- I²C ----------------------------------------------------------------------------
+bus_interfaces:
+  - protocol: "i2c"
+    role: "target"
+    pins: {SCL: "SCL", SDA: "SDA"}
+    pullup:
+      value_si_min: 1000.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: "SDA ist Open-Drain, SCL Eingang; beide brauchen externe Pull-ups."
+    sources: [{cite: DS3231M_datasheet, at: {section: "Pin Description", page: 8}}]
+
+sources:
+  - {note: "DS3231M Datenblatt 19-5312 Rev 7 (3/15)"}
+last_updated: "2026-12-19"

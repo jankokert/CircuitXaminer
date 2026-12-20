@@ -1,0 +1,113 @@
+# NCP781 — Linearregler 100 mA für Eingang bis 150 V, fest oder einstellbar
+# Einstellbare Variante: Teiler OUT → ADJ → GND, V_ADJ = 1,23 V (Gl. 1, S. 12).
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "onsemi"
+category: "Linearregler (Hochvolt), fest oder einstellbar"
+datasheet: NCP781_datasheet              # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  NCP781: Linearregler 100 mA, Eingang 6 … 150 V, Ruhestrom typ. 25 µA, stabil ab 0,1 µF
+  keramisch am Ausgang. Fest 3,3/5/15 V oder einstellbar 1,23 … 15 V über einen Teiler an
+  ADJ. DFN6 3,3 × 3,3 mm mit Exposed Pad.
+factsheet_status: "aus dem Datenblatt erfasst (NCP781/D Rev. 1, April 2024), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "NCP781<option><package><vout><packing>"
+part_options:                      # Ordering Information (S. 13)
+  option:
+    meaning: "Bauteiloption (im Datenblatt nicht erklärt; alle bestellbaren Typen B)"
+    values: {"B": "B"}
+    sources: [{cite: NCP781_datasheet, at: {section: "Ordering Information", page: 13}}]
+  package:
+    values_from: onsemi.package    # knowledge/manufacturers/onsemi.yaml
+    only: ["MN"]
+    values: {"MN": "DFN6, 3,3 × 3,3 mm, Raster 0,65 mm, mit Exposed Pad"}
+    specs: {"MN": {pins: 6, body: "3.3x3.3", ep: true}}
+  vout:
+    meaning: "Ausgangsspannung"
+    values:
+      "ADJ": "einstellbar 1,23 … 15 V"
+      "033": "3,3 V fest"
+      "050": "5,0 V fest"
+      "150": "15 V fest"
+    sources: [{cite: NCP781_datasheet, at: {section: "Ordering Information", page: 13}}]
+  packing:
+    values_from: onsemi.packing
+
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: NCP781_datasheet, at: {table: "1", page: 3}}
+pins:                              # Tab. 1 Pin Function Description (S. 3)
+  - {name: "IN", pin_type: "PWR", function: "Positiver Versorgungseingang", pin_numbers: ["1"]}
+  - {name: "EN", pin_type: "I", signal: "digital",
+     function: "Chip-Enable (aktiv high); ohne Enable-Funktion direkt an Vin legen",
+     pin_numbers: ["2"]}
+  - {name: "NC", pin_type: "NC", function: "nicht verbunden", pin_numbers: ["3"]}
+  - {name: "GND", pin_type: "GND", function: "Masse der Versorgung", pin_numbers: ["4"]}
+  - {name: "OUT", pin_type: "OPWR", function: "Geregelte Ausgangsspannung", pin_numbers: ["5"]}
+  - {name: "ADJ/SEN", pin_type: "I", signal: "analog",
+     function: "Einstellbare Version: Eingang zum Einstellen der Ausgangsspannung (Teiler); feste Versionen: Sense-Eingang zur Messung der Ausgangsspannung, mit Pin 5 verbinden",
+     pin_numbers: ["6"]}
+  - {name: "EP", pin_type: "GND", function: "Exposed Pad; mit GND-Potential verbinden", pin_numbers: ["EP"]}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
+function_aliases:
+  "ADJ/SEN": ["ADJ", "SEN", "FB"]
+  "EP": ["EXP", "PAD", "ePAD"]
+
+# --- Beschaltung --------------------------------------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["IN"]
+      min_v: 6.0
+      max_v: 150.0
+      criticality: "FIX"
+      justification: >
+        Tab. 3: Eingang 6 … 150 V; die Dropout-Spannung ist groß (bei 100 mA bis 4,7 V für
+        3,3 V, 9,5 V für 15 V Ausgang), also VIN ≥ VOUT + V_DO.
+      sources: [{cite: NCP781_datasheet, at: {table: "3", page: 4}}]
+  required_parts:
+    - id: "in_cap"
+      on_pin: "IN"
+      kind: "C"
+      role: "Eingangskondensator"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      value_si_min: 0.1e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "S. 12: keramisch oder Tantal 0,1 µF nah am Baustein empfohlen; mehr verbessert das Lastsprungverhalten (Abb. 23 zeigt 1 µF)."
+      sources: [{cite: NCP781_datasheet, at: {section: "Input Decoupling (Cin)", page: 12}}]
+    - id: "out_cap"
+      on_pin: "OUT"
+      kind: "C"
+      role: "Ausgangskondensator (Stabilität)"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      value_si_min: 0.1e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FIX"
+      justification: "S. 12: mindestens 0,1 µF, ohne ESR-Mindestwert; Keramik oder Tantal bis 10 µF (Abb. 23 zeigt 1 µF)."
+      sources: [{cite: NCP781_datasheet, at: {section: "Output Decoupling (Cout)", page: 12}}]
+  connectivity_rules:
+    - id: "EP_GND"
+      require_same_net: ["EP", "GND"]
+      criticality: "RANGE"
+      justification: "Tab. 1: EP mit GND-Potential verbinden."
+
+pin_voltage_ranges:
+  - pins: ["ADJ/SEN"]
+    min_v: -0.3
+    max_v: 5.0
+    criticality: "FIX"
+    justification: "Absolute Maximum Ratings: V_ADJ −0,3 … 5 V."
+    sources: [{cite: NCP781_datasheet, at: {section: "Absolute Maximum Ratings", page: 3}}]
+
+sources:
+  - {note: "NCP781 Datenblatt onsemi NCP781/D Rev. 1 (April 2024)"}
+last_updated: "2026-12-20"

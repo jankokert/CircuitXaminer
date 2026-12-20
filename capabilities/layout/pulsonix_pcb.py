@@ -41,6 +41,7 @@ LAYER_CODE = 0x29
 PAD_STYLE_CODE = 0x2F
 LINE_STYLE_CODE = 0x04
 NET_CODE = 0x1B
+CHECKED_SCHEMA = 7308      # an diesem Stand sind die Datensatzlängen ermittelt
 
 READERS = dict(sch._READERS)
 
@@ -92,7 +93,8 @@ def _sym_body(a, o):
     """Gemeinsamer Teil von Footprint-Definition und platziertem Bauteil."""
     o["attrpos"] = a.obj(); a.raw(6); o["areas"] = a.obj(); o["copper"] = a.obj()
     o["shapes"] = a.obj(); o["holes"] = a.obj(); o["texts"] = a.obj(); a.raw(4)
-    o["callouts"] = a.obj(); a.raw(2); o["local_nets"] = a.obj()
+    # Konstruktionslinien des Footprints (meist leer), dann die eigenen Netze
+    o["callouts"] = a.obj(); o["construction"] = a.obj(); o["local_nets"] = a.obj()
     # platziertes Bauteil mit eigenen Netzen: teils 4 Byte vor den Pins
     if o["local_nets"] and o["_c"] == "SymbolInstance" and a.d[a.p:a.p + 4] == bytes(4) \
             and a.d[a.p + 5] & 0x80:
@@ -131,12 +133,19 @@ def _r_copperfill(a, o):
     _r_shape(a, o)
     i = struct.unpack_from("<H", a.d, a.p + 1)[0]
     net = a.map[i] if i < len(a.map) else None
+    designs = a.p + 3                       # leer oder eine Design-Liste
     follows = a.p + 5
-    list_follows = (struct.unpack_from("<H", a.d, follows)[0] == 0xFFFF
-                    or _class_at(a, follows) == "CCopperTerminalArray")
-    if a.d[a.p] == 1 and isinstance(net, dict) and net["_c"] == "CNetName" \
-            and a.d[a.p + 3:follows] == bytes(2) and list_follows:
-        a.u8(); o["netname"] = a.ref(); a.obj(); o["terminals"] = a.obj(); a.raw(5)
+    if a.d[designs:follows] != bytes(2) and _class_at(a, designs) == "CDesignList":
+        follows = None                      # Länge erst nach dem Lesen bekannt
+    list_follows = follows is None or (struct.unpack_from("<H", a.d, follows)[0] == 0xFFFF
+                                       or _class_at(a, follows) == "CCopperTerminalArray")
+    # Netzname gelesen; mit Design-Liste auch aus einem übersprungenen Bereich („?“)
+    known = ("CNetName", "?") if follows is None else ("CNetName",)
+    if a.d[a.p] == 1 and isinstance(net, dict) and net["_c"] in known \
+            and (follows is None or a.d[designs:follows] == bytes(2)) and list_follows:
+        a.u8(); o["netname"] = a.ref(); o["designs"] = a.obj(); o["terminals"] = a.obj()
+        o["copper"] = _optional(a)               # eigenes Kupfer (meist leer)
+        a.raw(0 if a.old else 3)                 # 3 Byte gibt es erst ab Schema 7308
 
 
 @_reader("Area")
@@ -159,6 +168,21 @@ def _r_text(a, o):
     o["style"] = a.u16(); a.u8(); o["x"] = a.i32(); o["y"] = a.i32()
     o["angle"] = round(a.i32() * sch.ANGLE_UNIT, 5); o["layer"] = a.u16()
     a.u32(); o["justify"] = a.u32(); a.u16()
+
+
+@_reader("CNetName")
+def _r_netname(a, o):
+    """Netzname wie im Schaltplan. Bettet er sein Netz als Besitzer ein, ist dessen
+    Nachlauf nicht immer gleich lang (Board A: Netz mit Pad am Knoten): dann steht der
+    Name früher, davor nur Null-Byte."""
+    o["owner"] = a.ref()
+    d, p = a.d, a.p
+    if d[p + 10:p + 13] != sch._STR:
+        q = d.find(sch._STR, p, p + 10)
+        if q >= 0 and not any(d[p:q]):
+            a.p = q - 10
+    a.raw(10); o["name"] = a.s(); o["netclass"] = a.ref()
+    a.raw(10); o["colour"] = a.u32(); o["id"] = a.u32()
 
 
 @_reader("TrackStyle")
@@ -208,7 +232,9 @@ def _r_connection(a, o):
 @_reader("Junction")
 def _r_junction(a, o):
     o["owner"] = a.ref(); a.raw(10); o["x"] = a.i32(); o["y"] = a.i32(); a.u8()
-    o["style"] = a.u16(); o["netname"] = a.ref(); a.raw(16); o["layer"] = a.u16(); a.s(); a.raw(7)
+    o["style"] = a.u16(); o["netname"] = a.ref(); a.raw(16); o["layer"] = a.u16(); a.s(); a.raw(3)
+    # Pad am Knoten (meist leer); mit Pad stehen dahinter 4 statt 2 Byte (Board A)
+    o["pad"] = a.obj(); a.raw(4 if o["pad"] is not None else 2)
 
 
 @_reader("Ratline")
@@ -273,8 +299,16 @@ class PcbDoc(sch.PulsonixDoc):
         self._a = a
         self.objects = a.map
         self.origin = self._read_origin()
-        self.pad_styles = self._read_pad_styles()
-        self._parse()
+        try:
+            self.pad_styles = self._read_pad_styles()
+            self._parse()
+        except (FormatError, struct.error, IndexError) as e:
+            # über das Dateiende gelesen = Format nicht verstanden; Schema nennen: der
+            # Leser ist an 7308 ermittelt, andere sind offen
+            msg = str(e) if isinstance(e, FormatError) else f"Datensatz nicht verstanden ({e})"
+            if a.schema != CHECKED_SCHEMA:
+                msg += f" (Schema {a.schema}; der Leser ist an {CHECKED_SCHEMA} geprüft)"
+            raise FormatError(msg) from e
         self.unparsed += a.unread
         self._names = {o["_i"]: o["name"] for o in self.of_class("AttrName")}
 
@@ -307,11 +341,27 @@ class PcbDoc(sch.PulsonixDoc):
                 a.p += 2 * n
             elif self._is_obj_start(a.p):
                 try:
-                    a.obj()
+                    o = a.obj()
                 except _EndOfDesign:
                     return
+                if isinstance(o, dict):
+                    self._skip_back_refs(o["_c"])
             else:
                 a.p += 1
+
+    def _skip_back_refs(self, cls: str):
+        """Hinter einem Objekt einer Liste: weitere Einträge, die nur auf schon gelesene
+        Objekte derselben Klasse verweisen (z.B. Symbole, die ein Netz vorher eingebettet
+        hat). Ohne diesen Schritt läse der Scanner sie byteweise und träfe zufällig ein
+        Klassen-Tag. Nur dieselbe Klasse: ein Feld dahinter sieht sonst leicht wie ein
+        Verweis aus."""
+        a, d = self._a, self._a.d
+        while a.p + 2 <= len(d):
+            w = struct.unpack_from("<H", d, a.p)[0]
+            o = a.map[w] if 0 < w < len(a.map) else None
+            if not isinstance(o, dict) or o["_c"] != cls:
+                return
+            a.p += 2
 
     def _parse(self):
         a = self._a
@@ -322,20 +372,25 @@ class PcbDoc(sch.PulsonixDoc):
         sym = self._need("CSymbolArray")
         first = sym + 6 + len("CSymbolArray") + 2 + 2 + 20
         self._calibrate(struct.unpack_from("<H", a.d, first)[0] - 2)
-        board = self._need("CBoardArray")
+        board = self._decl_pos("CBoardArray")           # fehlt ohne Platinenkontur
+        origin = self._need("COriginList")
         dims = self._decl_pos("CDimensionList")
-        self._read(sym, dims if 0 <= dims < board else board)
+        end = board if board >= 0 else origin
+        self._read(sym, dims if 0 <= dims < end else end)
         # --- Kontur: die erste Punktliste nennt den Index ihrer Form
-        if a.p <= board or 0 <= dims < board:
+        if board >= 0 and (a.p <= board or 0 <= dims < board):
             self._calibrate(self._first_owner(board) - 2)
             self._read(board, self._need("COriginList"))
         # --- Netze hinter den Board-Daten
-        resume = self._resume_nets(self._need("COriginList"))
+        resume = (self._resume_nets(self._need("COriginList"))
+                  or self._resume_components(self._need("COriginList")))
         if resume:
             start, count = resume
             self._calibrate(count)
-            errors = self._decl_pos("CErrorArray", start)
-            self._read(start, errors if errors >= 0 else len(a.d))
+            # Ende: Fehlerliste, ohne sie die Änderungsliste (beides nicht gelesen)
+            ends = [p for p in (self._decl_pos(n, start) for n in ("CErrorArray",
+                                                                   "CChangeItemList")) if p >= 0]
+            self._read(start, min(ends) if ends else len(a.d))
 
     def _read_pad_styles(self) -> dict:
         """Pad-Styles mit ihren Ausnahmen je Lage (z.B. Lötstoppöffnung eines Vias) ->
@@ -358,7 +413,7 @@ class PcbDoc(sch.PulsonixDoc):
 
         declared = {}                                   # Klasse -> Position hinter dem Namen
         for name in ("CPadStyleExceptionList", "CPadStyleException", "CSegment",
-                     "CDrillException"):
+                     "CDrillException", "CPadShapeList", "CPadShape"):
             p = d.find(decl + struct.pack("<H", len(name)) + name.encode(), start, end)
             if p >= 0:
                 declared[name] = p + 6 + len(name)
@@ -391,7 +446,10 @@ class PcbDoc(sch.PulsonixDoc):
                 kind, p = name, declared[name]
                 more = {"CPadStyleExceptionList": rb"(?=..)",
                         "CPadStyleException": rb"[\x00-\x0f]\x00\x00\x00",
-                        "CDrillException": rb"(?=..)"}[name]
+                        "CDrillException": rb"(?=..)",
+                        # zusammengesetzte Pad-Form: Liste der Teilformen (nur gezählt)
+                        "CPadShapeList": rb"(?=..)",
+                        "CPadShape": rb"[\x00-\x0f]\x00\x00\x00"}[name]
                 queue += [(q, name) for q in find_all(tag(index_of[name]) + more) if q > p]
                 queue[i:] = sorted((q + (2 if k == name and q > p else 0), k)
                                    for q, k in queue[i:])
@@ -464,8 +522,17 @@ class PcbDoc(sch.PulsonixDoc):
         self.line_widths = self._read_line_widths(styles, len(a.map))
         layers = self._need("CLayerArray")
         self._read(styles, layers)
-        self._count_layers(layers, self._need("CGroupArray"))
+        self._count_layers(layers, self._after_layers(layers))
         self.via_sides = self._read_layer_spans(self._need("CLayerSpanList", layers))
+
+    def _after_layers(self, start: int) -> int:
+        """Ende der Lagentabelle samt Lagenpaaren: die Gruppen, ohne Gruppen (Platine nur
+        mit Footprints, z.B. zur Bibliothekspflege) die Attribut-Vorgaben."""
+        for name in ("CGroupArray", "CAttributeDefaultList"):
+            p = self._decl_pos(name, start)
+            if p >= 0:
+                return p
+        raise FormatError("Ende der Lagentabelle nicht gefunden")
 
     def _read_line_widths(self, end: int, next_index: int) -> dict:
         """Linienstile („Component Outlines“, Thermal-Stege …) -> {Objektindex: Breite}.
@@ -487,8 +554,8 @@ class PcbDoc(sch.PulsonixDoc):
         ein zusammengesetztes Paar bringt als weiteres Objekt seine Teilliste mit. Das
         erste Paar ist die Durchkontaktierung und nennt damit die beiden Außenseiten."""
         d = self._a.d
-        end = self._need("CGroupArray", start)
-        found = [m.end() for m in re.finditer(re.escape(b"\x24\x00\x00\x00\xff\xff\xff\xff"), d[start:end])]
+        end = self._after_layers(start)
+        found =[m.end() for m in re.finditer(re.escape(b"\x24\x00\x00\x00\xff\xff\xff\xff"), d[start:end])]
         index, spans, sides = max(self.layers) + 4, {}, None
         for pos in found:
             first, last, composite = struct.unpack_from("<3H", d, start + pos)
@@ -549,6 +616,21 @@ class PcbDoc(sch.PulsonixDoc):
         if not m:
             return None
         return m.start(), struct.unpack("<H", m.group(1))[0]
+
+    def _resume_components(self, after: int):
+        """Ohne Netze (Platine nur mit Footprints): Fortsetzung an der Bauteilliste ->
+        (Position, Zähler). Anker ist das erste Bauteil: Seine Symbolliste nennt es als
+        Besitzer; davor liegen die Klasse der Bauteilliste und die Liste selbst."""
+        d, name = self._a.d, "CComponentArray"
+        comp = self._decl_pos(name, after)
+        inst = self._decl_pos("CSymbolInstanceArray", comp) if comp >= 0 else -1
+        first = comp + 6 + len(name) + 2                # hinter Klasse und Besitzer
+        component_tag = 0x8000 | (5 + self.journal_entries + 0x36)
+        if comp < 0 or not 0 < inst - comp < 300 \
+                or struct.unpack_from("<H", d, first)[0] != component_tag:
+            return None
+        owner = struct.unpack_from("<H", d, inst + 6 + len("CSymbolInstanceArray"))[0]
+        return comp, owner - 2
 
     def _read_origin(self) -> tuple[int, int]:
         p = self._need("COriginList") + 6 + len("COriginList")

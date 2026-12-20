@@ -151,6 +151,10 @@ Kontextmenü anlegen und sofort interaktiv ansehen.
 | 7 ✔ | Doku: `rechnungen-konzept.md` (Phase 5 ✔, Bindung durch Anwender), `factsheet-schema.md` (`analog_config:` neu), `checker-landscape.md`, CLAUDE.md-Tabelle, CHANGELOG; danach `export_public.py --check` | ½ Tag |
 
 Reihenfolge 1 → 2 löst das ESP32-EVB-Problem zuerst und ist allein lieferbar.
+**Erledigt 2026-12-17:** T1–T4 der Spannungsteiler-Familie (§7): Helfer `_divider.py`,
+`fb_divider` am oberen Widerstand, `divider_tap` (Mess-Teiler), `divider_threshold` mit
+Pull-up- und Hysteresestrom (allgemeine TI-Form, I_pu/I_hys = 0 für Komparatoren), Pilot TPS54061-EN;
+Navigator „Freie Rechner“ zeigt die Familie als Modi (`@calc(mode=, rank=)`).
 **Erledigt 2026-12-16:** Etappe 1 und 2 (`calctemplates/fb_divider.py`,
 `tests/test_fb_divider.py`); V_out,soll ist Annahme (offene Frage 1 so entschieden). Im
 ESP32-EVB entsteht `fb_divider@U2` mit Urteil OK.
@@ -159,7 +163,7 @@ den Checkern der Liste §5 B entfernt; Selbsttest von `refsort` als `tests/test_
 `netname_volt` war schon in `tests/test_notation.py`.
 **Erledigt 2026-12-16:** Etappe 5 — „Rechnung anlegen …“ am Bauteil, `calc_soll_check.bind_saved`
 baut angelegte Bindungen nach (Abschnitt in `rechnungen-konzept.md`); dazu der rechte Rand,
-der der Auswahl folgt (Schalter `gui.calc_follows_selection`).
+der der Auswahl folgt (Schalter `gui.calc_follows_selection`, 2026-12-19 wieder entfernt).
 **Erledigt 2026-12-16:** Etappe 3 und 4 zusammen (Regel „Ersetzen heißt entfernen“: das neue
 Factsheet-Format hätte den Formel-Dialog gebrochen). Vorlage `rt_freq_powerlaw`,
 `analog_config_check` bindet sie, Soll und Begründung in `calculations:` (Notizbuch am Link
@@ -309,5 +313,5 @@ mit „Rechnung folgt der Auswahl“ zeigt sie jeder Beteiligte, also auch der R
 |---|---|
 | T1 ✔ | Helfer `_divider.py`; `fb_divider` auf Hauptrolle R_top (Kennung, Tests, Regression: neue Kennungen) |
 | T2 ✔ | `divider_tap` + Bindung Typ B mit bekannter V_in; Namens-Gegenprobe aus der Rechnung |
-| T3 | `divider_threshold` mit Hysterese; `analog_config` mit `kind: divider`; ein Factsheet mit EN-/UVLO-Schwelle als Pilot |
-| T4 | Navigator „Freie Rechner“: Knoten „Spannungsteiler“ mit den Modi; Doku (`rechnungen-konzept.md`, `factsheet-schema.md` §5, Checker-Tabelle) |
+| T3 ✔ | `divider_threshold` mit Hysterese; `analog_config` mit `kind: divider`; ein Factsheet mit EN-/UVLO-Schwelle als Pilot |
+| T4 ✔ | Navigator „Freie Rechner“: Knoten „Spannungsteiler“ mit den Modi; Doku (`rechnungen-konzept.md`, `factsheet-schema.md` §5, Checker-Tabelle) |

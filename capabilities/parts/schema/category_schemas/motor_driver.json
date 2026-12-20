@@ -1,0 +1,46 @@
+{
+  "category": "motor_driver",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Motortreiber und -controller (Digikey 'Motor Drivers, Controllers'): Brücken für DC-, Schritt- oder BLDC-Motoren, mit oder ohne integrierte Leistungsstufe.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.interface",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.output_voltage_max",
+    "power.output_current_max"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "power.output_voltage_max": {
+      "description": "Größte Lastspannung am Motor (Digikey 'Voltage - Load')."
+    },
+    "power.output_current_max": {
+      "description": "Ausgangsstrom je Brücke laut Digikey."
+    }
+  },
+  "fields": {
+    "motor_type": {
+      "type": "string",
+      "description": "Motorart AC/DC laut Digikey, z.B. 'Brushed DC'."
+    },
+    "stepper_type": {
+      "type": "string",
+      "description": "Schrittmotorart laut Digikey, z.B. 'Bipolar'."
+    },
+    "function": {
+      "type": "string",
+      "description": "Funktion laut Digikey, z.B. 'Driver - Fully Integrated, Control and Power Stage'."
+    },
+    "output_configuration": {
+      "type": "string",
+      "description": "Ausgangsstufe laut Digikey, z.B. 'Half Bridge (4)'."
+    }
+  }
+}

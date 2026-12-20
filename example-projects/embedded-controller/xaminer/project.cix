@@ -7,20 +7,31 @@ conventions: "knowledge/customers/example_conventions.json"
 
 inputs:
   schematic: "../cad_input/Hardware/stm32-plc.PrjPcb"
-  schematic_type: altium
+  cad_type: altium
   layout: "../cad_input/Hardware/Main.PcbDoc"
-  layout_type: altium
   pin_maps:
     - "../cad_input/Firmware/PLC Project.ioc"
 
 instances:
   U9:
     factsheet: "stm32g431.yaml"
+    modes:
+      BOOT:
+        choice: USER_FLASH
+        note: "R17 nach GND, Schalter SW_BOOT1 zum Bootloader"
   U1:
     factsheet: "iso1540.yaml"
   U6:
     factsheet: "ds3231m.yaml"
   U17:
     factsheet: "ina226.yaml"
+    modes:
+      I2C_ADDRESS:
+        choice: "0x40"
   U18:
     factsheet: "at24c32.yaml"
+    modes:
+      I2C_ADDRESS:
+        choice: "0x57"
+      WRITE_PROTECT:
+        choice: DISABLED

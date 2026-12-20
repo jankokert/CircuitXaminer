@@ -7,9 +7,8 @@ conventions: "knowledge/customers/olimex_conventions.json"
 
 inputs:
   schematic: "../cad_input/HARDWARE/REV-L/ESP32-EVB_Rev_L.kicad_pro"
-  schematic_type: kicad
+  cad_type: kicad
   layout: "../cad_input/HARDWARE/REV-L/ESP32-EVB_Rev_L.kicad_pcb"
-  layout_type: kicad
 
 # Leiterplatte: das Original hat roten Lötstopplack (Fotos des Herstellers); Farbe der
 # Platinenansicht im Bestückungsplan.
@@ -32,19 +31,50 @@ power:
 instances:
   U1:
     factsheet: "tp4054.yaml"
+    modes:
+      CHRG_LED:
+        choice: TO_SUPPLY
+        note: "LED CHARGE1 über R7 nach Versorgung"
   U2:
     factsheet: "tps62a02a.yaml"
   U3:
     factsheet: "esp32-wroom-32e.yaml"
+    modes:
+      BOOT:
+        choice: HOST_CONTROLLED
+        note: "Auto-Programmierung über DTR/RTS des USB-UART U5 und Taster"
+      VDD_SDIO:
+        choice: "3V3"
+        note: "Flash im Modul mit 3,3 V; IO12 (IR-Sender) darf beim Reset nicht high sein"
+      BOOT_LOG:
+        choice: ENABLED
   U4:
     factsheet: "lan8710a.yaml"
+    modes:
+      MAC_INTERFACE:
+        choice: RMII
+      PHY_ADDRESS:
+        choice: ADDR_0
+      PHY_MODE:
+        choice: ALL_CAPABLE
+      CORE_REGULATOR:
+        choice: INTERNAL
+      INT_SELECT:
+        choice: NINT
   U5:
     factsheet: "ch340x.yaml"
+    modes:
+      SUPPLY:
+        choice: "5V"
+        note: "VCC aus USB, V3 mit C36"
+      PIN6_FUNCTION:
+        choice: DTR_PUSH_PULL
+        note: "R70 = 4,7 kΩ von Pin 6 nach Pin 5"
   U6:
     factsheet: "sit1050t.yaml"
     modes:
       CAN_MODE:
-        choice: NORMAL
+        choice: "NORMAL"
         note: "CAN immer aktiv: S über R49 nach GND"
 # Hersteller-Teilenummer je Bauteilname, festgehalten von der DigiKey-Anreicherung
 # (Eigenschaften ▸ „Über DigiKey anreichern“); das Beispiel hat keine Library.
@@ -52,3 +82,21 @@ part_mpns:
   "OLIMEX_IC:LAN8710A-EZC(QFN32)": "LAN8710A-EZC"
   "OLIMEX_Cases:ESP-WROOM-32": "ESP32-WROOM-32E-N4"
   "OLIMEX_Diodes:BAT54A(SOT23-3)": "BAT54A"
+  "OLIMEX_IC:BL4054B-42TPRN(SOT23-5)": "TP4054-42-SOT25-R"   # Wert im Schaltplan; LCSC C382138 (TPOWER TP4054)
+  "OLIMEX_Transistors:P-MOS+DIOD": "WPM2015-3/TR"
+  "OLIMEX_IC:CH340E(MSOP-10)": "CH340X"
+  "OLIMEX_IC:MCP2562-E_SN(SOIC-8_150mil)": "SIT1050T"
+  "OLIMEX_Diodes:SMBJ6.0A": "SMBJ6.0A"
+  "OLIMEX_Transistors:Q_NPN_BEC": "BC817-40"
+  "OLIMEX_IC:BD5230G-TR(SSOP5_SOT-23-5)": "NCP303LSN27T1G"
+  "OLIMEX_Diodes:BAT54C(SOT23-3)": "BAT54C"
+  "OLIMEX_Transistors:N-MOS+DIOD": "BSS138"
+  "OLIMEX_Diodes:ESDS314DBVR(SOT-23-5)": "ESDS314DBVR"
+  "OLIMEX_Regulators:TPS62A02ADRLR(SOT-563-6)": "TPS62A02ADRLR"
+
+# Soll der Rechnungen (app-verwaltet, Rechnung ▸ „als Soll übernehmen“)
+calculations:
+  rprog_current@U1:
+    annahmen:
+      I_OUT,soll: 500 mA
+    rationale: "Ladestrom des Akkus; R8 = 2 kΩ im Olimex-Schaltplan"

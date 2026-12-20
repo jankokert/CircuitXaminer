@@ -49,3 +49,9 @@ def test_report_chip_mit_zitat(tmp_path):
         assert not bib.format_sources([{"cite": "AN5711"}], DOCS).startswith("[")
     finally:
         doclibrary.configure(None)
+
+
+def test_quelle_oeffnen_nur_mit_katalogeintrag():
+    s = {"cite": "S25FL064L_datasheet", "at": {"table": "7-1", "page": 28}}
+    assert bib.openable(s, DOCS) and not bib.openable({"cite": "XYZ"}, DOCS)
+    assert not bib.openable({"note": "Klartext"}, DOCS)

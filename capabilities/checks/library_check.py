@@ -25,14 +25,30 @@ je Kunde) als sein Library-Teil, gibt es einen HINWEIS je Artikelnummer — typi
 umbenanntes Teil, dessen altes Attribut stehen geblieben ist. Fehlt die Nummer auf
 einer Seite (z.B. EDIF-Import), wird nicht verglichen.
 
+Steht ein verwendetes Teil in der Library, laufen dazu die Stammdaten-Regeln des
+Library-Audits (library_audit.py: Artikelnummer an verschiedenen Teilen, Gehäuse im Namen
+≠ Footprint, Value ≠ Name, Widerspruch zum Footprint, Dublette, Polarität gepolter
+Zweipole). Regeln mit Schweregrad „hoch“ oder „mittel“ geben eine WARNUNG (falsche
+Bestückung oder Bestellung möglich), „niedrig“ einen HINWEIS; Kennung (tag) = Regel des
+Audits. Das Pinning gegen das Factsheet prüft im Projekt package_check.
+
 Keine Bestätigungen (level OK): Library-Zugehörigkeit sagt nichts über die
 Richtigkeit der Schaltung und darf die Prüfabdeckung nicht aufblähen.
 """
 import difflib
 
+import library_audit
 from findings import make_finding, sort_refs
 
 CHECKER = "library_check"
+
+
+def _article(a):
+    """Artikelnummer zum Titel, wo der Befund von ihr handelt (in der Excel-Liste eine Spalte)."""
+    return (f" {a['article_no']}" if a["rule"] in ("ARTICLE_SHARED", "PART_DUPLICATE")
+            and a.get("article_no") else "")
+
+
 NEAR_CUTOFF = 0.85                      # Ähnlichkeit für „meinten Sie …“ (difflib-Ratio)
 
 
@@ -43,9 +59,10 @@ def _skip(c, conv):
 
 
 def check(sheets, library, conv=None, customer=None):
-    """sheets: {Blatt: L1}. library: [(part_name, partition, article_no)] der Library
-    (partsdb.library_part_names). conv: Library-Konvention (ignore/mpn_override), optional.
-    Ohne Library-Einträge kein Abgleich, sondern ein einzelner HINWEIS."""
+    """sheets: {Blatt: L1}. library: Stammdaten der Library (partsdb.library_records,
+    Dicts mit part_name, partition, article_no …). conv: Library-Konvention
+    (ignore/mpn_override/Namensregeln), optional. Ohne Library-Einträge kein Abgleich,
+    sondern ein einzelner HINWEIS."""
     if not library:
         return {"findings": [make_finding(
             CHECKER, "HINWEIS",
@@ -54,8 +71,9 @@ def check(sheets, library, conv=None, customer=None):
             f"Bauteile ▸ Library neu laden …", confidence="hoch", tag="NO_LIBRARY")]}
 
     index = {}
-    for name, lib, article in library:
-        index.setdefault(name.casefold(), (name, lib, article))
+    for rec in library:
+        index.setdefault(rec["part_name"].casefold(),
+                         (rec["part_name"], rec.get("partition"), rec.get("article_no")))
     folded = list(index)
 
     used = {}                                           # part -> {refs, sheet}
@@ -69,19 +87,35 @@ def check(sheets, library, conv=None, customer=None):
                 if c.get("article_no"):
                     entry["articles"].setdefault(c["article_no"], set()).add(c["refdes"])
 
+    audit = library_audit.audit(library, conv, {p.casefold(): {"Projekt"} for p in used})
     findings = []
     for part, info in used.items():
         refs = sort_refs(info["refs"])
-        broken = conv.part_name_violations(part) if conv is not None else []
+        broken = library_audit.rule_name(conv, {"part_name": part})
         if broken:
             findings.append(make_finding(
                 CHECKER, "HINWEIS",
-                f"'{part}' ({', '.join(refs)}): Bauteilname enthält {', '.join(broken)} — "
-                f"widerspricht der Namenskonvention{f' ({customer})' if customer else ''}.",
+                f"'{part}' ({', '.join(refs)}): {broken[:-1]} — widerspricht der "
+                f"Namenskonvention{f' ({customer})' if customer else ''}.",
                 confidence="hoch", main_ref=refs[0] if refs else None, refs=refs,
                 tag="PART_NAME_CONVENTION", sheet=info["sheet"]))
         key = part.casefold()
         if key in index:
+            # Ein Name kann mehrfach in der Library stehen (Partitionen, Schreibweise):
+            # je Regel ein Befund, der gleichnamige Eintrag zuerst.
+            seen = set()
+            hits = sorted(library_audit.for_part(audit, part), key=lambda a: a["part_name"] != part)
+            for a in hits:
+                if a["rule"] == "NAME_CONVENTION" or a["rule"] in seen:   # Name: schon oben
+                    continue
+                seen.add(a["rule"])
+                level = ("HINWEIS" if library_audit.RULES[a["rule"]][0] == "niedrig"
+                         else "WARNUNG")
+                findings.append(make_finding(
+                    CHECKER, level, f"'{part}' ({', '.join(refs)}), Library – {a['title']}"
+                                    f"{_article(a)}: {a['msg']} {a['todo']}",
+                    confidence="hoch", main_ref=refs[0] if refs else None, refs=refs,
+                    tag=a["rule"], sheet=info["sheet"]))
             name, lib, article = index[key]
             for design, arefs in sorted(info["articles"].items()):
                 if article and design != article:

@@ -1,0 +1,127 @@
+# 24AA64F/24LC64F/24FC64F — serielles EEPROM 64 kBit, I²C, Schreibschutz des oberen Viertels
+# Im SOT-23 ohne Adress-Pins: Adresse fest 0x50, nur ein Baustein am Bus.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Microchip"
+category: "EEPROM, I²C"
+datasheet: 24AA64F_datasheet             # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  24XX64F: serielles EEPROM 64 kBit (8 K × 8), I²C bis 400 kHz (24FC: 1 MHz), Seiten zu
+  32 Byte; WP schützt das obere Viertel (1800h–1FFFh). 24AA/24FC ab 1,7 V, 24LC ab 2,5 V.
+factsheet_status: "aus dem Datenblatt erfasst (DS22154B), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "24<vcc>64F[<packing>]-<temp>/<package>"
+part_options:                      # Product Identification System, S. 33
+  vcc:
+    meaning: "Versorgungsbereich und Takt"
+    values:
+      "AA": "1,7 … 5,5 V, 400 kHz (100 kHz unter 2,5 V)"
+      "LC": "2,5 … 5,5 V, 400 kHz"
+      "FC": "1,7 … 5,5 V, 1 MHz (400 kHz unter 2,5 V)"
+    sources: [{cite: 24AA64F_datasheet, at: {section: "Device Selection Table", page: 1}}]
+  packing:
+    meaning: "Verpackung"
+    values: {"T": "Rolle (Tape and Reel)"}
+    sources: [{cite: 24AA64F_datasheet, at: {section: "Product Identification System", page: 33}}]
+  temp:
+    meaning: "Temperaturbereich"
+    values:
+      "I": "−40 … 85 °C"
+      "E": "−40 … 125 °C (nur 24LC64F)"
+    sources: [{cite: 24AA64F_datasheet, at: {section: "Product Identification System", page: 33}}]
+  package:
+    values_from: microchip.package_classic   # knowledge/manufacturers/microchip.yaml
+    only: ["P", "SN", "ST", "MS", "MNY", "OT"]
+
+# --- Pins ---------------------------------------------------------------------------
+# Tab. 2-1 (S. 5), Package Types (S. 1); im SOT-23 fehlen A0–A2.
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: 24AA64F_datasheet, at: {table: "2-1", page: 5}}
+pins:
+  - {name: "A0", pin_type: "I", signal: "digital",
+     function: "Chip-Adresseingang; mit VCC oder VSS verbinden. Vergleich mit dem Adressbit des Steuerbytes, bis zu acht Bausteine am Bus",
+     pin_numbers: {P: ["1"], SN: ["1"], ST: ["1"], MS: ["1"], MNY: ["1"]}}
+  - {name: "A1", pin_type: "I", signal: "digital",
+     function: "Chip-Adresseingang; mit VCC oder VSS verbinden",
+     pin_numbers: {P: ["2"], SN: ["2"], ST: ["2"], MS: ["2"], MNY: ["2"]}}
+  - {name: "A2", pin_type: "I", signal: "digital",
+     function: "Chip-Adresseingang; mit VCC oder VSS verbinden",
+     pin_numbers: {P: ["3"], SN: ["3"], ST: ["3"], MS: ["3"], MNY: ["3"]}}
+  - {name: "VSS", pin_type: "GND", function: "Masse",
+     pin_numbers: {P: ["4"], SN: ["4"], ST: ["4"], MS: ["4"], MNY: ["4"], OT: ["2"]}}
+  - {name: "SDA", pin_type: "OCOL", signal: "digital",
+     function: "Serielle Adressen/Daten, bidirektional, Open Drain; Pull-up nach VCC nötig (typ. 10 kΩ bei 100 kHz, 2 kΩ bei 400 kHz)",
+     pin_numbers: {P: ["5"], SN: ["5"], ST: ["5"], MS: ["5"], MNY: ["5"], OT: ["3"]}}
+  - {name: "SCL", pin_type: "I", signal: "digital",
+     function: "Serieller Takt, synchronisiert die Datenübertragung",
+     pin_numbers: {P: ["6"], SN: ["6"], ST: ["6"], MS: ["6"], MNY: ["6"], OT: ["1"]}}
+  - {name: "WP", pin_type: "I", signal: "digital",
+     function: "Schreibschutz; mit VSS oder VCC verbinden. VSS: Schreiben erlaubt; VCC: oberes Viertel (1800h–1FFFh) schreibgeschützt, Lesen unverändert",
+     pin_numbers: {P: ["7"], SN: ["7"], ST: ["7"], MS: ["7"], MNY: ["7"], OT: ["5"]}}
+  - {name: "VCC", pin_type: "PWR", function: "Versorgung (+1,7 … 5,5 V)",
+     pin_numbers: {P: ["8"], SN: ["8"], ST: ["8"], MS: ["8"], MNY: ["8"], OT: ["4"]}}
+
+# --- Betriebsmodi -------------------------------------------------------------------
+modes:
+  - mode_id: "WRITE_PROTECT"
+    description: "Schreibschutz des oberen Viertels (1800h–1FFFh) über WP."
+    selection_mechanism: "Pegel an WP; HOST_CONTROLLED = vom Controller gesetzt"
+    options: ["DISABLED", "UPPER_QUARTER", "HOST_CONTROLLED"]
+
+mode_straps:
+  - sets_mode: "WRITE_PROTECT"
+    pin_kind: "level"
+    presence: "required"                 # „must be connected to either VSS or VCC“
+    straps: {WP: ["WP"]}
+    encoding:
+      DISABLED:        {WP: low}
+      UPPER_QUARTER:   {WP: high}
+      HOST_CONTROLLED: {WP: driven}
+    criticality: "RANGE"
+    sources: [{cite: 24AA64F_datasheet, at: {section: "2.4 Write-Protect (WP)", page: 5}}]
+
+# --- Beschaltung --------------------------------------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["VCC"]
+      min_v: 1.7
+      max_v: 5.5
+      criticality: "FIX"
+      justification: "24AA64F/24FC64F 1,7 … 5,5 V; 24LC64F erst ab 2,5 V (Temperaturbereich E ebenfalls ab 2,5 V)."
+      sources:
+        - {cite: 24AA64F_datasheet, at: {section: "Device Selection Table", page: 1}}
+        - {cite: 24AA64F_datasheet, at: {section: "DC Characteristics", page: 2}}
+  required_parts:
+    - id: "vcc_bypass"
+      on_pin: "VCC"
+      kind: "C"
+      role: "VCC-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 100}
+      to_net: "VSS"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Übliche Entkopplung 0,1 µF nah am VCC-Pin; das Datenblatt nennt keinen Wert."
+      sources: [{note: "allgemeine Praxis, nicht im Datenblatt DS22154B"}]
+
+# --- I²C ----------------------------------------------------------------------------
+bus_interfaces:
+  - protocol: "i2c"
+    role: "target"
+    pins: {SCL: "SCL", SDA: "SDA"}
+    pullup:
+      value_si_min: 2000.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: "S. 5: SDA ist Open Drain und braucht einen Pull-up nach VCC, typisch 10 kΩ bei 100 kHz, 2 kΩ bei 400 kHz."
+    sources:
+      - {cite: 24AA64F_datasheet, at: {section: "2.2 Serial Data (SDA)", page: 5}}
+      - {cite: 24AA64F_datasheet, at: {section: "Device Addressing", page: 7}}   # SOT-23: Adresse fest 0x50
+
+sources:
+  - {note: "24AA64F/24LC64F/24FC64F Datenblatt Microchip DS22154B (2009–2012)"}
+last_updated: "2026-12-20"

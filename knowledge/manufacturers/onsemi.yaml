@@ -1,0 +1,28 @@
+# CircuitXaminer – Herstellerwissen: onsemi
+# ---------------------------------------------------------------------------
+# Codes der onsemi-Bestellschlüssel; Factsheets holen sie mit
+# `values_from: onsemi.<option>` (docs/factsheet-schema.md).
+#
+# Aufbau (Regler, Analog): <Grundtyp><Bauteiloption><package><Ausgang><packing>,
+# z.B. NCP781BMNADJTAG (B = Bauteiloption, MN = DFN, ADJ = einstellbar, TAG = Rolle,
+# bleifrei). onsemi erklärt die Buchstaben nicht im Datenblatt, sondern nennt nur die
+# bestellbaren Nummern mit Gehäuse („Ordering Information“) — die Liste hier sind die so
+# belegten Codes; sie wächst mit den Factsheets.
+# ---------------------------------------------------------------------------
+manufacturer: "onsemi"
+
+options:
+  package:
+    meaning: "Gehäuse"
+    values:
+      "MN": "DFN"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "MN": {family: "DFN"}
+    sources:
+      - {cite: NCP781_datasheet, at: {section: "Ordering Information", page: 13}}
+  packing:
+    meaning: "Verpackung"
+    values:
+      "TAG": "Rolle (Tape & Reel), bleifrei"
+    sources:
+      - {cite: NCP781_datasheet, at: {section: "Ordering Information", page: 13}}

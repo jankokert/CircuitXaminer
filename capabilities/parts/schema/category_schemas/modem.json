@@ -1,0 +1,25 @@
+{
+  "category": "modem",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Modem-ICs (Digikey 'Modems - ICs and Modules'): modulieren Daten auf eine Leitung, in der Prozesstechnik vor allem HART-Modems (FSK auf der 4–20-mA-Schleife, z.B. AD5700).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "comm.protocol",
+    "comm.data_rate"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "comm.protocol": {
+      "description": "Modulationsverfahren bzw. Standard (Digikey 'Data Format'), z.B. 'hart'."
+    }
+  },
+  "fields": {}
+}

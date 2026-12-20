@@ -1,8 +1,15 @@
-# CircuitXaminer – Factsheet: ISO1540 (isolierter I²C-Repeater)
-# ---------------------------------------------------------------------------
-# Zwei Seiten mit eigener Versorgung (VCC1/GND1, VCC2/GND2, je 3…5,5 V). Beide Seiten
-# sind ein eigener I²C-Bus und brauchen eigene Pull-ups; Seite 1 senkt nur 3,5 mA, Seite 2 35 mA.
-# ---------------------------------------------------------------------------
+# ISO1540 — isolierter I²C-Repeater
+# Zwei Seiten mit eigener Versorgung (VCC1/GND1, VCC2/GND2) und eigenem Bus; Seite 1
+# senkt 3,5 mA, Seite 2 35 mA.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Texas Instruments"
+category: "Digitaler Isolator, I²C"
+datasheet: ISO1540_datasheet             # Zitierschlüssel in knowledge/documents.yaml
+short_description: "ISO1540: bidirektionaler isolierter I²C-Repeater (SDA und SCL), 2,5 kV eff."
+factsheet_status: "aus dem Datenblatt erfasst (SLLSEB6F, Dez. 2022), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "ISO1540<package>[<packing>]"
 part_options:
   package:
@@ -11,38 +18,30 @@ part_options:
   packing:
     meaning: "Verpackung"
     values: {"R": "Rolle"}
-category: "Digitaler Isolator, I²C"
-manufacturer: "Texas Instruments"
-short_description: "ISO1540: bidirektionaler isolierter I²C-Repeater (SDA und SCL), 2,5 kV eff."
-factsheet_status: "am Datenblatt geprüft (SLLSEB6F, Dez. 2022)"
-sources:
-  - {note: "ISO154x Datenblatt TI SLLSEB6F (Juli 2012, überarbeitet Dez. 2022)"}
-last_updated: "2026-11-26"
 
-bus_interfaces:
-  - protocol: "i2c"
-    role: "target"
-    pins: {SCL: "SCL1", SDA: "SDA1"}
-    pullup:
-      value_si_min: 1600.0
-      value_si_max: 10000.0
-      criticality: "RANGE"
-      justification: >
-        S. 1: Seite 1 senkt nur 3,5 mA. Bei 5,5 V braucht der Pull-up damit mindestens
-        5,5 V / 3,5 mA ≈ 1,6 kΩ; bei 3,3 V reichen 0,95 kΩ.
-    sources: [{note: "ISO154x Datenblatt SLLSEB6F, S. 1 (Features) und S. 22 (I²C-Bus mit RPU)"}]
-  - protocol: "i2c"
-    role: "controller"
-    pins: {SCL: "SCL2", SDA: "SDA2"}
-    pullup:
-      value_si_min: 160.0
-      value_si_max: 10000.0
-      criticality: "RANGE"
-      justification: "S. 1: Seite 2 senkt bis 35 mA, also mindestens 5,5 V / 35 mA ≈ 160 Ω; eigener Bus mit eigenen Pull-ups."
-    sources: [{note: "ISO154x Datenblatt SLLSEB6F, S. 1 (Features) und S. 22"}]
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: ISO1540_datasheet, at: {table: "5-1", page: 4}}
+pins:                              # Tab. 5-1 (S. 4), Gehäuse D (SOIC-8)
+  - {name: "VCC1", pin_type: "PWR", function: "Versorgung Seite 1", pin_numbers: ["1"]}
+  - {name: "SDA1", pin_type: "B", signal: "digital", function: "I²C-Daten Seite 1", pin_numbers: ["2"]}
+  - {name: "SCL1", pin_type: "B", signal: "digital", function: "I²C-Takt Seite 1", pin_numbers: ["3"]}
+  - {name: "GND1", pin_type: "GND", function: "Masse Seite 1", pin_numbers: ["4"]}
+  - {name: "GND2", pin_type: "GND", function: "Masse Seite 2", pin_numbers: ["5"]}
+  - {name: "SCL2", pin_type: "B", signal: "digital", function: "I²C-Takt Seite 2", pin_numbers: ["6"]}
+  - {name: "SDA2", pin_type: "B", signal: "digital", function: "I²C-Daten Seite 2", pin_numbers: ["7"]}
+  - {name: "VCC2", pin_type: "PWR", function: "Versorgung Seite 2", pin_numbers: ["8"]}
 
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["VCC1", "VCC2"]
+      min_v: 3.0
+      max_v: 5.5
+      criticality: "FIX"
+      justification: "VCC1, VCC2 3 … 5,5 V."
+      sources: [{cite: ISO1540_datasheet, at: {section: "6.3 Recommended Operating Conditions", page: 6}}]
   connectivity_rules:
     - id: "SIDES_ISOLATED"
       require_different_net: ["GND1", "GND2"]
@@ -61,7 +60,7 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "S. 24: „decoupling capacitor with a value of 0.1 µF is required between both the VCC1 and GND1 pins, and the VCC2 and GND2 pins“."
-      sources: [{note: "ISO154x Datenblatt SLLSEB6F, S. 24"}]
+      sources: [{cite: ISO1540_datasheet, at: {page: 24}}]
     - id: "vcc2_bypass"
       on_pin: "VCC2"
       kind: "C"
@@ -74,4 +73,36 @@ power_topology:
       count_min: 1
       criticality: "RANGE"
       justification: "S. 24: „decoupling capacitor with a value of 0.1 µF is required between both the VCC1 and GND1 pins, and the VCC2 and GND2 pins“."
-      sources: [{note: "ISO154x Datenblatt SLLSEB6F, S. 24"}]
+      sources: [{cite: ISO1540_datasheet, at: {page: 24}}]
+
+bus_interfaces:
+  - protocol: "i2c"
+    role: "target"
+    pins: {SCL: "SCL1", SDA: "SDA1"}
+    pullup:
+      value_si_min: 1600.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: >
+        S. 1: Seite 1 senkt nur 3,5 mA. Bei 5,5 V braucht der Pull-up damit mindestens
+        5,5 V / 3,5 mA ≈ 1,6 kΩ; bei 3,3 V reichen 0,95 kΩ. Buslast Seite 1 höchstens
+        40 pF, Low-Eingangsschwelle Seite 1 nur 0,5 V (Tab. 6.3).
+    sources:
+      - {cite: ISO1540_datasheet, at: {page: 1}}
+      - {cite: ISO1540_datasheet, at: {section: "6.3 Recommended Operating Conditions", page: 6}}
+      - {cite: ISO1540_datasheet, at: {page: 22}}
+  - protocol: "i2c"
+    role: "controller"
+    pins: {SCL: "SCL2", SDA: "SDA2"}
+    pullup:
+      value_si_min: 160.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: "S. 1: Seite 2 senkt bis 35 mA, also mindestens 5,5 V / 35 mA ≈ 160 Ω; eigener Bus mit eigenen Pull-ups."
+    sources:
+      - {cite: ISO1540_datasheet, at: {page: 1}}
+      - {cite: ISO1540_datasheet, at: {page: 22}}
+
+sources:
+  - {note: "ISO154x Datenblatt TI SLLSEB6F (Juli 2012, überarbeitet Dez. 2022)"}
+last_updated: "2026-12-19"

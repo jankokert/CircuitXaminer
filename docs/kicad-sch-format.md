@@ -1,13 +1,13 @@
 # KiCad-Schaltplan: Format, Leser, Import
 
-Status: **[K]** — gebaut und eingehängt (`schematic_type: kicad`). Plan, Phasen und offene
+Status: **[K]** — gebaut und eingehängt (`cad_type: kicad`). Plan, Phasen und offene
 Punkte: [`kicad-importer-plan.md`](kicad-importer-plan.md). Gegenstück zu
 [`pulsonix-sch-format.md`](pulsonix-sch-format.md) und dem Altium-Import.
 
 ## Eingang
 
 `inputs.schematic` nennt die Projektdatei `.kicad_pro` (oder direkt das Wurzelblatt
-`.kicad_sch`); `schematic_type: kicad`. Die Endungen `.kicad_pro`/`.kicad_sch` sind
+`.kicad_sch`); `cad_type: kicad`. Die Endungen `.kicad_pro`/`.kicad_sch` sind
 eindeutig, der Assistent erkennt sie selbst. Unterblätter kommen aus der Hierarchie und
 zählen für die Neu-Import-Entscheidung mit (`schematic_source.dependent_files` →
 `kicad_prj.sheet_files`).

@@ -18,20 +18,29 @@ options:
   package:
     meaning: "Gehäuse (TI-Package-Designator)"
     values:
+      "D": "SOIC-8"
       "DBV": "SOT-23 (5 oder 6 Pins)"
       "DBZ": "SOT-23-3"
       "DCK": "SC70 (3, 5 oder 6 Pins)"
+      "DDC": "SOT-23-THIN (TSOT-23)"
       "DPW": "X2SON-5"
       "DRB": "SON-8 mit Exposed Pad"
+      "DRV": "WSON-6, 2 × 2 mm mit Exposed Pad"
       "RTE": "WQFN-16, 3 × 3 mm mit Exposed Pad"
     specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "D": {family: "SOIC"}
       "DBV": {family: "SOT23"}
       "DBZ": {family: "SOT23", pins: 3}
       "DCK": {family: "SC70"}
+      "DDC": {family: "SOT23"}
       "DPW": {family: "DFN"}
       "DRB": {family: "DFN", pins: 8, ep: true}
+      "DRV": {family: "DFN", pins: 6, body: "2x2", ep: true}
       "RTE": {family: "QFN", pins: 16, body: "3x3", ep: true}
     sources:
+      - {cite: ISO7021_datasheet, at: {figure: "5-1", page: 3}}
+      - {cite: TPS783_datasheet, at: {section: "Package Option Addendum", page: 18}}
+      - {cite: TPS7B81_datasheet, at: {section: "Device Information", page: 1}}
       - {cite: TMUX1119_datasheet, at: {section: "Package Option Addendum", page: 26}}
       - {cite: TLV803E_datasheet, at: {table: "12-1", page: 26}}
       - {cite: TPS54061_datasheet, at: {section: "Package Option Addendum", page: 32}}

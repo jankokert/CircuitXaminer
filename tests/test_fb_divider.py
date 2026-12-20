@@ -4,6 +4,17 @@ import pytest
 import calcengine
 import calchtml
 import voltage_divider_check as vdc
+import netlevels
+
+
+def _vdc(sheets, *args, **kw):
+    """Teiler-Check mit der Spannungsebene der Blätter (wie im Runner: ohne gerechnete
+    Regler-Ausgänge)."""
+    levels = {}
+    for l1 in sheets.values():
+        levels.update(netlevels.build(l1, tol=(args[0] or {}).get("v_tol_default")
+                                      if args else None)[0])
+    return vdc.check(sheets, *args, levels=levels, **kw)
 from findings import OK
 
 
@@ -79,13 +90,13 @@ def _db(_part):
 
 
 def test_checker_bindet_rechnung():
-    res = vdc.check({"S": _l1()}, None, _db)
+    res = _vdc({"S": _l1()}, None, _db)
     (c,) = res["calcs"]
     assert c["id"] == "fb_divider@R1" and c["verdict"] == OK
     assert c["refs"] == {"IC": ["U1"], "R_top": ["R1"], "R_bot": ["R2"]}
     res_c = calcengine.Instance.from_dict(c).evaluate()                   # Belastung
     assert res_c.value("I_q") == pytest.approx(res_c.value("V_out") / 220.2e3)
-    assert c["sources"]["V_out,soll"] == "+3V3 · Netzname"
+    assert c["sources"]["V_out,soll"] == "+3V3 · Spannungsebene (aus dem Netznamen)"
     fb = [f for f in res["findings"] if f["tag"] == "FB"]
     assert {f["level"] for f in fb} == {"INFO", OK}
     assert all(f["calc"] == "fb_divider@R1" for f in fb)
@@ -94,17 +105,17 @@ def test_checker_bindet_rechnung():
 def test_checker_wendet_annahmen_der_projektdatei_an():
     """Ausgangsnetz ohne Spannung im Namen: erst nur ERKANNT, mit gespeichertem Soll geprüft."""
     l1 = _l1(out="VOUT")
-    res = vdc.check({"S": l1}, None, _db)
+    res = _vdc({"S": l1}, None, _db)
     assert res["calcs"][0]["verdict"] is None
     assert not any(f["level"] == OK for f in res["findings"])
     saved = {"fb_divider@R1": {"annahmen": {"V_out,soll": "5 V"}}}
-    res = vdc.check({"S": l1}, None, _db, saved=saved)
+    res = _vdc({"S": l1}, None, _db, saved=saved)
     bad = [f for f in res["findings"] if f["level"] == "FEHLER"]
     assert bad and "Soll 5 V (Projektdatei)" in bad[0]["msg"]
 
 
 def test_checker_toleranz_aus_der_projektdatei():
-    res = vdc.check({"S": _l1(r1=40.2e3 * (3.8 / 0.6 - 1))}, {"v_tol_default": 0.2}, _db)
+    res = _vdc({"S": _l1(r1=40.2e3 * (3.8 / 0.6 - 1))}, {"v_tol_default": 0.2}, _db)
     c = res["calcs"][0]
     assert c["values"]["δV_pass"] == pytest.approx(0.2) and c["verdict"] == OK
 
@@ -143,3 +154,18 @@ def test_nur_bloecke_mit_refs_und_passender_kennung():
         {"fb_divider@R1": {"annahmen": {"V_out,soll": "5 V"}},              # erkannt, kein refs
          "fb_divider@U1": _BLOCK}, _COMPS)                                  # Hauptrolle ist R1
     assert not calcs and findings[0]["tag"] == "fb_divider@U1.BIND"
+
+
+def test_blattnetz_mit_globalem_namen():
+    """Lokales Blattnetz ('$5' im hierarchischen Blatt) heißt im globalen Modell '+3V3':
+    Soll und Meldung kommen über den globalen Namen."""
+    l1 = _l1(out="$5")
+    glob = _l1(out="+3V3")
+    pins = {(nd["refdes"], nd["pin"]): (n["name"], nd.get("pin_name"))
+            for n in glob["nets"] for nd in n["nodes"]}
+    levels = netlevels.build(glob)[0]
+    res = vdc.check({"S": l1}, None, _db, levels=levels, pins=pins)
+    (c,) = res["calcs"]
+    assert c["verdict"] == OK
+    assert c["sources"]["V_out,soll"] == "+3V3 · Spannungsebene (aus dem Netznamen)"
+    assert any("'+3V3'" in str(f) for f in res["findings"] if f["level"] == OK)

@@ -1,15 +1,22 @@
-# CircuitXaminer – Factsheet: ATSAML21E17B (SAM L21E, QFN32)
-# ---------------------------------------------------------------------------
-# Funktionsbasiertes Power-/Reset-Wissen (KEINE Pin-Nummern — die stehen im
-# package-abhängigen Mux-Wissen unter knowledge/pinmux/saml21.json und werden vom
-# Checker `mcu_pin_multiplexing` genutzt).
-#
-# Quellen: SAM L21 Family Data Sheet DS60001477C — Kap. 9.2 (Power Supply and
-# Start-Up Considerations) und Kap. 51 (Schematic Checklist, Tab. 51-1/51-2,
-# Fig. 51-1/51-2/51-6). Werte der Checkliste sind ausdrücklich „typical example"
-# (Fußnote 1) -> Kritikalität überwiegend RANGE/FLEXIBEL, FIX nur dort, wo das
-# Datenblatt keinen Spielraum lässt.
-# ---------------------------------------------------------------------------
+# ATSAML21E17B — Mikrocontroller SAM L21E, QFN32
+# Datenblatt DS60001477C, Kap. 9.2 und Schematic Checklist (Kap. 51; Werte dort „typical
+# example“). Port-Funktionen (Mux): knowledge/pinmux/saml21.json.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Microchip"
+category: "MCU (Arm Cortex-M0+), SAM L21E-Serie"
+package: "QFN32 (Exposed Pad)"
+datasheet: SAML21_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  SAM L21E im QFN32. Einzelversorgung 1,62…3,63 V an VDDIN/VDDANA (gleiche
+  Spannung!), Kern über den internen Regler an VDDCORE. Der Regler arbeitet
+  linear ODER schaltend — der Schaltbetrieb verlangt eine Drossel an VSW.
+  Auf dem SAM L21E gibt es keinen eigenen VDDIO-Pin: die I/O-Domäne hängt
+  intern an VDDANA (Tab. 7-1, Fußnote 6).
+factsheet_status: "aus dem Datenblatt erfasst (DS60001477C), ungeprüft"
+scope: "Versorgung (VDDIN/VDDANA/VDDCORE/VSW), Exposed Pad, RESET-Beschaltung."
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "ATSAML21E<flash><revision>-<package><temp>[<packing>]"
 part_options:                      # Kap. 3 „Ordering Information“
   flash:
@@ -29,27 +36,67 @@ part_options:                      # Kap. 3 „Ordering Information“
     values:
       "M": "QFN32 mit Exposed Pad"
       "A": "TQFP32"
-    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+    specs:                       # Gehäuse-Kennwerte je Code
       "M": {pins: 32, ep: true}
       "A": {pins: 32}
   temp:
     values_from: microchip.temp
   packing:
     values_from: microchip.packing
-manufacturer: "Microchip"
-category: "MCU (Arm Cortex-M0+), SAM L21E-Serie"
-package: "QFN32 (Exposed Pad)"
-datasheet: SAML21_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
-short_description: >
-  SAM L21E im QFN32. Einzelversorgung 1,62…3,63 V an VDDIN/VDDANA (gleiche
-  Spannung!), Kern über den internen Regler an VDDCORE. Der Regler arbeitet
-  linear ODER schaltend — der Schaltbetrieb verlangt eine Drossel an VSW.
-  Auf dem SAM L21E gibt es keinen eigenen VDDIO-Pin: die I/O-Domäne hängt
-  intern an VDDANA (Tab. 7-1, Fußnote 6).
-factsheet_status: "KI-recherchiert aus dem Datenblatt, ungeprüft"
-scope: "Versorgung (VDDIN/VDDANA/VDDCORE/VSW), Exposed Pad, RESET-Beschaltung."
 
-# --- Betriebsmodi -----------------------------------------------------------
+# --- Pins ---------------------------------------------------------------------------
+# Ports aus Tab. 7-1 (bonding_sources); Versorgung, RESET und Lasche nur aus dem Pinout-Bild
+# Kap. 5.4 „SAM L21E“ (S. 25, je Pin `sources`, ohne zweite Quelle bis zur Herstellerdatei);
+# TQFP32 und QFN32 gleich nummeriert, nur das QFN hat
+# das Exposed Pad (S. 1118: intern an GND/GNDANA; S. 1123: auf GND legen).
+# Port-Funktionen wählt die Firmware: knowledge/pinmux/saml21.json.
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: SAML21_datasheet, at: {table: "7-1", page: 28}}
+pins:
+  - {name: "PA00", pin_type: "B", function: "Port", pin_numbers: ["1"]}
+  - {name: "PA01", pin_type: "B", function: "Port", pin_numbers: ["2"]}
+  - {name: "PA02", pin_type: "B", function: "Port", pin_numbers: ["3"]}
+  - {name: "PA03", pin_type: "B", function: "Port", pin_numbers: ["4"]}
+  - {name: "PA04", pin_type: "B", function: "Port", pin_numbers: ["5"]}
+  - {name: "PA05", pin_type: "B", function: "Port", pin_numbers: ["6"]}
+  - {name: "PA06", pin_type: "B", function: "Port", pin_numbers: ["7"]}
+  - {name: "PA07", pin_type: "B", function: "Port", pin_numbers: ["8"]}
+  - {name: "VDDANA", pin_type: "PWR", function: "Analogversorgung; speist beim SAM L21E auch die I/O-Domäne (kein VDDIO-Pin)", pin_numbers: ["9"],
+     sources: [{cite: SAML21_datasheet, at: {section: "5.4", page: 25}}]}
+  - {name: "GND", pin_type: "GND", function: "Masse", pin_numbers: ["10", "28"],
+     sources: [{cite: SAML21_datasheet, at: {section: "5.4", page: 25}}]}
+  - {name: "PA08", pin_type: "B", function: "Port", pin_numbers: ["11"]}
+  - {name: "PA09", pin_type: "B", function: "Port", pin_numbers: ["12"]}
+  - {name: "PA10", pin_type: "B", function: "Port", pin_numbers: ["13"]}
+  - {name: "PA11", pin_type: "B", function: "Port", pin_numbers: ["14"]}
+  - {name: "PA14", pin_type: "B", function: "Port", pin_numbers: ["15"]}
+  - {name: "PA15", pin_type: "B", function: "Port", pin_numbers: ["16"]}
+  - {name: "PA16", pin_type: "B", function: "Port", pin_numbers: ["17"]}
+  - {name: "PA17", pin_type: "B", function: "Port", pin_numbers: ["18"]}
+  - {name: "PA18", pin_type: "B", function: "Port", pin_numbers: ["19"]}
+  - {name: "PA19", pin_type: "B", function: "Port", pin_numbers: ["20"]}
+  - {name: "PA22", pin_type: "B", function: "Port", pin_numbers: ["21"]}
+  - {name: "PA23", pin_type: "B", function: "Port", pin_numbers: ["22"]}
+  - {name: "PA24", pin_type: "B", function: "Port", pin_numbers: ["23"]}
+  - {name: "PA25", pin_type: "B", function: "Port", pin_numbers: ["24"]}
+  - {name: "PA27", pin_type: "B", function: "Port", pin_numbers: ["25"]}
+  - {name: "RESET", pin_type: "I", signal: "digital", function: "Reset-Eingang, aktiv low", pin_numbers: ["26"],
+     sources: [{cite: SAML21_datasheet, at: {section: "5.4", page: 25}}]}
+  # Abb. 5.4 (S. 25): VDDCORE an 27, VSW an 29 — der Text der Seite liest die obere Reihe falsch herum
+  - {name: "VDDCORE", pin_type: "OPWR", function: "Kernspannung aus dem internen Regler; nur Entkopplung", pin_numbers: ["27"],
+     sources: [{cite: SAML21_datasheet, at: {section: "5.4", page: 25}}]}
+  - {name: "VSW", pin_type: "OPWR", function: "Schaltknoten des internen Buck-Reglers: Drossel nach VDDCORE; im reinen Linearbetrieb offen", pin_numbers: ["29"],
+     sources: [{cite: SAML21_datasheet, at: {section: "5.4", page: 25}}]}
+  - {name: "VDDIN", pin_type: "PWR", function: "Hauptversorgung (Eingang des Reglers); gleiche Spannung wie VDDANA", pin_numbers: ["30"],
+     sources: [{cite: SAML21_datasheet, at: {section: "5.4", page: 25}}]}
+  - {name: "PA30", pin_type: "B", function: "Port", pin_numbers: ["31"]}
+  - {name: "PA31", pin_type: "B", function: "Port", pin_numbers: ["32"]}
+  - {name: "EP", pin_type: "GND", function: "Exposed Pad, intern mit GND und GNDANA verbunden; auf GND legen",
+     pin_numbers: {M: ["EP"], A: []},
+     sources: [{cite: SAML21_datasheet, at: {section: "51.2.2", page: 1123},
+               quote: "The QFN package has an exposed paddle that must be connected to GND."}]}
+
+# --- Betriebsmodi -------------------------------------------------------------------
 modes:
   - mode_id: "POWER_ARCHITECTURE"
     description: >
@@ -64,9 +111,16 @@ modes:
       - {cite: SAML21_datasheet, at: {section: "9.2.2 Voltage Regulator", page: 37}}
       - {cite: SAML21_datasheet, at: {section: "51.2 Power Supply", page: 1120}}
 
-# --- Checkbare Soll-Topologie (kanonische Funktionsnamen) -------------------
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["VDDIN", "VDDIO", "VDDANA"]
+      min_v: 1.62
+      max_v: 3.63
+      criticality: "FIX"
+      justification: "VDDIN, VDDIO, VDDANA 1,62 … 3,63 V."
+      sources: [{cite: SAML21_datasheet, at: {table: "46-2", page: 1039}}]
 
   connectivity_rules:
     - id: "VDDIN_EQ_VDDANA"
@@ -274,7 +328,7 @@ power_topology:
       per: "net"
       count_min: 1
 
-# --- Takt-Oszillatoren (oscillator_check) ------------------------------------
+# --- Takt-Oszillatoren --------------------------------------------------------------
 # Microchip gibt statt gm_crit_max einen maximalen Quarz-ESR je Frequenz an (Tab. 46-45,
 # bei CL = 20 pF, Verstärkung GAIN passend zur Frequenz) und die parasitären
 # Pinkapazitäten CXIN/CXOUT getrennt. Pins = Port-Namen (QFN32: PA14/PA15, PA00/PA01).
@@ -322,7 +376,7 @@ oscillators:
       CXOUT32 2,53 pF; Kap. 51.6.3: kleine CL auch ganz ohne externe Kondensatoren.
     sources: [{cite: SAML21_datasheet, at: {table: "46-48", page: 1068}}]
 
-# --- Erfahrungs-/Kalibrierungsnotizen ---------------------------------------
+# --- Erfahrung ----------------------------------------------------------------------
 experience_notes:
   - topic: "VDDIO gibt es auf dem SAM L21E nicht"
     note: >
@@ -337,7 +391,8 @@ experience_notes:
 sources:
   - type: "datasheet"
     reference: >
-      SAM L21 Family Data Sheet, Microchip DS60001477C: Kap. 7 (I/O Multiplexing),
+      SAM L21 Family Data Sheet, Microchip DS60001477C: Kap. 5.4 (Pinout SAM L21E, S. 25),
+      Kap. 7 (I/O Multiplexing),
       Kap. 9.2 (Power Supply), Kap. 51 (Schematic Checklist, Tab. 51-1/51-2,
-      Fig. 51-1/51-2/51-6).
-last_updated: "2026-09-21"
+      Fig. 51-1/51-2/51-6), Gehäuse QFN32 (S. 1118, 1123).
+last_updated: "2026-12-20"

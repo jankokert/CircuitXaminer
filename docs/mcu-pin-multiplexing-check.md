@@ -46,8 +46,13 @@ REM Microchip/Atmel SAM — Tab. 7-1 „PORT Function Multiplexing" + 7-2 „Osc
 REM ST — Tab. 15 „pin/ball definition"
 .venv\Scripts\python.exe capabilities\checks\pinmux\extract_st.py ^
     "knowledge\datasheets\stm32h573ai.pdf" knowledge\pinmux\stm32h5.json ^
-    --family STM32H5 --pages 81-108 --table 15 --part-pattern "STM32H5"
+    --family STM32H5 --pages 81-108 --table 15 --part-pattern "STM32H5" ^
+    --bonding "UFBGA169 SMPS" --bonding-out out\stm32h573_pins.yaml
 ```
+
+`--bonding <Spalte>[=<Schlüssel>]` (ST) schreibt zusätzlich die Pinliste eines oder
+mehrerer Gehäuse als Vorlage für das Factsheet — alle Pins samt Versorgung, Reset und
+BOOT0; die Funktionstexte der Sonderpins kommen von Hand aus dem Datenblatt.
 
 Ein neuer Hersteller = **ein neuer Extraktor** (eigenes „Tabellenprofil"), das Modell
 und der Checker bleiben unverändert — dasselbe Muster wie die `pinmap/`-Adapter.
@@ -56,12 +61,14 @@ ST-Eigenheit: die Unterstriche der Signalnamen stehen als eigene Glyphenzeile un
 dem Text (`SAI1 CK1, SPI4 SCK,` + `_ _`). Der Extraktor repariert das: der k-te
 Unterstrich gehört zum k-ten Leerzeichen, das nicht auf ein Komma folgt.
 
-## Eine Datei je FAMILIE, Varianten nur in den Pin-Nummern
+## Eine Datei je FAMILIE, nur Ports und ihre Funktionen
 
-Das ist der Kern: Die Mux-Tabelle gilt für die ganze Familie; SAML21E/G/J bzw.
-LQFP100/UFBGA169/… unterscheiden sich **nur in der Pin-Nummern-Spalte**. Das Modell
-bildet genau das ab — eine Funktionsliste je Port plus je Variante eine
-Port→Pin-Nummer-Abbildung:
+Das ist der Kern: Die Mux-Tabelle gilt für die ganze Familie und beschreibt, was die
+**Firmware** an einem Port einstellen kann. Das **Bonding** — welcher Port auf welchem
+Pin/Ball eines Gehäuses liegt, dazu Versorgung, Reset, BOOT0 — ist fest und steht wie bei
+jedem IC im Factsheet (`pins[].pin_numbers`, `docs/factsheet-schema.md` §4); geprüft wird
+es beim Gehäuse (`package_check`). Die Pin-Nummern-Spalten der Datenblatt-Tabelle
+übernimmt die Familien-Datei deshalb nicht:
 
 ```jsonc
 {
@@ -70,7 +77,6 @@ Port→Pin-Nummer-Abbildung:
   "source":  {"datasheet": "…pdf", "table": "7-1", "pages": "28-31", "extracted": "2026-09-21"},
   "match":   {"part_patterns": ["ATSAML21", "SAML21"]},   // bindet den Schaltplan-Part
   "peripheral_kinds": {"ADC": "analog_in", "SERCOM": "serial", "GCLK": "clock", …},
-  "variants": {"SAML21E": {"pins": {"PA06": "7", …}, "max_pin": 32}, "SAML21G": {…}},
   "pins":    {"PA06": {"supply": "VDDANA", "supply_notes": [],
                        "functions": [{"mux": "B", "group": "ADC",
                                       "peripheral": "ADC", "signal": "AIN[6]"}, …]}},
@@ -90,32 +96,26 @@ Port→Pin-Nummer-Abbildung:
 Portnamen werden kanonisiert (`PA0` ≡ `PA00`), CAD- und Datenblatt-Schreibweise
 müssen also nicht übereinstimmen.
 
-## Erkennung: MCU und Gehäusevariante
+## Erkennung der MCU
 
-- **MCU**: über `match.part_patterns` gegen den L1-Part. Es braucht **keine**
-  Deklaration im `project.cix`. Override nur im Sonderfall:
-  `instances.<ic>.pinmux: "saml21.json"`.
-- **Variante/Gehäuse**: über die Pin-Nummern des Symbols gegen jede Varianten-Spalte
-  (Treffer minus Strafe für Ports, die die Variante nicht hat) → HINWEIS mit
-  Konfidenz. Unter `MIN_VARIANT_SCORE` (0,60) gilt die Zuordnung als unsicher und
-  das Pinout wird nicht geprüft, um Folgefehler zu vermeiden.
+Über `match.part_patterns` gegen den L1-Part. Es braucht **keine** Deklaration im
+`project.cix`. Override nur im Sonderfall: `instances.<ic>.pinmux: "saml21.json"`.
+Das Gehäuse muss der Checker nicht kennen: er arbeitet über die Port-Namen des Symbols.
 
 ## Prüfungen
 
 | # | Tag | Prüfung | Schwere |
 |---|---|---|---|
-| 1 | `VARIANTE` | Familie/Variante zugeordnet (Konfidenz) | HINWEIS · keine Variante → WARNUNG |
-| 2 | `PINOUT` | Symbol-Pin-Nummer ≠ Datenblatt-Nummer | **FEHLER** |
-| 2b | `PINOUT` | Symbol-Pins ohne Nummer (CAD-Export schreibt den Namen) | HINWEIS (Sammelmeldung) |
-| 3 | `TAKT` | Oszillator-Bauteil (`kind: OSC`) unvollständig an den Oszillator-Pins | WARNUNG |
-| 3b | `TAKT` | nur der Eingang belegt = externe Taktquelle (Bypass) | HINWEIS |
-| 3c | `TAKT` | Taktbauteil an einem Pin ohne Takt-Funktion | WARNUNG |
-| 4 | `DEBUG` | Debug-Pins beschaltet | unvollständig → WARNUNG · gar nicht → HINWEIS |
-| 5 | `VERSORGUNG` | Domäne der belegten Ports ↔ vorhandene Versorgungspins (+ Fußnote) | HINWEIS/WARNUNG |
-| 6 | `<Port>` | analoges Netz an einem Pin ohne Analogfunktion | **FEHLER** |
-| 6b | `BUS` / `<Port>` | Busleitung (Bus aus den Factsheets der Gegenstellen, `bus_interfaces.py`) an einem Port ohne diese Funktion, bzw. Leitungen über verschiedene Peripherien | **FEHLER** · passt → Bestätigung · Familie ohne `bus_signals` → keine Aussage |
-| 7 | `FREI` | unbeschaltete Pins mit Analogfunktion | INFO, nur mit `EMIT_FREE_ANALOG` |
-| 7b | `<Port>` | belegter Pin mit Referenz-Sonderfunktion (VREFA/VREFB) | HINWEIS |
+| 1 | `<Port>` | Pin-Name des Symbols ist kein Port der Familie | WARNUNG |
+| 2 | `TAKT` | Oszillator-Bauteil (`kind: OSC`) unvollständig an den Oszillator-Pins | WARNUNG |
+| 2b | `TAKT` | nur der Eingang belegt = externe Taktquelle (Bypass) | HINWEIS |
+| 2c | `TAKT` | Taktbauteil an einem Pin ohne Takt-Funktion | WARNUNG |
+| 3 | `DEBUG` | Debug-Pins beschaltet | unvollständig → WARNUNG · gar nicht → HINWEIS |
+| 4 | `VERSORGUNG` | Domäne der belegten Ports ↔ vorhandene Versorgungspins (+ Fußnote) | HINWEIS/WARNUNG |
+| 5 | `<Port>` | analoges Netz an einem Pin ohne Analogfunktion | **FEHLER** |
+| 5b | `BUS` / `<Port>` | Busleitung (Bus aus den Factsheets der Gegenstellen, `bus_interfaces.py`) an einem Port ohne diese Funktion, bzw. Leitungen über verschiedene Peripherien | **FEHLER** · passt → Bestätigung · Familie ohne `bus_signals` → keine Aussage |
+| 6 | `FREI` | unbeschaltete Pins mit Analogfunktion | INFO, nur mit `EMIT_FREE_ANALOG` |
+| 6b | `<Port>` | belegter Pin mit Referenz-Sonderfunktion (VREFA/VREFB) | HINWEIS |
 
 **Was bewusst still bleibt:** Die Bestätigung „der Quarz sitzt an den richtigen Pins"
 wird nicht gemeldet. Oszillator-Pins sind fest verdrahtete Sonderfunktionen — es gibt
@@ -125,7 +125,7 @@ davon abweicht. Dasselbe gilt für die Kern-Namen-Meldung des
 bestätigten bisher dieselbe Sache doppelt. Beide liefern das jetzt als Bestätigung
 (level OK, `<Projekt>_confirmations.json`) — für Prüfabdeckung und Nachweis, nicht als Befund.
 
-Prüfung 5 ist mehr wert, als sie klingt: Auf dem SAM L21E weist die Tabelle die Ports
+Prüfung 4 ist mehr wert, als sie klingt: Auf dem SAM L21E weist die Tabelle die Ports
 PA08…PA25 der Domäne `VDDIO` zu, das QFN32 hat aber keinen VDDIO-Pin. Der Checker
 meldet das **mit der Fußnote im Klartext** — „VDDIO is electrically connected to the
 VDDANA domain and supplied through VDDANA" — und damit den Umstand, dass der gesamte
@@ -134,17 +134,17 @@ I/O-Strom über die Analogversorgung läuft.
 ## Woher weiß der Checker, dass ein Netz analog ist?
 
 Nicht vom Netznamen — das wäre implizites Wissen. Sondern vom **Gegenstück**: Ein
-Netz ist analog, weil sein anderes Ende es ist. Quelle ist der Factsheet-Abschnitt
-`signal_classes:` des Bauteils am anderen Ende:
+Netz ist analog, weil sein anderes Ende es ist. Quelle ist die Signalart in der
+Pin-Liste (`pins[].signal`) des Bauteils am anderen Ende; die Pin-Namen des Symbols
+sind der Datenblatt-Name und seine `function_aliases`:
 
 ```yaml
 # knowledge/factsheets/<adc>.yaml
-signal_classes:
-  - pins: ["REFIN1+", "REFIN1-"]     # Pin-NAMEN des Schaltplan-Symbols (Glob erlaubt)
-    signal_class: "analog_ref"
-    note: "externe Referenz"
-  - pins: ["AIN*"]
-    signal_class: "analog_in"
+pins:
+  - {name: "REFIN1+", pin_type: "I", signal: "analog_ref", function: "Referenz 1 plus"}
+  - {name: "AIN0", pin_type: "B", signal: "analog", function: "Analogeingang"}
+function_aliases:
+  "REFIN1+": ["REFIN1(+)"]
 ```
 
 Gibt es kein Factsheet am Gegenstück, bleibt das Netz **unklassifiziert und der
@@ -167,7 +167,7 @@ der SERCOM-Pins (Abschnitt 7.2.4, nicht in der Mux-Tabelle), ein PAD[1] allein b
 ## Compile-Schalter
 
 Alle in `app/options.py` verzeichnet: `CHECK_ANALOG_REF`, `EMIT_FREE_ANALOG` (freie Analog-Pins auflisten — Planungssicht,
-im täglichen Check Rauschen), `EMIT_UNKNOWN_CLASS`, `MIN_VARIANT_SCORE`.
+im täglichen Check Rauschen), `EMIT_UNKNOWN_CLASS`.
 
 ## Ausbau (offen)
 

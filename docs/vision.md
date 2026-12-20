@@ -27,10 +27,10 @@ desselben Modells, kein eigenes Werkzeug mit eigener Datenhaltung.
                                    │ lesen, nie schreiben
                                    ▼
       ┌──────────────── Rückgrat ──────────────────────────────────────┐
-      │ L1 Zeichnung ─► L2 Verbindung (Netzmodell) ─► L3 Funktion       │
+      │ L1 Zeichnung + Netzmodell ─► L2 Funktion ◄─► L3 Design-Intent   │
       │ Layout-Modell (Bestückungsplan)                                 │
       │ Wissen: factsheets, Bauteil-DB, pinmux, standards, Konvention   │
-      │ Projektdatei project.cix: Eingaben + Design-Intent (Modi, Soll) │
+      │ Projektdatei project.cix: Eingaben + Design-Intent (L3)         │
       │ Befunde (findings.py) + Bestätigungen → Prüfabdeckung           │
       └────────────────────────────────────────────────────────────────┘
           │          │           │           │            │          │
@@ -41,7 +41,7 @@ desselben Modells, kein eigenes Werkzeug mit eigener Datenhaltung.
 
 | Station | Frage | Wo | Stand |
 |---|---|---|---|
-| **Verstehen** | Was ist das für eine Schaltung? | `capabilities/schematic` (L1, L2; L3 in den Checkern), App: Schaltplan, Navigator, Eigenschaften | gebaut |
+| **Verstehen** | Was ist das für eine Schaltung? | `capabilities/schematic` (L1 mit Netzmodell; L2 in den Checkern und `build_l2`), Design-Intent (L3) in `project.cix`, App: Schaltplan, Navigator, Eigenschaften | gebaut |
 | **Prüfen** | Ist sie richtig beschaltet? | `capabilities/checks` (ein Checker je Thema), `checker_registry`, Befunde, Nachweis | gebaut, wächst |
 | **Rechnen** | Stimmen die Werte? | `capabilities/calc` (Vorlagen, SymPy/Pint), Dock „Rechnung“, Soll in `calculations:` | gebaut, wächst |
 | **Bauteile** | Was ist verbaut, was kostet es? | `capabilities/parts` (Bauteil-DB), `bom`, `pricing`, `literature` | gebaut |
@@ -98,10 +98,10 @@ braucht, wird ein Plugin-Haken.
 
 ## Was noch fehlt (Richtung, keine Zusage)
 
-- **L3 · Funktion ablegen:** erkannte Topologien der Checker als Funktionsgruppen
+- **L2 · Funktion ablegen:** erkannte Topologien der Checker als Funktionsgruppen
   ablegen (Bauteile, Netze, Kennwerte) – Grundlage für „nicht verstandene Bauteile“,
   Prüfschritt-Vorschläge, Revisionsvergleich ([`zwischenformat-schema.md`](zwischenformat-schema.md)).
-- **Requirements-Abgleich:** Anforderungen (z. B. StrictDoc) ↔ Funktionsgruppen (L3).
+- **Requirements-Abgleich:** Anforderungen (z. B. StrictDoc) ↔ Funktionsgruppen (L2).
 - **Design-Entscheidungs-Log und HDD-Export:** `rationale`/`consequence` der Modi sind
   der Keim; daraus ein Hardware-Beschreibungsdokument erzeugen.
 - **Befund-Zustand über Läufe:** stabile Befund-IDs, akzeptiert/verworfen mit Begründung.
@@ -109,7 +109,7 @@ braucht, wird ein Plugin-Haken.
   Bauteilvorschlag aus der Library.
 - **Messen ↔ Inbetriebnahme:** automatische Prüfschritte führen Messabläufe aus und
   schreiben Records als Ergebnis.
-- **Blockdiagramm-Editor:** Pflichtenheft-Blöcke gegen die Funktionsgruppen (L3, Langzeit).
+- **Blockdiagramm-Editor:** Pflichtenheft-Blöcke gegen die Funktionsgruppen (L2, Langzeit).
 
 ## Bewusst nicht
 

@@ -33,7 +33,7 @@ def test_projektdatei_ohne_plugins(tmp_path, monkeypatch):
              "conventions": "knowledge/customers/default_conventions.json"}
     text = open(npw.write_project_yaml(state), encoding="utf-8").read()
     assert "intrinsic_safety" not in text and "pinouts" not in text
-    assert "schematic_type: kicad" in text
+    assert "cad_type: kicad" in text
 
 
 def test_seitenfolge_ohne_plugins(monkeypatch):

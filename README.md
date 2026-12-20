@@ -27,8 +27,11 @@ Platinenansicht.
   Entkopplung, Spannungsteiler und Regler-Rückkopplung, Busse und Pull-ups,
   MCU-Pinbelegung gegen CubeMX und gegen die Mux-Tabelle des Datenblatts, Strap-Pins und
   Betriebsmodi, Taktbeschaltung, Spannungsebenen, Steckerbelegung gegen eine Excel-Liste
-  oder einen Standard-Stecker, Gehäuse gegen Footprint u. a.). Fehlt Wissen, meldet der
-  Prüfschritt das, statt zu raten.
+  oder einen Standard-Stecker, Gehäuse, Footprint und Pinning gegen das Datenblatt,
+  Lieferbarkeit der Bauteile u. a.). Fehlt Wissen, meldet der Prüfschritt das, statt zu
+  raten.
+- **Nachvollziehen:** Jeder Datenblattwert im Bauteilwissen trägt seine Fundstelle; ein
+  Klick öffnet das Datenblatt im eingebauten PDF-Betrachter an der markierten Stelle.
 - **Rechnen:** interaktive Rechenvorlagen, an Bauteile gebunden (z. B. Vorwiderstand mit
   Z-Diode), mit Einheiten und E-Reihen.
 - **Bauteile:** parametrische Bauteil-Datenbank mit Suche; eine Grund-DB mit rund
@@ -89,14 +92,13 @@ sie sind, und werden in `project.cix` unter `inputs:` referenziert — relativ z
 ```yaml
 inputs:
   schematic: "../Board.PrjPcb"
-  schematic_type: altium        # altium | kicad | pulsonix | edif
+  cad_type: altium              # altium | kicad | pulsonix — Schaltplan, Layout, Library
   layout: "../Board.PcbDoc"     # optional
-  layout_type: altium
 ```
 
 Angelegt wird ein Projekt in der App über **Datei ▸ Neues Projekt …**: Der Assistent
-fragt Schaltplan, Projektort und optional die Pin-Konfiguration des Mikrocontrollers
-(STM32CubeMX `.ioc`) und Belegungslisten von Steckern ab, schreibt die kommentierte
+fragt Schaltplan, Projektort, Library und optional die Pin-Konfiguration des
+Mikrocontrollers (STM32CubeMX `.ioc`) ab, schreibt die kommentierte
 `project.cix` und startet den ersten Lauf. Fehlt beim Öffnen eine Eingabedatei, fragt
 die App nach dem neuen Pfad. Aktualität richtet sich nach dem Änderungsdatum der
 Eingaben; eine Revision im Dateinamen ist nicht nötig.
@@ -164,11 +166,11 @@ CircuitXaminer/
 └── build/          setup.cmd, build.cmd (Windows-EXE)
 ```
 
-Datenfluss: CAD-Datei → **L1** (originalgetreue Zeichnung je Blatt,
-[`docs/l1-schematic-schema.md`](docs/l1-schematic-schema.md)) → **L2** (globales
-Netzmodell, Potentiale, galvanische Domänen,
-[`docs/zwischenformat-schema.md`](docs/zwischenformat-schema.md)) → Prüfschritte →
-Befunde.
+Ebenen ([`docs/zwischenformat-schema.md`](docs/zwischenformat-schema.md)): CAD-Datei →
+**L1 · Zeichnung** (originalgetreu je Blatt samt globalem Netzmodell und Potentialen,
+[`docs/l1-schematic-schema.md`](docs/l1-schematic-schema.md)) → **L2 · Funktion**
+(erkannte Teiler, Quarze, Busse, galvanische Domänen …) → Abgleich mit **L3 ·
+Design-Intent** (was gewollt ist, `project.cix`) → Befunde.
 
 ```powershell
 .venv\Scripts\python.exe -m pip install -e .[dev]

@@ -89,7 +89,7 @@ Schaltplan wird nie ins CAD zurückgeschrieben.
   RefDes bleiben dabei möglichst lesbar. Die Drehung wird je Projekt gemerkt.
 - „Nicht bestückt“ kommt aus dem Schaltplan (aktive Variante, `dnp`) und wird grau und
   durchgekreuzt dargestellt.
-- `project.cix`: `inputs: layout:` + `layout_type: pulsonix`, ausdrücklich deklariert.
+- `project.cix`: `inputs: layout:`; den Reader wählt das CAD-System `inputs.cad_type`.
   Assistent und „Projekt-Pfade ändern“ schlagen die gleichnamige `.pcb` vor. Ohne Eintrag
   gibt es keinen Bestückungsplan, sonst ändert sich nichts. `.build.json` führt die Datei
   für den Neu-Import mit.
@@ -174,7 +174,7 @@ Schaltplan bzw. nur im Layout“, Testpunkte, Pins/Netze.
 
 [`capabilities/layout/altium_pcbdoc.py`](../capabilities/layout/altium_pcbdoc.py) liest die
 Datei direkt in das Layout-Modell (kein Umweg über ein Zwischenformat); `build_layout`
-wählt den Reader nach `inputs.layout_type` (`altium`). Geprüft am Demo-Projekt
+wählt den Reader nach `inputs.cad_type` (`altium`). Geprüft am Demo-Projekt
 „Embedded Controller“ (236 Bauteile, alle oben, 4 Lagen, Mehrkanal-Blätter).
 
 - **Container:** OLE wie die SchDoc. Text-Datensätze (`Board6`, `Components6`,
@@ -201,7 +201,7 @@ wählt den Reader nach `inputs.layout_type` (`altium`). Geprüft am Demo-Projekt
 
 [`capabilities/layout/kicad_pcb.py`](../capabilities/layout/kicad_pcb.py) liest die Datei
 mit dem S-Ausdruck-Leser des Schaltplan-Imports (`kicad_sexpr.py`) direkt in das
-Layout-Modell; `build_layout` wählt ihn mit `inputs.layout_type: kicad`. Geprüft am
+Layout-Modell; `build_layout` wählt ihn mit `inputs.cad_type: kicad`. Geprüft am
 Beispiel „Olimex ESP32-EVB“ (KiCad 7, 170 Bauteile, 12 davon unten) gegen `kicad-cli`
 (Pick-and-Place und IPC-D-356, Ergebnis in
 [`kicad-importer-plan.md`](kicad-importer-plan.md) §11).

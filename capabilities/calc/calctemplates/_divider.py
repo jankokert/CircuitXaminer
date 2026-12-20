@@ -1,8 +1,8 @@
 """
 _divider.py - Gemeinsames der Spannungsteiler-Vorlagen (Kapitel „Spannungsteiler“).
 
-Familie: `fb_divider` (Regler-FB), später `divider_tap` (Abgriff) und `divider_threshold`
-(Schwelle) — Plan `docs/rechnungen-vereinheitlichung-plan.md` §7. Alle haben dieselben
+Familie: `divider_tap` (Abgriff), `divider_threshold` (Schwelle), `fb_divider`
+(Rückkopplung am Regler) — Plan `docs/rechnungen-vereinheitlichung-plan.md` §7. Alle haben dieselben
 Rollen und dieselbe Hauptrolle: der obere Widerstand gibt der Rechnung ihre Kennung
 (`<vorlage>@<R_top>`), weil ein IC mehrere Teiler tragen kann (Messkanäle, FB + EN).
 
@@ -13,6 +13,8 @@ from calcsheet import ordered
 
 CHAPTER = "Spannungsteiler"
 MAIN = "R_top"
+# Modi der Familie: Kurzname und Reihenfolge im Navigator „Freie Rechner“
+TAP, THRESHOLD, FEEDBACK = ("Abgriff", 1), ("Schwelle", 2), ("Rückkopplung am Regler", 3)
 
 
 def roles(ic_label):

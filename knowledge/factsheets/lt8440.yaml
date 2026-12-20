@@ -1,16 +1,30 @@
-# CircuitXaminer – Factsheet: LT8440 (Power Conditioner für APL-Feldgeräte)
-# ---------------------------------------------------------------------------
-# Eigenständiger Factsheet (kein extends) – Ex/eigensicherer APL-Baustein von
-# Analog Devices. Gleiches Schema wie STM32/ADIN: function_aliases +
-# power_topology (connectivity_rules + required_parts) + experience_notes.
-#
-# Erste Ex-relevante Wissensbasis (IEC 60079). Der Baustein begrenzt die
-# Portleistung eigensicher: LINEA/LINEB/VIN brauchen JE einen infalliblen
-# Serien-Strombegrenzungswiderstand; drei Instanzen in Serie ergeben die
-# höchste Schutzstufe (Ex ia). Vieles am Blatt (TVS, Gleichrichterbrücke,
-# Choke, Clamp-Dioden, Lastkondensatoren) ist Front-End auf Blattebene, nicht
-# an den Pins EINER Instanz prüfbar -> als experience_notes hinterlegt.
-# ---------------------------------------------------------------------------
+# LT8440 — Power Conditioner für APL-Feldgeräte, eigensicher (Analog Devices)
+# LINEA/LINEB/VIN brauchen je einen infalliblen Serien-Strombegrenzungswiderstand; drei
+# Instanzen in Serie ergeben Ex ia. Front-End auf Blattebene (TVS, Gleichrichter, Drossel,
+# Klemmdioden) steht unter experience_notes.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Analog Devices"
+category: "Power Conditioner für APL-Feldgeräte (eigensicher, IEC 60079)"
+package: "SOIC-8 (Narrow) mit Exposed Pad – EP = Pin 9 = RTN, muss verlötet sein"
+datasheet: LT8440_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Leistungsbegrenzer (power conditioner) für eigensichere, industrielle
+  Ethernet-Ports (APL/10BASE-T1L) in Ex-Bereichen. Interner Pass-FET liefert
+  normal volle Leistung; bei Lastfehler moduliert er auf <650 mW (Line ≤ 18,5 V)
+  bzw. <35 mA (Line > 18,5 V). Interner Shunt-Transistor hält die für APL
+  Class A garantierten 500 mW. Polaritätsunabhängige Line-Spannungserfassung
+  über LINEA/LINEB. Für höchste Eigensicherheit drei Instanzen in Serie
+  (RTN -> RTP), damit zwei zählbare Fehler beherrscht werden (Ex ia).
+factsheet_status: "aus dem Datenblatt erfasst (Rev. 0), ungeprüft"
+scope: >
+  Pro-IC checkbar: Serien-Strombegrenzung an LINEA/LINEB/VIN, RTP != RTN
+  (Pass-Pfad), RTN/EP auf einem Netz, Lage in der Serienkette (Nachbarstufen an
+  RTN/RTP, Modus CHAIN_POSITION), SHUNT/COMP nur an der letzten Stufe und deren
+  RC-CC-Kompensation (Table 5). Das Front-End (TVS/Brücke/Choke/Clamp/
+  Lastkondensatoren) ist Blatt-/Systemebene -> als experience_notes dokumentiert.
+
+# --- Bestellschlüssel ---------------------------------------------------------------
 part_number: "LT8440<temp>[<package>][#[<packing>]<material>]"
 part_options:                      # Ordering Guide S. 21 (Tab. 7)
   temp:
@@ -25,31 +39,24 @@ part_options:                      # Ordering Guide S. 21 (Tab. 7)
     values_from: linear.packing
   material:
     values_from: linear.material
-manufacturer: "Analog Devices"
-category: "Power Conditioner für APL-Feldgeräte (eigensicher, IEC 60079)"
-package: "SOIC-8 (Narrow) mit Exposed Pad – EP = Pin 9 = RTN, muss verlötet sein"
-datasheet: LT8440_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
-short_description: >
-  Leistungsbegrenzer (power conditioner) für eigensichere, industrielle
-  Ethernet-Ports (APL/10BASE-T1L) in Ex-Bereichen. Interner Pass-FET liefert
-  normal volle Leistung; bei Lastfehler moduliert er auf <650 mW (Line ≤ 18,5 V)
-  bzw. <35 mA (Line > 18,5 V). Interner Shunt-Transistor hält die für APL
-  Class A garantierten 500 mW. Polaritätsunabhängige Line-Spannungserfassung
-  über LINEA/LINEB. Für höchste Eigensicherheit drei Instanzen in Serie
-  (RTN -> RTP), damit zwei zählbare Fehler beherrscht werden (Ex ia).
-factsheet_status: "KI-recherchiert, ungeprüft"
-scope: >
-  Pro-IC checkbar: Serien-Strombegrenzung an LINEA/LINEB/VIN, RTP != RTN
-  (Pass-Pfad), RTN/EP auf einem Netz, Lage in der Serienkette (Nachbarstufen an
-  RTN/RTP, Modus CHAIN_POSITION), SHUNT/COMP nur an der letzten Stufe und deren
-  RC-CC-Kompensation (Table 5). Das Front-End (TVS/Brücke/Choke/Clamp/
-  Lastkondensatoren) ist Blatt-/Systemebene -> als experience_notes dokumentiert.
 
-# --- Aliase (Netz-/Symbolnamen -> kanonisch) --------------------------------
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: LT8440_datasheet, at: {table: "3", page: 7}}
+pins:
+  - {name: "LINEA", pin_type: "I", signal: "analog", function: "Messung der Leitungsspannung, über eigenen Widerstand (~20 kΩ) an die Ader; Polarität beliebig", pin_numbers: ["1"]}
+  - {name: "LINEB", pin_type: "I", signal: "analog", function: "Messung der Leitungsspannung, über eigenen Widerstand (~20 kΩ) an die Ader; Polarität beliebig", pin_numbers: ["2"]}
+  - {name: "RTN", pin_type: "PWR", function: "Ausgang des Laststroms nach dem Pass-Transistor; an RTP der vorigen Stufe bzw. Rückleiter des Gleichrichters", pin_numbers: ["3", "4", "EP"]}
+  - {name: "RTP", pin_type: "PWR", function: "An RTN der nächsten Stufe bzw. gemeinsamen Rückleiter der Last", pin_numbers: ["5"]}
+  - {name: "COMP", pin_type: "I", signal: "analog", function: "Optionale Kompensation des Shunt-Regelkreises; unbenutzt offen", pin_numbers: ["6"]}
+  - {name: "SHUNT", pin_type: "I", function: "An Last-Plus; interner Shunt hält ~500 mW am Gleichrichter; unbenutzt offen", pin_numbers: ["7"]}
+  - {name: "VIN", pin_type: "PWR", function: "Ruhestrom des ICs, über Widerstand (~15 kΩ) vom Gleichrichterausgang", pin_numbers: ["8"]}
+
+# --- Pin-Namen im Symbol ------------------------------------------------------------
 function_aliases:
   "RTN": ["EP", "EPAD", "RTN(EP)", "RTN_*"]   # EP (Pin 9) ist elektrisch RTN; RTN_1/RTN_2 = durchnummerierte Mehrfach-Pins
 
-# --- Betriebsmodi (Design-Entscheidungen, in designs/<name>.yaml deklariert) -
+# --- Betriebsmodi -------------------------------------------------------------------
 modes:
   - mode_id: "CHAIN_POSITION"
     description: >
@@ -81,34 +88,7 @@ modes:
     selection_mechanism: "Externe Beschaltung der LINEA/LINEB-Widerstände."
     options: ["BEFORE_BRIDGE", "AFTER_BRIDGE"]
 
-# --- Ex-Barriere: was dieses Bauteil im Domänenmodell trennt -----------------
-# Gelesen von Ex-Analysen (Erweiterung). Ohne diesen Block ist ein IC für
-# das Domänenmodell ein Leiter — Wissen über die Trennwirkung gehört hierher und
-# NICHT in den Checker-Code.
-ex_barrier:
-  role: "Aktiver Leistungsbegrenzer (power conditioner)"
-  # Der interne Pass-FET liegt zwischen RTP und RTN; NUR dieser Pfad begrenzt.
-  # Über VIN läuft die Versorgung des ICs, dort trennt es nichts.
-  path: ["RTP", "RTN"]
-  # Begrenzt Spannung und Strom nicht einzeln, sondern deren PRODUKT: der Regler
-  # moduliert so, dass die abgegebene LEISTUNG unter der Grenze bleibt (<650 mW bzw.
-  # <35 mA, siehe experience_notes). Der Domänen-Grenzwert heißt deshalb Plim —
-  # „Energie" ist kein Entity-Parameter. Im Domänenmodell wird bisher nur die
-  # TRENNUNG ausgewertet, nicht der Zahlenwert.
-  limits: ["P"]
-  # Reihenschaltung mehrerer Instanzen = Redundanz (RTN -> RTP der nächsten).
-  # Wie viele Stufen nötig sind, sagt das Schutzniveau (ia 3 / ib 2 / ic 1);
-  # die tatsächliche Stufenzahl zählt der Checker aus der Topologie. Die Lage
-  # JEDER Instanz in der Kette erklärt der Modus CHAIN_POSITION (pin_circuit_check).
-  chained_via: "CHAIN_POSITION"
-  justification: >
-    Datenblatt Table 3 (Pins 3/4/5/9) + Figure 4: Pass-Transistor zwischen RTP
-    (Eingang) und RTN (Ausgang). Bei Lastfehler moduliert er auf <650 mW
-    (Line <= 18,5 V) bzw. <35 mA (Line > 18,5 V). Die letzte Instanz der Kette
-    legt RTP auf GND — die Trennung liegt damit im RÜCKLEITER (low side), nicht
-    im Versorgungszweig.
-
-# --- Checkbare Soll-Beschaltung ---------------------------------------------
+# --- Beschaltung --------------------------------------------------------------------
 power_topology:
   applies_in_mode: "ALL"
 
@@ -226,7 +206,7 @@ power_topology:
       kind: "R"
       value_display: "20k"
       value_si: 20000.0
-      value_si_min: 15000.0
+      value_si_min: 20000.0              # „smaller … insufficient for intrinsic safety“
       value_si_max: 33000.0
       to_net: "any"
       criticality: "RANGE"
@@ -244,7 +224,7 @@ power_topology:
       kind: "R"
       value_display: "20k"
       value_si: 20000.0
-      value_si_min: 15000.0
+      value_si_min: 20000.0              # „smaller … insufficient for intrinsic safety“
       value_si_max: 33000.0
       to_net: "any"
       criticality: "RANGE"
@@ -263,7 +243,7 @@ power_topology:
       kind: "R"
       value_display: "15k"
       value_si: 15000.0
-      value_si_min: 10000.0
+      value_si_min: 15000.0              # „smaller … insufficient for intrinsic safety“
       value_si_max: 22000.0
       to_net: "any"
       criticality: "RANGE"
@@ -274,7 +254,29 @@ power_topology:
       per: "net"
       count_min: 1
 
-# --- COMP-Kompensation des Shunt-Loops (nur letzte Stufe) -------------------
+# --- Ex-Barriere --------------------------------------------------------------------
+ex_barrier:
+  role: "Aktiver Leistungsbegrenzer (power conditioner)"
+  # Der interne Pass-FET liegt zwischen RTP und RTN; NUR dieser Pfad begrenzt.
+  # Über VIN läuft die Versorgung des ICs, dort trennt es nichts.
+  path: ["RTP", "RTN"]
+  # Begrenzt Spannung und Strom nicht einzeln, sondern deren PRODUKT: der Regler
+  # moduliert so, dass die abgegebene LEISTUNG unter der Grenze bleibt (<650 mW bzw.
+  # <35 mA, siehe experience_notes). Der Domänen-Grenzwert heißt deshalb Plim —
+  # „Energie" ist kein Entity-Parameter.
+  limits: ["P"]
+  # Reihenschaltung mehrerer Instanzen = Redundanz (RTN -> RTP der nächsten).
+  # Wie viele Stufen nötig sind, sagt das Schutzniveau (ia 3 / ib 2 / ic 1); die
+  # Lage jeder Instanz in der Kette der Modus CHAIN_POSITION.
+  chained_via: "CHAIN_POSITION"
+  justification: >
+    Datenblatt Table 3 (Pins 3/4/5/9) + Figure 4: Pass-Transistor zwischen RTP
+    (Eingang) und RTN (Ausgang). Bei Lastfehler moduliert er auf <650 mW
+    (Line <= 18,5 V) bzw. <35 mA (Line > 18,5 V). Die letzte Instanz der Kette
+    legt RTP auf GND — die Trennung liegt damit im RÜCKLEITER (low side), nicht
+    im Versorgungszweig.
+
+# --- COMP-Kompensation des Shunt-Loops (nur letzte Stufe) ---------------------------
 # RC in Serie mit CC von COMP nach RTP (Figure 32: 20 kΩ + 47 nF an U1). Table 5 gibt
 # Startwerte je Lastkapazität, das Datenblatt empfiehlt danach Feinabstimmung (LTspice)
 # -> Fenster Faktor 3 um den Tabellenwert, außerhalb WARNUNG. CC2 (COMP -> RTP) ist in
@@ -509,7 +511,7 @@ interfaces:
         justification: *esr_just
         sources: *esr_src
 
-# --- Erfahrungs-/Kontextnotizen ---------------------------------------------
+# --- Erfahrung ----------------------------------------------------------------------
 experience_notes:
   - topic: "Serien-Strombegrenzung = Eigensicherheit (Kern)"
     note: >
@@ -517,9 +519,8 @@ experience_notes:
       oder Pin-Kurzschluss den Portstrom begrenzt (verhindert Funke/Überhitzung).
       Film-Widerstände 1206 oder größer gelten als infallibel gegen
       Kurzschlussfehler -> ein Widerstand pro Pin genügt. Für ZWEI zählbare
-      Fehler (höchste Stufe) zwei Widerstände in Serie pro Pin. Der Checker
-      summiert Serienwiderstände nicht -> Wert manuell gegen die IEC-60079-
-      Fehlerleistungsrechnung prüfen.
+      Fehler (höchste Stufe) zwei Widerstände in Serie pro Pin. Den Wert gegen die
+      Fehlerleistungsrechnung nach IEC 60079-11 prüfen.
     source: "Datenblatt S.15 'VIN/LINEA/LINEB External Resistors'"
   - topic: "Redundanz / Ex-Schutzstufe"
     note: >
@@ -527,8 +528,7 @@ experience_notes:
       drei unabhängige Leistungsbegrenzer in Serie; RTN-Pins der einen Instanz
       gehen kurz und direkt an die RTP-Pins der nächsten (Pins liegen dafür auf
       gegenüberliegenden Gehäuseseiten). Die Lage je Instanz erklärt der Modus
-      CHAIN_POSITION (FIRST/MIDDLE/LAST bzw. SINGLE), pin_circuit_check prüft die
-      Nachbarn; die Stufenzahl gegen das Schutzniveau zählt die Ex-Analyse.
+      CHAIN_POSITION (FIRST/MIDDLE/LAST bzw. SINGLE).
     source: "Datenblatt S.15 'Redundant Use of LT8440'"
   - topic: "COMP-Kompensation (Shunt-Loop)"
     note: >
@@ -576,4 +576,4 @@ sources:
       LT8440 Data Sheet, Analog Devices, Rev. 0 (7/2024). Table 3 (Pin-Funktionen
       S.7), Applications Information S.13-18 (Front-End, Choke, Serien-R, Loop),
       Table 5 (Kompensation), Table 6 (empfohlene Bauteile), Ordering Guide S.21.
-last_updated: "2026-10-07"
+last_updated: "2026-12-19"

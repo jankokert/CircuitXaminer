@@ -4,7 +4,8 @@ project_yaml.py - Lesen + kommentar-erhaltendes Schreiben von project.cix.
 project.cix ist stark kommentiert (Decision-Log). Ohne ruamel würde ein PyYAML-
 Dump alle Kommentare vernichten. Darum werden Werte ZEILENBASIERT und einrückungs-
 bewusst gesetzt: `set_path(keys, value)` navigiert die Schlüsselkette (je Ebene
-2-Space-Einrückung) und ersetzt/fügt genau ein Skalarfeld ein. Kommentare,
+2-Space-Einrückung) und ersetzt/fügt genau ein Skalarfeld ein (eine kleine Abbildung
+wird als eine Zeile `{a: 1, b: 2}` geschrieben und ersetzt auch eine Blockform). Kommentare,
 Reihenfolge und der Rest der Datei bleiben Byte-für-Byte.
 
 Features:
@@ -60,6 +61,8 @@ def _fmt(value):
         return "true" if value else "false"
     if isinstance(value, (int, float)):
         return str(value)
+    if isinstance(value, dict):                  # kleine Abbildung in EINER Zeile: {a: 1, b: 2}
+        return "{" + ", ".join(f"{_fmt_key(k)}: {_fmt(v)}" for k, v in value.items()) + "}"
     return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 

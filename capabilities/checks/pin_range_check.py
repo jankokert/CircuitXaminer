@@ -12,7 +12,8 @@ ARBEITSTEILUNG (bewusst so geschnitten):
   `pin_range_check`       BEWERTET — er kennt das Factsheet der Instanz und damit
       das erlaubte Fenster; er rechnet nichts neu.
 
-Datengetrieben aus dem Factsheet-Abschnitt `pin_voltage_ranges:`:
+Datengetrieben aus dem Factsheet-Abschnitt `pin_voltage_ranges:` (Signal-Pins) und aus
+`power_topology.supply_ranges` (Betriebsbereich der Versorgungs-Pins), beide im Format:
   - pins        : Pin-Namen des Symbols, Glob erlaubt (z.B. ["MON*", "AIN[0-9]"])
   - min_v/max_v : Grenzen des Arbeitsfensters in Volt
   - criticality : FIX/RANGE/FLEXIBEL -> FEHLER/WARNUNG/HINWEIS
@@ -30,15 +31,23 @@ import fnmatch
 from checklib import SEV, pin_index, fmt_ohm
 from findings import make_finding, OK
 from netname_volt import parse_voltage, format_v
+import netlevels
 import voltage_divider_check
 
 CHECKER = "pin_range_check"
 
 
+def _entries(fs):
+    """Fenster der Signal-Pins (`pin_voltage_ranges`) und Betriebsbereiche der Versorgung
+    (`power_topology.supply_ranges`) — dasselbe Format, dieselbe Prüfung."""
+    return list(fs.get("pin_voltage_ranges") or []) + list(
+        (fs.get("power_topology") or {}).get("supply_ranges") or [])
+
+
 def _ranges_for(fs, pin_name):
-    """Alle `pin_voltage_ranges`-Einträge, deren Glob auf diesen Pin passt."""
+    """Alle Fenster-Einträge, deren Glob auf diesen Pin passt."""
     pu = (pin_name or "").upper()
-    for entry in (fs.get("pin_voltage_ranges") or []):
+    for entry in _entries(fs):
         pats = entry.get("pins") or []
         if any(fnmatch.fnmatch(pu, str(p).upper()) for p in pats):
             yield entry
@@ -53,7 +62,9 @@ def _div_text(d, vtop):
 
 
 def voltage_at(pin_net, detections, ic, levels=None):
-    """(Spannung, Herkunftstext) für ein Netz.
+    """(Spannung, Herkunftstext, nur vorgeschlagen) für ein Netz. „Nur vorgeschlagen“:
+    die Spannung (bzw. die obere Schiene eines Teilers) ist geraten und nicht bestätigt —
+    ein Urteil darauf ist höchstens HINWEIS (`netlevels.capped`).
 
     Reihenfolge nach Aussagekraft:
       1. Der Pin hängt DIREKT an einem Netz mit bekannter Spannungsebene (netlevels) —
@@ -67,7 +78,8 @@ def voltage_at(pin_net, detections, ic, levels=None):
     levels = levels or {}
     a = levels.get(pin_net)
     if a and a.get("v_nom") is not None:
-        return float(a["v_nom"]), f"Spannungsebene ({a.get('origin', '?')})"
+        return float(a["v_nom"]), f"Spannungsebene ({netlevels.how_text(a)})", \
+            netlevels.proposed(a)
 
     for d in detections or ():
         if d.get("ic") != ic or d.get("mid") != pin_net:
@@ -80,20 +92,21 @@ def voltage_at(pin_net, detections, ic, levels=None):
         if top and top.get("v_nom") is not None and d.get("ratio") is not None:
             vtop = float(top["v_nom"])
             return vtop * float(d["ratio"]), (
-                f"{_div_text(d, vtop)} [{top.get('origin', '?')}]")
+                f"{_div_text(d, vtop)} [{netlevels.how_text(top)}]"), netlevels.proposed(top)
         if d.get("vmid") is not None:
-            return float(d["vmid"]), _div_text(d, d.get("vin"))
+            return float(d["vmid"]), _div_text(d, d.get("vin")), False
 
     v = parse_voltage(pin_net)
     if v is not None and v.value is not None:
-        return float(v.value), f"Netzname '{pin_net}'"
-    return None, None
+        return float(v.value), f"Netzname '{pin_net}'", False
+    return None, None, False
 
 
 def check(fs, l1, ic, detections=None, levels=None):
-    """`pin_voltage_ranges` einer IC-Instanz gegen die anliegende Spannung prüfen."""
+    """`pin_voltage_ranges` und `power_topology.supply_ranges` einer IC-Instanz gegen die
+    anliegende Spannung prüfen."""
     out = []
-    if not (fs.get("pin_voltage_ranges") or []):
+    if not _entries(fs):
         return out
     if detections is None:                       # Standalone: selbst rechnen lassen
         detections = voltage_divider_check.check(l1).get("detections", [])
@@ -103,10 +116,10 @@ def check(fs, l1, ic, detections=None, levels=None):
     for pin_name, (ball, pin_net) in sorted(pins.items()):
         for entry in _ranges_for(fs, pin_name):
             lo, hi = entry.get("min_v"), entry.get("max_v")
-            v, src = voltage_at(pin_net, detections, ic, levels)
+            v, src, guess = voltage_at(pin_net, detections, ic, levels)
             if v is None:                        # keine bekannte Spannung -> schweigen
                 continue
-            sev = SEV.get(entry.get("criticality"), "WARNUNG")
+            sev = netlevels.capped(SEV.get(entry.get("criticality"), "WARNUNG"), guess)
             span = f"{format_v(lo)}…{format_v(hi)}"
             base = (f"{ic}.{pin_name} an '{pin_net}': {format_v(v)} ({src})")
             f = lambda level, msg: out.append(make_finding(          # noqa: E731

@@ -3,7 +3,7 @@ part_props.py - Eigenschaften eines Bauteils bzw. Funktionsblocks als `Sheet` (o
 
 Abschnitte eines Bauteils, in dieser Reihenfolge und nur mit Inhalt:
 Bauteil (Attribute aus dem CAD) · Konfiguration · Steckerbelegung · Datenbank bzw.
-Kennwerte (generisch) · Bestellschlüssel (Factsheet) · Rechnungen. Konfiguration,
+Kennwerte (generisch) · Bestellschlüssel (Factsheet) · Pinning · Rechnungen. Konfiguration,
 Steckerbelegung und Rechnungen liefert der Aufrufer als fertige Abschnitte (sie hängen am
 Projekt); alles andere entsteht hier aus dem Bauteil-Dict und der Teile-Auflösung
 (`partmap.resolve_part` -> row, cat, generic).
@@ -23,7 +23,11 @@ URL_FIELDS = ("datasheet_url", "product_url")
 SHOW_URLS = False
 
 # Reihenfolge der Abschnitte eines Bauteils (Group.id).
-PART_ORDER = ("part", "config", "connector", "db", "generic", "order_code", "calcs")
+PART_ORDER = ("part", "config", "connector", "db", "generic", "order_code", "pinning",
+              "calcs")
+
+# Bauteilarten mit Pinning-Prüfung (package_check) und Online-Abruf (pinout_fetch)
+PINNING_KINDS = ("IC", "SEMI")
 
 _FS_INDEX = None
 
@@ -83,9 +87,14 @@ def _param_field(name, value, fields) -> Field | None:
 
 
 # ------------------------------------------------------------------ Abschnitte
-def part_group(comp, cat=None) -> Group | None:
+SIDE_LABEL = {"top": "oben", "bottom": "unten"}
+
+
+def part_group(comp, cat=None, layout=None) -> Group | None:
     """Die Attribute des Bauteils aus dem CAD (immer vorhanden). ``cat`` ist die
-    parts-DB-Gruppe und steht - falls bekannt - direkt unter dem Typ."""
+    parts-DB-Gruppe und steht - falls bekannt - direkt unter dem Typ. ``layout`` =
+    Eintrag des Bauteils im Layout-Modell (nur mit PCB): Footprint und Seite."""
+    layout = layout or {}
     ex_cad = (comp.get("ex_orig") if "ex_live" in comp
               and comp.get("ex_orig") != comp.get("ex_live") else None)
     return group("part", "Bauteil", [
@@ -102,6 +111,8 @@ def part_group(comp, cat=None) -> Group | None:
         ro("Bibliothek", comp.get("part_library")),
         ro("Name", comp.get("part_label") if comp.get("part_label") != comp.get("part") else None),
         ro("Bauform (Name)", comp.get("part_package")),
+        ro("Footprint", layout.get("footprint")),
+        ro("Bestückseite", SIDE_LABEL.get(layout.get("side"))),
         # Artikelnummer der Warenwirtschaft (Attributname je Kunde: erp_number_attr)
         ro("Artikelnummer", comp.get("article_no")),
         ro("Wert", partmap.display_value(comp)),        # Override: 'MPN (Pseudo-Name)'
@@ -158,12 +169,18 @@ def generic_group(generic, cat) -> Group | None:
                  [_param_field(n, params[n], fields) for n in names])
 
 
-def order_code_group(comp, row) -> Group | None:
-    """Bestellschlüssel des Bauteils aus dem passenden Factsheet: je Option der erkannte
-    Wert mit Bedeutung (sonst „offen“), darunter die übrigen möglichen Werte. Kandidaten
-    wie im Assistenten: DB-MPN, Override, Name."""
-    hit = part_pattern.best_factsheet(
+def factsheet_hit(comp, row):
+    """Passendes Factsheet (fs, match, (Quelle, Kandidat)) oder None. Kandidaten wie im
+    Assistenten: DB-MPN, Override, Name."""
+    return part_pattern.best_factsheet(
         _factsheet_index(), part_pattern.candidates(comp, (row or {}).get("mpn")))
+
+
+def order_code_group(comp, row, hit=False) -> Group | None:
+    """Bestellschlüssel des Bauteils aus dem passenden Factsheet: je Option der erkannte
+    Wert mit Bedeutung (sonst „offen“), darunter die übrigen möglichen Werte. ``hit`` =
+    schon gesuchter `factsheet_hit` (False: hier suchen)."""
+    hit = factsheet_hit(comp, row) if hit is False else hit
     if not hit:
         return None
     fs, m, (src, cand) = hit
@@ -186,6 +203,43 @@ def order_code_from(fs, match, src, cand) -> Group | None:
             out.append(ro("  möglich" if o["value"] is None else "  sonst möglich",
                           " · ".join(rest)))
     return group("order_code", f"Bestellschlüssel · Factsheet {fs['file']}", out)
+
+
+def pinning_group(comp, hit, mpn) -> Group | None:
+    """Abschnitt „Pinning“: woher das Pinning kommt, ohne die Pins selbst (die zeigt das
+    Dock „Factsheet“) — das Gehäuse, dessen Bonding das Factsheet nennt, und der Stand im
+    Online-Puffer der Bauteil-DB (Bauteile ▸ Pinning online holen …). Nur für Halbleiter
+    und Bauteile mit Bonding im Factsheet."""
+    bond = None
+    if hit:
+        import checker_registry
+        bond = checker_registry.factsheet_bonding(hit[0], hit[1])
+    if comp.get("kind") not in PINNING_KINDS and not bond:
+        return None
+    if bond:
+        n = len(bond["pins"])
+        what = (f"Gehäuse {bond['package']} · " if bond["package"] else "") + f"{n} Pins"
+        bonding = ro("Bonding (Factsheet)", what, tip="Pin-Liste im Dock „Factsheet“")
+    else:
+        bonding = ro("Bonding (Factsheet)",
+                     "keines für dieses Gehäuse" if hit else "kein Factsheet",
+                     tip="Pins mit Bonding übernimmt der Skill pins-uebernehmen ins Factsheet")
+    return group("pinning", "Pinning", [bonding, online_field(mpn)])
+
+
+def online_field(mpn) -> Field | None:
+    """Zeile „Online-Puffer“: Stand des abgerufenen Pinnings zur MPN (EasyEDA/LCSC)."""
+    if not mpn:
+        return ro("Online-Puffer", "keine MPN")
+    try:
+        import pinout_fetch
+        from partsdb import easyeda_pinout
+        from partsdb.cli import get_pinouts
+        text, known = pinout_fetch.buffer_state(get_pinouts(mpn), easyeda_pinout.SOURCE)
+    except Exception:                                  # Bauteil-DB fehlt: Zeile entfällt
+        return None
+    return ro("Online-Puffer", f"EasyEDA: {text}" if known else "kein Datensatz",
+              tip=f"{mpn} · abrufen über Bauteile ▸ Pinning online holen …")
 
 
 def is_main(calc, refdes) -> bool:
@@ -243,18 +297,21 @@ def _badges(comp, placeholder=True):
 
 # ------------------------------------------------------------------ Sheets
 def part_sheet(comp, row=None, cat=None, generic=None, *, config=None, connector=None,
-               calcs=None, order_code=None, enrich=False, known_mpn=None) -> Sheet:
+               calcs=None, order_code=None, enrich=False, known_mpn=None,
+               layout=None) -> Sheet:
     """Sheet eines Bauteils. ``row, cat, generic`` = `partmap.resolve_part(comp)`;
     ``config``/``connector``/``calcs`` = fertige Abschnitte des Aufrufers (oder None);
+    ``layout`` = Eintrag im Layout-Modell (Footprint, Seite) oder None;
     ``order_code`` = Abschnitt Bestellschlüssel (None: über die Factsheets suchen).
     ``enrich``: Knopf „Über DigiKey anreichern“ im Abschnitt Datenbank (nicht bei
     generischen Teilen — die haben bewusst keine MPN); ``known_mpn`` = `partmap.known_mpn`."""
+    hit = factsheet_hit(comp, row)
     if order_code is None:
-        order_code = order_code_group(comp, row)
+        order_code = order_code_group(comp, row, hit)
     extra = (enrich_field(known_mpn),) if enrich and not (generic and not row) else ()
-    found = [part_group(comp, cat), config, connector,
+    found = [part_group(comp, cat, layout), config, connector,
              db_group(row, cat, extra), None if row else generic_group(generic, cat),
-             order_code, calcs]
+             order_code, pinning_group(comp, hit, known_mpn), calcs]
     by_id = {g.id: g for g in groups(*found)}
     return Sheet(Subject("part", comp.get("refdes") or ""), comp.get("refdes") or "?",
                  badges=_badges(comp), status=db_status(row, cat, generic),

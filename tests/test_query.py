@@ -47,6 +47,7 @@ def test_parts_natuerlich_sortiert():
     assert [r["refdes"] for r in rows] == ["R2", "R10"]
 
 
-def test_pinmux_variante_mit_smps():
-    rows = query.cmd_pinmux(Namespace(family="stm32h5", query="TRACECLK", package="ufbga169  smps", json=True))
+def test_pinmux_ball_aus_dem_factsheet():
+    """Die Ball-Nummer kommt aus dem Bonding des Factsheets (Bestellnummer = Gehäuse)."""
+    rows = query.cmd_pinmux(Namespace(family="stm32h5", query="TRACECLK", mpn="STM32H573AII3Q", json=True))
     assert [(r["pin"], r["ball"]) for r in rows] == [("PE2", "C3")]

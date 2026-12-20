@@ -68,6 +68,7 @@ def xtal_load(s):
 | `check` | Prüfbedingung → OK oder HINWEIS/WARNUNG/FEHLER |
 | `suggest` | Dimensionierung: `var` (und gleichgesetzte `tie`) so, dass `expr = goal` — symbolisch umgestellt, dann E-Reihe |
 | `text`, `section` | Prosa und Gliederung; `{C_L}` im Text setzt ein Formelzeichen |
+| `@calc(…, result="I_OUT")` | Hauptergebnis der Vorlage (Name einer `eq`), wenn Zwischengrößen davor stehen; ohne Angabe die erste `eq` — die Erkennungsmeldung eines Checkers nennt es |
 
 Symbolnamen sind die Anzeigeform (`C_L,eff` → C mit Index „L,eff“); der Schlüssel im
 Projekt ist `symbol_refdes` (`C_Leff_X1`, `dC_L_X1`). Fehlt eine Eingabe, sind alle
@@ -162,6 +163,22 @@ nur an echten Mess-Eingängen (ADC/AIN/MON …); ein EN-/GPIO-Name ist keine Spa
 Eine Prüfung |δV_mid| ≤ δV_pass (WARNUNG, Standard 10 %), Vorschlag R_2 in E96, Belastung
 des Teilers. Abgriffe mit Schwellbereich im Namen (EN_1V18_1V23) bekommen keine
 Abgriff-Rechnung — das ist der Modus Schwelle.
+
+### Spannungsteiler an einer Schaltschwelle (`divider_threshold`)
+
+Bei welcher Eingangsspannung schaltet ein Schwell-Eingang (EN/UVLO, Komparator,
+Supervisor)? Allgemeine Form mit den Strömen, die viele Enable-Pins liefern (TI-Datenblätter
+„Enable and Adjusting UVLO“):
+V_in,on = V_th,rise · (1 + R_1/R_2) − I_pu · R_1 und
+V_in,off = V_th,fall · (1 + R_1/R_2) − (I_pu + I_hys) · R_1; ΔV_in = V_in,on − V_in,off.
+Ohne Pin-Ströme sind I_pu = I_hys = 0, ohne Hysterese V_th,fall = V_th,rise — alle vier
+Datenblattwerte sind Pflicht (given), damit nichts still fehlt. Zwei Prüfungen gegen
+V_in,on,soll und V_in,off,soll (WARNUNG, Standard 10 %). Vorschlag R_1 aus beiden
+Sollwerten zugleich (R_2 eliminiert), danach R_2 aus der Ausschaltspannung bei gewähltem R_1
+— die Literaturform R_UVLO1/R_UVLO2; am TI-Beispiel 7,5 V/6,5 V → 195,9 kΩ wie im
+Datenblatt. V_in (Betrieb) nur für die Belastung des Teilers. Gebunden von
+`analog_config_check` aus dem Factsheet (`kind: divider`, `factsheet-schema.md` §5), Pilot
+TPS54061 (EN). Eine Annahme, von der keine Prüfung abhängt (V_in), fordert kein Soll an.
 
 ## Gestaltungsregeln für Rechenvorlagen (verbindlich)
 
@@ -336,19 +353,24 @@ Bauteil → HINWEIS; erkennt ein Prüfschritt dieselbe Kennung, gilt die erkannt
 - **Technik:** QtWebEngine + QWebChannel wie ein früherer Prototyp; das HTML
   erzeugt Python aus Vorlage + Ergebnis, JS ist nur Eingabe. Die Engine ist die einzige
   Formelquelle.
-- **Rechter Rand folgt der Auswahl** (Schalter `gui.calc_follows_selection`, Standard an):
-  rechts steht nur EIN Panel, ohne Tab-Leiste. Liegt der Navigator „Rechnungen“ vorn,
-  zeigt ein Klick auf ein Bauteil, das in einer Rechnung vorkommt, diese Rechnung (die,
-  deren Haupt-Bauteil es ist, zuerst), sonst die Eigenschaften. Vor jedem anderen
-  Navigator nie eine Rechnung; wer eine öffnet (Befund-Link, Link in den Eigenschaften),
-  holt den Navigator „Rechnungen“ nach vorn. Schalter aus: Eigenschaften und Rechnung als
-  Tabs, Doppelklick auf das Haupt-Bauteil öffnet seine Rechnung. In beiden Fällen ist der
-  Tab „Rechnung“ ohne geöffnete Rechnung ausgeblendet.
+- **Rechter Rand:** Eigenschaften und Rechnung als Tabs; Doppelklick auf das
+  Haupt-Bauteil öffnet seine Rechnung und holt den Tab nach vorn. Der Tab „Rechnung“ ist
+  immer da (ohne Rechnung mit Hinweis, wie man eine öffnet).
+- **Nachladen:** SymPy, Engine, Vorlagen und QtWebEngine kosten beim ersten Mal Sekunden.
+  Das Dock lädt sie nicht beim Start der App, sondern `WARMUP_DELAY_MS` danach
+  (`CalcDock.warm_up`: Module im Hintergrund-Thread, dann die Web-Anzeige) mit
+  Ladebalken im Tab; eine vorher gewählte Rechnung startet das Laden sofort und erscheint,
+  sobald alles bereit ist. Fehler meldet das Signal `failed` in der Statuszeile.
+- Die Kopplung an den Navigator (rechts nur EIN
+  Panel, Rechnung nur vor „Rechnungen“; Schalter `gui.calc_follows_selection`) wurde
+  2026-12-19 wieder entfernt: in der Praxis verwirrte das automatische Umschalten.
 - **Formelsatz:** freistehende Formeln 20 % größer, Brüche in voller Größe
   (`math-style: normal`), positive Summanden zuerst; Vorschläge mehrzeilig mit dem
   Pfeil am Zeilenanfang. Rechts eine feste Spalte Wert | Einheit | Symbol (🔒/↺).
 - **Navigator:** Tab „Rechnungen“ (Im Projekt → Kapitel → Rechnung mit Ampel; „Freie
-  Rechner“ = alle Vorlagen ohne Bindung, dort sind alle Eingaben frei); am Finding
+  Rechner“ = alle Vorlagen ohne Bindung, dort sind alle Eingaben frei; Vorlagen einer
+  Familie stehen dort mit ihrem Modus statt dem Titel, in fester Reihenfolge — `@calc(…,
+  mode=, rank=)`, z. B. Spannungsteiler: Abgriff, Schwelle, Rückkopplung am Regler); am Finding
   Rechtsklick „Rechnung öffnen“; im Eigenschaften-Panel eines Bauteils die Gruppe
   „Rechnungen“ mit je einem Link (Notizbuch am Link = Begründung im Block). Am Bauteil
   Rechtsklick „Rechnung anlegen …“ (siehe „Rechnung am Bauteil anlegen“).
@@ -362,7 +384,7 @@ Bauteil → HINWEIS; erkennt ein Prüfschritt dieselbe Kennung, gilt die erkannt
 | 2 | Dock „Rechnung“ (freie Eingaben live, Vorschlag, SP-Hervorhebung), Navigator-Tab | ✔ |
 | 3 | `oscillator_check` rechnet über die Engine, Finding → Rechnung, `_calcs.json` | ✔ |
 | 4 | Soll übernehmen (`calculations:`), Abweichungs-Finding (`calc_soll_check`), Annahmen im Checker | ✔ |
-| 5 | weitere Vorlagen: `zener_clamp` (Vorwiderstand + Z-Diode, `zener_clamp_check`) ✔; FB-Teiler (`fb_divider`, `voltage_divider_check`) ✔; Schaltfrequenz (`rt_freq_powerlaw`, `analog_config_check` aus dem Factsheet; Formel-Dialog, `formula.py`, `formulas.yaml` entfernt) ✔; Rechnung am Bauteil anlegen (`refs` in `calculations:`) ✔; DC/DC-Spule als freier Rechner, Pull-up-Fenster, Sense-Teiler | offen |
+| 5 | weitere Vorlagen: `zener_clamp` (Vorwiderstand + Z-Diode, `zener_clamp_check`) ✔; FB-Teiler (`fb_divider`, `voltage_divider_check`) ✔; Schaltfrequenz (`rt_freq_powerlaw`, `analog_config_check` aus dem Factsheet; Formel-Dialog, `formula.py`, `formulas.yaml` entfernt) ✔; Rechnung am Bauteil anlegen (`refs` in `calculations:`) ✔; Ladestrom (`rprog_current`) und Shunt-Messbereich (`shunt_fullscale`) aus dem Factsheet ✔; DC/DC-Spule als freier Rechner, Pull-up-Fenster, Sense-Teiler | offen |
 | 6 | Rechendokumente exportieren (`printToPdf`), Anbindung an den Nachweis | offen |
 
 Noch offen in der DSL: Tabellen-Nachschlag (Normtabellen) als eingebaute Funktion, Fallunterscheidung

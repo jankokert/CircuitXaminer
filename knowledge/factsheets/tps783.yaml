@@ -1,0 +1,97 @@
+# TPS783xx — LDO 150 mA mit 500 nA Ruhestrom, feste Ausgangsspannung
+# Spannung im Bestellschlüssel (TPS78318 = 1,8 V). Ohne Entladeschaltung am Ausgang: der
+# Ausgangskondensator darf kurzzeitig als Puffer dienen.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Texas Instruments"
+category: "Linearregler (LDO), fest"
+datasheet: TPS783_datasheet              # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  TPS783xx: LDO 150 mA, Eingang 2,2 … 5,5 V, Ruhestrom 500 nA, Genauigkeit 3 %;
+  Ausgangsspannung fest nach Bestellschlüssel (1,8/1,9/2,6/3,0/4,2 V). Enable CMOS-kompatibel.
+factsheet_status: "aus dem Datenblatt erfasst (SBVS133A, Nov. 2014), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "TPS783<vout><package>[<packing>[<material>]]"
+part_options:                      # Tab. 3 Device Nomenclature (S. 17), Package Option Addendum (S. 18)
+  vout:
+    meaning: "Nennausgangsspannung"
+    values:
+      "18": "1,8 V"
+      "19": "1,9 V"
+      "26": "2,6 V"
+      "30": "3,0 V"
+      "42": "4,2 V"
+    sources:
+      - {cite: TPS783_datasheet, at: {table: "3", page: 17}}
+      - {cite: TPS783_datasheet, at: {section: "Package Option Addendum", page: 18}}
+  package:
+    values_from: ti.package        # knowledge/manufacturers/ti.yaml
+    only: ["DDC"]
+    specs: {"DDC": {pins: 5}}
+  packing:
+    values_from: ti.packing
+  material:
+    values_from: ti.material
+
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: TPS783_datasheet, at: {section: "Pin Functions", page: 3}}
+pins:                              # Pin Functions (S. 3), Gehäuse DDC (SOT-5)
+  - {name: "IN", pin_type: "PWR",
+     function: "Eingang; für stabilen Betrieb 0,1 µF nach Masse, typisch 1,0 µF. Masse von Eingangs- und Ausgangskondensator ohne nennenswerte Impedanz an die IC-Masse führen",
+     pin_numbers: ["1"]}
+  - {name: "GND", pin_type: "GND", function: "Masse; alle GND-Pins an Masse legen", pin_numbers: ["2", "4"]}
+  - {name: "EN", pin_type: "I", signal: "digital",
+     function: "Enable: über 1,2 V schaltet den Regler ein, unter 0,4 V in den Abschaltzustand (typ. 18 nA)",
+     pin_numbers: ["3"]}
+  - {name: "OUT", pin_type: "OPWR",
+     function: "Geregelter Ausgang; für Stabilität keramischer Kondensator ab 1 µF nach Masse",
+     pin_numbers: ["5"]}
+
+# --- Beschaltung --------------------------------------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["IN"]
+      min_v: 2.2
+      max_v: 5.5
+      criticality: "FIX"
+      justification: "Tab. 6.3: VIN 2,2 … 5,5 V."
+      sources: [{cite: TPS783_datasheet, at: {section: "6.3 Recommended Operating Conditions", page: 4}}]
+  required_parts:
+    - id: "in_cap"
+      on_pin: "IN"
+      kind: "C"
+      role: "Eingangskondensator"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      value_si_min: 0.1e-6
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Pin Functions: mindestens 0,1 µF für stabilen Betrieb, typisch 1,0 µF."
+      sources: [{cite: TPS783_datasheet, at: {section: "5 Pin Configuration and Functions", page: 3}}]
+    - id: "out_cap"
+      on_pin: "OUT"
+      kind: "C"
+      role: "Ausgangskondensator (Stabilität)"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      value_si_min: 1.0e-6
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: "Pin Functions: keramischer Kondensator ab 1 µF am Ausgang für Stabilität."
+      sources: [{cite: TPS783_datasheet, at: {section: "5 Pin Configuration and Functions", page: 3}}]
+  connectivity_rules:
+    - id: "GND_ALL"
+      require_single_net: "GND"
+      criticality: "FIX"
+      justification: "Pin Functions: alle GND-Pins an Masse legen."
+
+sources:
+  - {note: "TPS783xx Datenblatt TI SBVS133A (Feb. 2010, überarbeitet Nov. 2014)"}
+last_updated: "2026-12-20"

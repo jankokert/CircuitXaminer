@@ -1,0 +1,88 @@
+# ISO7021 — digitaler Isolator, zwei Kanäle (einer je Richtung), sehr geringe Stromaufnahme
+# Zwei Seiten mit eigener Versorgung (VCC1/GND1, VCC2/GND2); Kanal A von Seite 2 nach 1,
+# Kanal B von Seite 1 nach 2.
+
+# --- Kopfdaten ----------------------------------------------------------------------
+manufacturer: "Texas Instruments"
+category: "Digitaler Isolator, 2 Kanäle"
+datasheet: ISO7021_datasheet             # Zitierschlüssel in knowledge/documents.yaml
+short_description: >
+  ISO7021: zweikanaliger digitaler Isolator (1 vorwärts, 1 rückwärts), bis 4 Mbit/s,
+  3000 V eff.; Ausgang bei fehlendem Eingangssignal high (Variante F: low).
+factsheet_status: "aus dem Datenblatt erfasst (SLLSFA0C, Mai 2024), ungeprüft"
+
+# --- Bestellschlüssel ---------------------------------------------------------------
+part_number: "ISO7021[<default>]<package>[<packing>]"
+part_options:                      # Tab. 4-1 Device Comparison (S. 3), Package Option Addendum
+  default:
+    meaning: "Ausgangszustand ohne Eingangssignal"
+    values: {"F": "low (ohne F: high)"}
+    sources: [{cite: ISO7021_datasheet, at: {table: "4-1", page: 3}}]
+  package:
+    values_from: ti.package        # knowledge/manufacturers/ti.yaml
+    only: ["D"]
+  packing:
+    values_from: ti.packing
+    only: ["R"]
+
+# --- Pins ---------------------------------------------------------------------------
+bonding_sources:                   # Fundstelle des Bondings (alle Gehäuse)
+  - {cite: ISO7021_datasheet, at: {section: "Pin Functions", page: 3}}
+pins:                              # Abb. 5-1 und Pin Functions (S. 3), Gehäuse D (SOIC-8)
+  - {name: "VCC1", pin_type: "PWR", function: "Versorgung Seite 1", pin_numbers: ["1"]}
+  - {name: "OUTA", pin_type: "O", signal: "digital", function: "Ausgang Kanal A (Seite 1)", pin_numbers: ["2"]}
+  - {name: "INB", pin_type: "I", signal: "digital", function: "Eingang Kanal B (Seite 1)", pin_numbers: ["3"]}
+  - {name: "GND1", pin_type: "GND", function: "Masse zu VCC1", pin_numbers: ["4"]}
+  - {name: "GND2", pin_type: "GND", function: "Masse zu VCC2", pin_numbers: ["5"]}
+  - {name: "OUTB", pin_type: "O", signal: "digital", function: "Ausgang Kanal B (Seite 2)", pin_numbers: ["6"]}
+  - {name: "INA", pin_type: "I", signal: "digital", function: "Eingang Kanal A (Seite 2)", pin_numbers: ["7"]}
+  - {name: "VCC2", pin_type: "PWR", function: "Versorgung Seite 2", pin_numbers: ["8"]}
+
+# --- Beschaltung --------------------------------------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+  supply_ranges:
+    - pins: ["VCC1", "VCC2"]
+      min_v: 1.71
+      max_v: 5.5
+      criticality: "FIX"
+      justification: >
+        VCC1 und VCC2 unabhängig voneinander 1,71 … 1,89 V oder 2,25 … 5,5 V; zwischen
+        1,89 V und 2,25 V ist kein Betrieb spezifiziert.
+      sources: [{cite: ISO7021_datasheet, at: {section: "6.3 Recommended Operating Conditions", page: 5}}]
+  connectivity_rules:
+    - id: "SIDES_ISOLATED"
+      require_different_net: ["GND1", "GND2"]
+      criticality: "FIX"
+      justification: "GND1 und GND2 gehören zu getrennten Domänen; verbunden ist die Isolation wirkungslos."
+  required_parts:
+    - id: "vcc1_bypass"
+      on_pin: "VCC1"
+      kind: "C"
+      role: "VCC1-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 100}
+      to_net: "GND1"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Tab. 9-1: Entkoppelkondensator 0,1 µF zwischen VCC1 und GND1; außer den zwei Kondensatoren braucht der Baustein keine Bauteile."
+      sources: [{cite: ISO7021_datasheet, at: {section: "9.2.1 Design Requirements", page: 20}}]
+    - id: "vcc2_bypass"
+      on_pin: "VCC2"
+      kind: "C"
+      role: "VCC2-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 100}
+      to_net: "GND2"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Tab. 9-1: Entkoppelkondensator 0,1 µF zwischen VCC2 und GND2."
+      sources: [{cite: ISO7021_datasheet, at: {section: "9.2.1 Design Requirements", page: 20}}]
+
+sources:
+  - {note: "ISO7021 Datenblatt TI SLLSFA0C (Juli 2019, überarbeitet Mai 2024)"}
+last_updated: "2026-12-20"
