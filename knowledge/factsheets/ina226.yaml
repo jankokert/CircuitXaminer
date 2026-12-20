@@ -1,0 +1,70 @@
+# CircuitXaminer – Factsheet: INA226 (Strom-/Leistungsmonitor mit I²C)
+# ---------------------------------------------------------------------------
+# High-Side/Low-Side-Messung über einen Shunt (VIN+/VIN−), Busspannung an VBUS
+# (0…36 V), Versorgung VS 2,7…5,5 V. Adresse über A0/A1 (je GND, VS, SDA, SCL).
+# Pin-Namen wie im üblichen Symbol (VS+ = VS des Datenblatts).
+# ---------------------------------------------------------------------------
+part_number: "INA226<grade><package>[<packing>]"
+part_options:
+  grade:
+    meaning: "Ausführung"
+    values: {"A": "Standard", "AQ": "Automotive (Q100)"}
+  package:
+    meaning: "Gehäuse"
+    values: {"IDGS": "VSSOP-10 (DGS)"}
+  packing:
+    meaning: "Verpackung"
+    values: {"R": "Rolle", "T": "kleine Rolle"}
+category: "Strom-/Leistungsmonitor, I²C"
+manufacturer: "Texas Instruments"
+short_description: "INA226: 16-Bit-Strom-, Spannungs- und Leistungsmonitor, Bus bis 36 V, I²C bis 2,94 MHz."
+factsheet_status: "am Datenblatt geprüft (SBOS547C, Aug. 2026)"
+sources:
+  - {note: "INA226 Datenblatt TI SBOS547C (Juni 2011, überarbeitet Aug. 2026)"}
+last_updated: "2026-11-26"
+
+function_aliases:
+  VS: ["VS+"]
+
+bus_interfaces:
+  - protocol: "i2c"
+    role: "target"
+    pins: {SCL: "SCL", SDA: "SDA"}
+    pullup:
+      value_si_min: 1000.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: "S. 20: „both the SDA and SCL lines are pulled high by the pullup resistors“; S. 3: SDA/SCL Open-Drain."
+    sources: [{note: "INA226 Datenblatt SBOS547C, S. 3 (Pin-Tabelle) und S. 20"}]
+
+power_topology:
+  applies_in_mode: "ALLE"
+  connectivity_rules:
+    - id: "A0_CONNECTED"
+      require_connected: "A0"
+      criticality: "FIX"
+      justification: "S. 18, Tab. 6-2: A0 und A1 legen die Adresse fest (GND, VS, SDA oder SCL); offen ist sie undefiniert."
+    - id: "A1_CONNECTED"
+      require_connected: "A1"
+      criticality: "FIX"
+      justification: "S. 18, Tab. 6-2: A0 und A1 legen die Adresse fest (GND, VS, SDA oder SCL); offen ist sie undefiniert."
+  required_parts:
+    - id: "vs_bypass"
+      on_pin: "VS"
+      kind: "C"
+      role: "VS-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 100}
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "S. 31: „A typical value for this supply bypass capacitor is 0.1μF.“"
+      sources: [{note: "INA226 Datenblatt SBOS547C, S. 31 (Layout Guidelines)"}]
+
+signal_classes:
+  - pins: ["VIN+", "VIN-", "VBUS"]
+    signal_class: "analog_in"
+  - pins: ["SCL", "SDA", "ALERT", "A0", "A1"]
+    signal_class: "digital"

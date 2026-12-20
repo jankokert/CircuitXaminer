@@ -1,0 +1,291 @@
+# CircuitXaminer – Factsheet: TLV803E (Spannungswächter, Open Drain, aktiv low)
+# ---------------------------------------------------------------------------
+# Eigenständiger Factsheet (kein extends). Drei-Pin-Supervisor mit FESTER Schwelle und
+# FESTER Reset-Verzögerung: beides steckt im Bestellschlüssel, nichts davon ist am
+# Schaltplan einstellbar. Prüfbar ist deshalb die Beschaltung — Pull-up am Open-Drain-
+# Ausgang (Pflicht), Entkopplung an VDD — und dass die gewählte Schwelle zur
+# überwachten Schiene passt (Netzname/Spannungsebene, siehe experience_notes).
+#
+# Familie: TLV803E = Open Drain, aktiv low. Die Geschwister TLV809E (Push-Pull, aktiv
+# low) und TLV810E (Push-Pull, aktiv HIGH) haben dasselbe Pinout, brauchen aber KEINEN
+# Pull-up bzw. kehren die Logik um — das ändert die Beschaltung, deshalb steht „803E“
+# fest im Muster und die anderen beiden bekämen ein eigenes Factsheet.
+#
+# Bestellschlüssel nach Abb. 5-1 und Tab. 12-1, Beispiel TLV803EA29DCKR:
+#   TLV803E  A      29        –         DCK      R
+#            delay  threshold [pinout]  package  [packing [material]]
+# Werte aus dem Datenblatt SLVSES2J (Rev. J, Mai 2021) inkl. Package Option Addendum.
+# ---------------------------------------------------------------------------
+part_number: "TLV803E<delay><threshold>[<pinout>]<package>[<packing>[<material>]]"
+part_options:                      # Abb. 5-1 (S. 3), Tab. 12-1 (S. 26), Tab. 7.6 (S. 9)
+  delay:
+    meaning: "Reset-Verzögerung t_D (Freigabe nach VDD > V_IT+)"
+    values:
+      "A": "200 ms (130 … 270 ms)"
+      "B": "40 µs (bis 80 µs; mit 100 kΩ/100 pF bis 90 µs)"
+      "C": "10 ms (6,5 … 13,5 ms)"
+      "D": "50 ms (33 … 67 ms)"
+      "E": "100 ms — nur in Abb. 5-1 und den Features, nicht in Tab. 12-1/7.6 (keine Grenzwerte)"
+      "F": "400 ms (260 … 540 ms)"
+    sources:
+      - {cite: TLV803E_datasheet, at: {figure: "5-1", page: 3}}
+      - {cite: TLV803E_datasheet, at: {table: "12-1", page: 26}}
+      - {cite: TLV803E_datasheet, at: {section: "7.6 Timing Requirements", page: 9}}
+  threshold:
+    meaning: "Fallende Schwelle V_IT− (±2 % über −40…125 °C, Hysterese 0,9 … 1,5 %)"
+    pattern: "[0-9]{2}"            # zwei Ziffern ≈ Volt × 10; Liste unten = Tab. 12-1
+    values:
+      "17": "1,7 V"
+      "18": "1,8 V"
+      "19": "1,9 V"
+      "22": "2,25 V"
+      "24": "2,4 V"
+      "26": "2,64 V"
+      "29": "2,93 V"
+      "30": "3,08 V"
+      "33": "3,3 V"
+      "42": "4,2 V"
+      "43": "4,38 V"
+      "45": "4,55 V"
+      "46": "4,63 V"
+    # Das Package Option Addendum listet zusätzlich TLV803EA36DPWR und TLV803EA38DPWR
+    # (nur X2SON). Ihre Schwelle steht in keiner Tabelle des Datenblatts — 3,6/3,8 V
+    # liegt nahe, ist aber nicht belegt; daher nur über `pattern` zugelassen.
+    sources:
+      - {cite: TLV803E_datasheet, at: {table: "12-1", page: 26}}
+      - {cite: TLV803E_datasheet, at: {section: "7.5 Electrical Characteristics", page: 8}}
+  pinout:
+    meaning: "Pinout-Kennbuchstabe, nur beim Gehäuse DBZ (SOT-23); fehlt = Pin 1 GND"
+    values:
+      "R": "Pin 1 = RESET, Pin 2 = GND, Pin 3 = VDD"
+      "V": "Pin 1 = RESET, Pin 2 = VDD, Pin 3 = GND"
+    sources:
+      - {cite: TLV803E_datasheet, at: {table: "12-1", page: 26}}
+      - {cite: TLV803E_datasheet, at: {table: "6-1", page: 5}}
+  package:
+    values_from: ti.package        # knowledge/manufacturers/ti.yaml
+    values:
+      "DBZ": "SOT-23-3 (ohne Pinout-Buchstabe: Pin 1 GND, 2 RESET, 3 VDD)"
+      "DCK": "SC70-3 (Pin 1 GND, 2 RESET, 3 VDD)"
+      "DPW": "X2SON-5 (1 RESET, 2 MR, 3 PAD, 4 GND, 5 VDD) — mit Handreset-Eingang MR"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "DCK": {pins: 3}
+    sources:
+      - {cite: TLV803E_datasheet, at: {table: "12-1", page: 26}}
+      - {cite: TLV803E_datasheet, at: {section: "6 Pin Configuration and Functions", page: 4}}
+  packing:
+    values_from: ti.packing
+    only: ["R"]                    # Tab. 12-1: nur große Rolle
+  material:
+    values_from: ti.material       # z.B. TLV803EA26DBZRG4 (Package Option Addendum)
+manufacturer: "Texas Instruments"
+category: "Spannungswächter (Supervisor) mit fester Schwelle und Verzögerung, Open Drain"
+package: "DCK (SC70-3) | DBZ (SOT-23-3, Pinout Standard/R/V) | DPW (X2SON-5)"
+datasheet: TLV803E_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Überwacht seine eigene Versorgung VDD: fällt sie unter die feste Schwelle V_IT−,
+  zieht der Open-Drain-Ausgang RESET nach Masse; steigt sie über V_IT+ (= V_IT− plus
+  Hysterese), gibt er RESET nach der festen Verzögerung t_D frei. Ruhestrom 250 nA,
+  VDD 1,7 … 6 V, definierter Ausgang ab V_POR = 0,7 V. Nur im X2SON zusätzlich ein
+  Handreset-Eingang MR mit internem Pull-up.
+factsheet_status: "KI-recherchiert, ungeprüft"
+scope: >
+  Beschaltung: Pull-up am Open-Drain-Ausgang RESET, Entkopplung an VDD, Versorgungs-
+  und Ausgangsfenster. Schwelle und Verzögerung liegen im Bestellschlüssel; ob die
+  Schwelle zur überwachten Schiene passt, beantwortet der Abgleich mit deren Spannung
+  (noch nicht automatisch, siehe experience_notes).
+
+function_aliases:
+  "RESET": ["RESET\\", "RESET'", "RESET#", "/RESET", "NRESET", "NRST", "RST", "RESET_N"]
+  "MR":    ["MR\\", "MR'", "MR#", "/MR", "NMR"]
+
+# --- Betriebsmodi ----------------------------------------------------------
+# Keine: Schwelle und Verzögerung sind Bestelloptionen, keine Schaltplan-Wahl.
+modes: []
+
+# --- Zulässige Pin-Spannungen (pin_range_check) ----------------------------
+pin_voltage_ranges:
+  - pins: ["VDD"]
+    min_v: 1.7
+    max_v: 6.0
+    criticality: "FIX"
+    justification: >
+      Tab. 7.3: VDD 1,7 … 6 V (Abs. Max. 6,5 V). Unter 1,7 V bleibt RESET gehalten,
+      unter V_POR = 0,7 V ist der Ausgang undefiniert (Abschnitt 8.4.3).
+    sources:
+      - {cite: TLV803E_datasheet, at: {section: "7.3", page: 6}}
+  - pins: ["RESET"]
+    min_v: 0.0
+    max_v: 6.0
+    criticality: "FIX"
+    justification: >
+      Tab. 7.3: RESET 0 … 6 V, beim TLV803E (Open Drain) Abs. Max. 6,5 V UNABHÄNGIG von
+      VDD — der Pull-up darf an einer höheren Schiene liegen als VDD (Abschnitt 8.3.5.1).
+    sources:
+      - {cite: TLV803E_datasheet, at: {section: "7.1/7.3", page: 6}}
+
+# --- Spannungsversorgung ---------------------------------------------------
+power_rails:
+  - rail_id: "VDD"
+    nominal_voltage: "1,7 V … 6 V"
+    tolerance: "Betriebsbereich; VDD ist zugleich die ÜBERWACHTE Spannung"
+    sequencing_note: >
+      Kein Sequencing. Zwischen V_POR (0,7 V) und 1,7 V hält das Bauteil RESET aktiv;
+      darunter ist der Ausgang undefiniert — ein Pull-up an einer früher anlaufenden
+      Schiene kann RESET dann kurz high zeigen.
+    bypass_recommendation:
+      value: "100nF … 1uF"
+      criticality: "RANGE"
+      justification: >
+        Abschnitt 8.3.1: 0,1 … 1 µF an VDD „for noisy applications“; Abschnitt 10
+        empfiehlt einen Eingangskondensator, Abschnitt 11.1 mindestens 0,1 µF keramisch
+        nah am Pin. Empfehlung, keine Pflicht — deshalb RANGE.
+      quantity_per_pin: 1
+
+# --- Pin-Liste -------------------------------------------------------------
+# Pin-Nummern für DCK und DBZ ohne Pinout-Buchstabe (Tab. 6-1). DBZ-R: RESET 1, GND 2,
+# VDD 3. DBZ-V: RESET 1, VDD 2, GND 3. DPW: RESET 1, MR 2, PAD 3, GND 4, VDD 5.
+# Die Prüfungen gehen über den Pin-NAMEN, die Nummern sind Doku.
+pins:
+  - pin_numbers: ["1"]
+    name: "GND"
+    pin_type: "GND"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "Masse; zugleich Bezug der überwachten Spannung VDD."
+  - pin_numbers: ["2"]
+    name: "RESET"
+    pin_type: "OCOL"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      Open-Drain-Reset, aktiv low. BRAUCHT einen externen Pull-up auf die gewünschte
+      Schnittstellenspannung (bis 6 V, unabhängig von VDD). Low, solange VDD < V_IT−,
+      und für t_D nach VDD > V_IT+. Wired-OR mit anderen Open-Drain-Quellen möglich.
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6,5 V"
+      typ_operating_voltage: "0 V … 6 V"
+      max_current: "±5 mA empfohlen, ±20 mA Abs. Max.; V_OL ≤ 0,3 V bei 0,5 mA (VDD 1,7 V) bzw. 2 mA (VDD 3,3 V)"
+  - pin_numbers: ["3"]
+    name: "VDD"
+    pin_type: "PWR"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      Versorgung UND Messeingang: das Bauteil überwacht genau diese Spannung (keine
+      externen Teiler, die Schwelle ist intern).
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6,5 V"
+      typ_operating_voltage: "1,7 V … 6 V"
+      max_current: "I_DD 0,25 µA typ., 1 µA max. (3,3 V)"
+  - pin_numbers: []
+    name: "MR"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: >
+      Nur DPW (X2SON, Pin 2): Handreset, aktiv low, intern 100 kΩ nach VDD. Darf offen
+      bleiben. Low < 0,4 V, high > 0,8·VDD; nie über VDD treiben.
+  - pin_numbers: []
+    name: "PAD"
+    pin_type: "NC"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: "Nur DPW (Pin 3): Thermal-Pad ohne Funktion, darf auf GND oder offen."
+
+# --- Beschaltung (pin_circuit_check) --------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+
+  required_parts:
+    - id: "vdd_bypass"
+      on_pin: "VDD"
+      kind: "C"
+      role: "VDD-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 1, up: 10}             # 0,1 µF … 1 µF laut Abschnitt 8.3.1
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        Abschnitt 8.3.1 und 11.1: 0,1 … 1 µF keramisch nah an VDD. Empfohlen, nicht
+        zwingend — Level deshalb RANGE.
+      sources:
+        - {cite: TLV803E_datasheet, at: {section: "8.3.1", page: 16}}
+        - {cite: TLV803E_datasheet, at: {section: "11.1", page: 24}}
+    - id: "reset_pullup"
+      on_pin: "RESET"
+      kind: "R"
+      to_net: "VDD"       # Datenblatt-Bezug; jede andere Schiene bis 6 V ist zulässig
+      role: "Pull-up Open-Drain-Reset"
+      value_display: "100K"
+      value_si: 100000.0
+      tol: {down: 18.66, up: 10}         # 5,36 kΩ … 1 MΩ
+      # Andere Schiene als VDD: zulässig bis zur Pin-Grenze 6 V, unabhängig von VDD
+      # (Abschnitt 8.3.5.1) -> keine Untergrenze relativ zu VDD.
+      other_rail:
+        min_ratio: 0.0
+        max: 6.0
+        note: >
+          Läuft die Pull-up-Schiene früher hoch als VDD die 0,7 V (V_POR) erreicht, ist
+          RESET in dieser Zeit undefiniert und kann kurz high zeigen.
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: >
+        Abschnitt 8.3.5.1/11.1: der Open-Drain-Ausgang braucht einen externen Pull-up,
+        ohne ihn entsteht nie ein High-Pegel. Untergrenze aus 9.2.1: bei I_sink 0,5 mA
+        und V_OL ≤ 0,3 V (VDD 1,7 V) mindestens 5,36 kΩ. Obergrenze abgeleitet aus dem
+        Leckstrom I_lkg(OD) ≤ 350 nA: bei 1 MΩ fallen höchstens 0,35 V ab; darüber
+        werden High-Pegel und Anstiegszeit (Lastkapazität) unsicher.
+      sources:
+        - {cite: TLV803E_datasheet, at: {section: "8.3.5.1", page: 18}}
+        - {cite: TLV803E_datasheet, at: {section: "9.2.1", page: 20}}
+        - {cite: TLV803E_datasheet, at: {section: "7.5", page: 8}}
+
+# --- Signalklassen (mcu_pin_multiplexing_check) ----------------------------
+signal_classes:
+  - pins: ["RESET", "MR"]
+    signal_class: "digital"
+
+# --- Erfahrungs-/Freiheitsgradnotizen --------------------------------------
+experience_notes:
+  - topic: "Schwelle gegen die überwachte Schiene"
+    note: >
+      V_IT− ist fest bestellt (z.B. „29“ = 2,93 V). Bei einer 3,3-V-Schiene liegt sie
+      11 % darunter, mit ±2 % Toleranz 2,87 … 2,99 V; die Rücknahme erfolgt bei V_IT+ =
+      V_IT− + 0,9 … 1,5 %. Eine Schwelle über der Schienen-Untergrenze (z.B. „33“ an
+      3,3 V ±5 %) hält das System im Dauer-Reset; eine zu tiefe lässt den versorgten
+      Baustein unter seiner Mindestspannung laufen. Prüfung: V_IT−(max) < Schiene(min)
+      und V_IT−(min) ≥ Mindestspannung der Last.
+    source: "Datenblatt 7.5 (V_IT− ±2 %, V_HYS), Tab. 12-1"
+  - topic: "Verzögerung B = 40 µs"
+    note: >
+      Die B-Varianten geben RESET praktisch sofort frei — eine angeschlossene MCU sieht
+      dann keine Hochlaufzeit des Reglers/Oszillators. Für eine Reset-Leitung zur MCU ist
+      meist A (200 ms) gemeint; B passt eher als reiner Unterspannungs-Melder.
+    source: "Datenblatt 7.6"
+  - topic: "Pull-up-Schiene und V_POR"
+    note: >
+      Unter V_POR = 0,7 V ist der Ausgang undefiniert. Liegt der Pull-up an einer
+      Schiene, die vor VDD anläuft, kann RESET in dieser Phase kurz high gehen. Pull-up
+      an derselben Schiene wie VDD vermeidet das.
+    source: "Datenblatt 8.4.3, Tab. 8-1"
+  - topic: "DBZ: drei verschiedene Pinouts"
+    note: >
+      Im SOT-23 (DBZ) gibt es drei Pinbelegungen (ohne Buchstabe, R, V). Library-Symbol
+      und Footprint müssen zum bestellten Pinout passen — ein Tausch R↔V legt VDD und GND
+      vertauscht an.
+    source: "Datenblatt 6, Tab. 6-1, Tab. 12-1"
+
+sources:
+  - type: "datasheet"
+    reference: >
+      TLV803E, TLV809E, TLV810E Low Power 250-nA IQ and Small Size Supply Voltage
+      Supervisors, Texas Instruments, SLVSES2J, Mai 2021. Bestellschlüssel Abb. 5-1
+      (S. 3) und Tab. 12-1 (S. 26), Pinbelegung 6/Tab. 6-1 (S. 4–5), Grenzwerte 7.1/7.3
+      (S. 6), Kennwerte 7.5 (S. 8), Zeiten 7.6 (S. 9), Ausgang 8.3.5.1 (S. 18),
+      Pull-up-Rechnung 9.2.1 (S. 20), Layout 11.1 (S. 24), Package Option Addendum.
+last_updated: "2026-10-16"

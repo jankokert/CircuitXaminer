@@ -1,0 +1,44 @@
+# CircuitXaminer – Herstellerwissen: Microchip (SAM-Schema, ehemals Atmel)
+# ---------------------------------------------------------------------------
+# Codes der ATSAM…-Bestellschlüssel; Factsheets holen sie mit
+# `values_from: microchip.<option>` (docs/factsheet-schema.md).
+#
+# Aufbau: ATSAM<Familie><Serie><pins><flash><revision>-<package><temp>[<packing>],
+# z.B. ATSAML21E17B-MUT. Flash-Code und Pin-Buchstabe hängen an der Serie und stehen
+# deshalb im Factsheet.
+# ---------------------------------------------------------------------------
+manufacturer: "Microchip"
+
+options:
+  revision:
+    meaning: "Device-Variante (nicht die Die-Revision)"
+    values:
+      "A": "nur Engineering Samples"
+      "B": "für die Serie freigegeben"
+    sources:
+      - {cite: SAML21_datasheet, at: {section: "3 Ordering Information", page: 17}}
+  package:
+    meaning: "Gehäuse"
+    values:
+      "A": "TQFP"
+      "M": "QFN"
+      "U": "WLCSP"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "A": {family: "QFP"}
+      "M": {family: "QFN"}
+      "U": {family: "BGA"}
+    sources:
+      - {cite: SAML21_datasheet, at: {section: "3 Ordering Information", page: 17}}
+  temp:
+    meaning: "Temperaturbereich (Matte-Sn-Anschlüsse)"
+    values:
+      "U": "−40 … 85 °C"
+      "N": "−40 … 105 °C"
+    sources:
+      - {cite: SAML21_datasheet, at: {section: "3 Ordering Information", page: 17}}
+  packing:
+    meaning: "Verpackung"
+    values:
+      "T": "Rolle (Tape and Reel)"
+    sources:
+      - {cite: SAML21_datasheet, at: {section: "3 Ordering Information", page: 17}}

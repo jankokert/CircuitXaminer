@@ -1,0 +1,54 @@
+# CircuitXaminer — Projektdatei des Beispiels „ESP32-EVB“
+# Original: github.com/OLIMEX/ESP32-EVB (KiCad, Apache-2.0), Revision L.
+# Die CAD-Daten holt ..\fetch_cad.py nach ..\cad_input\ (nicht versioniert).
+project: "ESP32-EVB"
+description: "Olimex ESP32-EVB Rev. L: ESP32-WROOM-32E mit Ethernet (LAN8710A), CAN, zwei Relais, IR, microSD, USB-UART und LiPo-Lader — offene Hardware"
+conventions: "knowledge/customers/olimex_conventions.json"
+
+inputs:
+  schematic: "../cad_input/HARDWARE/REV-L/ESP32-EVB_Rev_L.kicad_pro"
+  schematic_type: kicad
+  layout: "../cad_input/HARDWARE/REV-L/ESP32-EVB_Rev_L.kicad_pcb"
+  layout_type: kicad
+
+# Leiterplatte: das Original hat roten Lötstopplack (Fotos des Herstellers); Farbe der
+# Platinenansicht im Bestückungsplan.
+pcb:
+  solder_mask: red
+
+# Unterlagen zum Projekt (Schlüssel im Literatur-Katalog knowledge/documents.yaml),
+# angezeigt im Navigator unter „Dokumente“: der Original-Schaltplan von Olimex als PDF.
+documents:
+  - ESP32-EVB_Rev_L
+
+# Design-Intent: +3.3VLAN ist +3.3V hinter dem Schalter FET3 (PHY abschaltbar); der
+# Netzname allein nennt keine Spannung.
+power:
+  rail_voltages:
+    "+3.3VLAN": 3.3
+
+# Bestückt ist, was im Feld Value steht (Olimex): U1 TP4054 auf dem Symbol BL4054B, U5 CH340X
+# auf CH340E, U6 SIT1050T auf MCP2562. Die Factsheets beschreiben das bestückte Teil.
+instances:
+  U1:
+    factsheet: "tp4054.yaml"
+  U2:
+    factsheet: "tps62a02a.yaml"
+  U3:
+    factsheet: "esp32-wroom-32e.yaml"
+  U4:
+    factsheet: "lan8710a.yaml"
+  U5:
+    factsheet: "ch340x.yaml"
+  U6:
+    factsheet: "sit1050t.yaml"
+    modes:
+      CAN_MODE:
+        choice: NORMAL
+        note: "CAN immer aktiv: S über R49 nach GND"
+# Hersteller-Teilenummer je Bauteilname, festgehalten von der DigiKey-Anreicherung
+# (Eigenschaften ▸ „Über DigiKey anreichern“); das Beispiel hat keine Library.
+part_mpns:
+  "OLIMEX_IC:LAN8710A-EZC(QFN32)": "LAN8710A-EZC"
+  "OLIMEX_Cases:ESP-WROOM-32": "ESP32-WROOM-32E-N4"
+  "OLIMEX_Diodes:BAT54A(SOT23-3)": "BAT54A"

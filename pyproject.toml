@@ -1,0 +1,50 @@
+# CircuitXaminer - reproduzierbare Umgebung (S0 des GUI-Konzepts).
+# Kern-Abhängigkeiten (Import/Render/Checker) + optionale Extras [gui] für die
+# Qt-App und [dev] für die Tests. Installation:
+#     .venv\Scripts\pip install -e .          (Kern: Import/Checker/Render)
+#     .venv\Scripts\pip install -e .[gui]     (zusätzlich Qt-App)
+#     .venv\Scripts\pip install -e .[dev]     (zusätzlich pytest für tests/)
+#
+# Die Module laufen als Skripte (app/ und capabilities/* liegen zur Laufzeit auf
+# sys.path); dieses pyproject packt bewusst KEINE Module (py-modules = []), es dient
+# nur der Abhängigkeits-/Umgebungs-Reproduktion.
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "circuitxaminer"
+version = "0.1.0"
+description = "Schaltplan-Review: Altium, KiCad, Pulsonix und EDIF lesen, gegen Bauteilwissen und Regeln prüfen."
+requires-python = ">=3.12"
+license = {text = "GPL-3.0-only"}
+dependencies = [
+    "pymupdf>=1.28",   # PDF-Rendering, SVG->PNG-Raster (fitz)
+    "PyYAML>=6",       # Factsheets, project.cix
+    "pillow>=10",      # Bildverarbeitung (Icon-Werkzeug)
+    "olefile>=0.46",   # Altium .SchDoc lesen (OLE Compound File)
+    "sympy>=1.12",     # Rechenvorlagen (capabilities/calc): Formelsatz, Auflösen, Dimensionsprüfung
+    "pint>=0.24",      # Einheiten + Dimensionsprüfung der Rechnungen (capabilities/calc)
+    "openpyxl>=3.1",   # Steckerbelegungen aus Excel (connector_pinout_check)
+    "requests>=2.31",  # Lieferantenpreise/Digikey (Kalkulation, generische Bauteile)
+    "truststore>=0.9", # TLS über den Windows-Zertifikatsspeicher (Firmennetze)
+    "pyvisa>=1.14",    # Messgeräte (capabilities/instruments): VISA-Schnittstelle
+    "pyvisa-py>=0.7",  # VISA-Backend in Python (ohne NI-/R&S-VISA-Installation)
+    "pyserial>=3.5",   # serielle/virtuelle COM-Ports (HAMEG HO720), USB-Kennung der Ports
+]
+
+[project.optional-dependencies]
+gui = [
+    "PySide6>=6.6",    # Qt-Shell: QGraphicsView-Viewer, Docks
+    "superqt>=0.6",    # Range-Slider für das Bauteil-Filterpanel
+]
+dev = [
+    "pytest>=8",       # Unit-Tests reiner Funktionen (tests/)
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+py-modules = []        # nur Abhängigkeiten, kein Paket-Build (Module laufen als Skripte)

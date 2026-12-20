@@ -1,0 +1,10 @@
+{
+  "name": "Example",
+  "description": "Beispiel-Konvention des Demo-Projekts (example-projects/embedded-controller, Altium mit Bauteilen aus dem Altium-Content-Vault). Die RefDes-Kennbuchstaben folgen IEEE 315 / ASME Y14.44 (Verweis 'refdes_standard'); hier steht nur, was die Library zusätzlich festlegt. Vorlage für eine eigene Konvention: Datei kopieren und per project.cix (Feld 'conventions') referenzieren.",
+  "refdes_standard": "ieee315",
+  "mpn_attr": "Comment",
+  "_mpn_attr_note": "Altium-Parameter 'Comment' trägt bei Bauteilen aus Hersteller-Bibliotheken die Bestellnummer (z. B. NX3215SA-32.768K-STD-MUS-2). Bauteile aus dem Content-Vault heißen im Schaltplan nach ihrer Vault-ID (CMP-2000-00803-1).",
+  "net_tie_part_regex": "NET[ _-]?TIE",
+  "auto_net_regex": "^Net[A-Za-z_]+\\d*_\\w+$",
+  "_auto_net_note": "Altium benennt unbenannte Netze nach dem ersten Pin: NetR51_1, NetU9_12."
+}

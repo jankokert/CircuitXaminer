@@ -1,0 +1,47 @@
+# Manuelle Datensätze für Steckverbinder und Adapterplatinen, die Digikey nicht führt
+# (source=manual, höchster Merge-Rang). mpn/manufacturer/category sind Pflicht-Kernfelder.
+#
+# Ablauf: python skills/import/manual_parts_import.py --all
+
+# Hirschmann PB 4: 4-mm-Prüfbuchse für die Leiterplatte. Werte laut Bürklin
+# (Bestell-Nr. 35F234/35F236, MPN 973 582-100/-101: 30 V AC / 60 V DC, 16 A), Farnell
+# (Bestellcode 497344). Die Farbe ist Teil der Bestellnummer: SW schwarz, RT rot.
+- mpn: "973582100"
+  manufacturer: Hirschmann Test & Measurement
+  category: connector
+  description: PB 4 SW, 4-mm-Buchse für Leiterplatten, schwarz
+  product_url: https://buerklin.com/en/p/hirschmann-test-measurement/laboratory-connectors/pb-4-sw/35F234
+  params:
+    package: 4-mm-Buchse PB 4 schwarz
+    positions: 1
+    current_rating: 16
+    rated_voltage: 60
+
+- mpn: "973582101"
+  manufacturer: Hirschmann Test & Measurement
+  category: connector
+  description: PB 4 RT, 4-mm-Buchse für Leiterplatten, rot
+  product_url: https://buerklin.com/en/p/hirschmann-test-measurement/laboratory-connectors/pb-4-rt/35F236
+  params:
+    package: 4-mm-Buchse PB 4 rot
+    positions: 1
+    current_rating: 16
+    rated_voltage: 60
+
+# Roth Elektronik RE935-02E: Multiadapter für QFP32/QFN32 (Raster 0,50 mm), FR4,
+# doppelseitig, 35 µm Kupfer, durchkontaktiert. Werte laut RS (Best.-Nr. 897-1503).
+- mpn: RE935-02E
+  manufacturer: Roth Elektronik
+  category: adapter_board
+  description: Multiadapter QFP32/QFN32 auf Stiftraster
+  product_url: https://uk.rs-online.com/web/p/extender-boards-adapters/8971503
+  params:
+    package: QFP32/QFN32, 28.57 x 26.67 x 1.5 mm
+    positions: 32
+
+# C&K SDA02H0SBR: Digikey nennt nur das Raster; Bauform wie bei den Stiftleisten.
+- mpn: SDA02H0SBR
+  manufacturer: C&K
+  category: dip_switch
+  params:
+    package: SMD RM2,54 2-fach

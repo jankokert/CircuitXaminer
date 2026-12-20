@@ -1,0 +1,33 @@
+# CircuitXaminer – Herstellerwissen: Linear Technology (heute Analog Devices)
+# ---------------------------------------------------------------------------
+# LT…/LTC…-Teile behalten auch bei ADI ihr eigenes Schema; Factsheets holen die Codes
+# mit `values_from: linear.<option>` (docs/factsheet-schema.md).
+#
+# Aufbau: <Grundtyp><temp><package>#[<packing>]PBF, z.B. LT8440RS8E#TRPBF.
+# Die Temperaturklasse (C, I, E, H, MP, R …) steht im Factsheet: ihr Bereich ist je
+# Bauteil spezifiziert (Sperrschicht oder Umgebung), siehe Ordering Guide.
+# ---------------------------------------------------------------------------
+manufacturer: "Linear Technology (ADI)"
+
+options:
+  package:
+    meaning: "Gehäuse (LT-Kurzzeichen)"
+    values:
+      "S8E": "SOIC-8 schmal mit Exposed Pad"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "S8E": {family: "SOIC", pins: 8, ep: true}
+    sources:
+      - {cite: LT8440_datasheet, at: {table: "7 Ordering Guide", page: 21}}
+  packing:
+    meaning: "Verpackung"
+    values:
+      "TR": "Rolle (Tape and Reel)"
+      "TRM": "Rolle mit 500 Stück (über ausgewählte Vertriebswege)"
+    sources:
+      - {cite: LT8440_datasheet, at: {table: "7 Ordering Guide, Fußnote 1", page: 21}}
+  material:
+    meaning: "Umweltkennung"
+    values:
+      "PBF": "bleifrei"
+    sources:
+      - {cite: LT8440_datasheet, at: {table: "7 Ordering Guide", page: 21}}

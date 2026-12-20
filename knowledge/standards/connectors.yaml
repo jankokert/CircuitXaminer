@@ -1,0 +1,160 @@
+# CircuitXaminer – Standard-Stecker
+# ---------------------------------------------------------------------------
+# Quasi-Standards mit fester Belegung: USB-UART-Kabel, Debug-Stecker, USB. Zuordnung in
+# project.cix, wie bei einer Belegungsliste:
+#
+#     connectors:
+#       X42:
+#         standard: ftdi_ttl232r_3v3
+#         supply: input            # optional: Platine wird über diesen Stecker versorgt
+#
+# signals: was am anderen Ende einer Leitung stehen kann.
+#   group    Signale einer Gruppe widersprechen einander, außer sie haben dieselbe `side`
+#            (Empfänger RX und CTS dürfen sich am selben Port abwechseln)
+#   pattern  Regex auf ein Wort des Funktionstexts (Mux-Tabelle, Pin-Name, Funktionsspalte
+#            der Belegungsliste), in Großbuchstaben
+#
+# standards: je Stecker
+#   label, source   Anzeige, Fundstelle
+#   ignore_extra    true = weitere Pins (Schirm, Befestigung) zählen nicht
+#   pins            je Pin:
+#     name      Bezeichnung im Standard. Bei Kabeln gilt die Sicht des KABELS: TXD ist sein
+#               Ausgang
+#     role      ground      Masse
+#               supply_out  Stecker liefert Spannung (voltage_v); die Platine darf sie nur
+#                           nutzen, wenn in project.cix `supply: input` steht
+#               target_ref  Debugger misst hier die Versorgung der Platine
+#               signal      Leitung; `expects` = Signal am anderen Ende (Sicht Platine)
+#               nc          darf nicht angeschlossen sein (Codierung)
+#               free        keine Prüfung
+#     optional  true = darf offen bleiben
+
+signals:
+  UART_RX: {group: uart, side: in, pattern: '(?:L?P?U?S?ART\d*_)?RXD?'}
+  UART_CTS: {group: uart, side: in, pattern: '(?:L?P?U?S?ART\d*_)?CTS[#N]?'}
+  UART_TX: {group: uart, side: out, pattern: '(?:L?P?U?S?ART\d*_)?TXD?'}
+  UART_RTS: {group: uart, side: out, pattern: '(?:L?P?U?S?ART\d*_)?RTS[#N]?'}
+  SWDIO_TMS: {group: debug, pattern: 'J?TMS|SWDIO|JTMS-SWDIO'}
+  SWCLK_TCK: {group: debug, pattern: 'J?TCK|SWCLK|JTCK-SWCLK'}
+  SWO_TDO: {group: debug, pattern: 'J?TDO|SWO|TRACESWO|JTDO-SWO'}
+  TDI: {group: debug, pattern: 'J?TDI'}
+  NTRST: {group: debug, pattern: 'NJ?TRST'}
+  NRST: {group: debug, pattern: 'NRST|NRESET|NSRST|RESET[\\#]?'}
+  TRACECLK: {group: debug, pattern: 'TRACECLK|TRCLK'}
+  TRACED0: {group: debug, pattern: 'TRACED(?:ATA)?0|TRD0'}
+  TRACED1: {group: debug, pattern: 'TRACED(?:ATA)?1|TRD1'}
+  TRACED2: {group: debug, pattern: 'TRACED(?:ATA)?2|TRD2'}
+  TRACED3: {group: debug, pattern: 'TRACED(?:ATA)?3|TRD3'}
+  USB_DP: {group: usb, pattern: 'USB(?:_OTG)?(?:_[FH]S)?_DP|D\+'}
+  USB_DM: {group: usb, pattern: 'USB(?:_OTG)?(?:_[FH]S)?_DM|D-'}
+
+standards:
+  ftdi_ttl232r_3v3:
+    label: "FTDI TTL-232R-3V3 (6-polig, Signale 3,3 V, VCC 5 V)"
+    source: "FTDI Datenblatt TTL-232R, FT_000054"
+    pins: &ttl232r
+      "1": {name: "GND", role: ground}
+      "2": {name: "CTS#", role: signal, expects: UART_RTS, optional: true}
+      "3": {name: "VCC", role: supply_out, voltage_v: 5.0, optional: true}
+      "4": {name: "TXD", role: signal, expects: UART_RX}
+      "5": {name: "RXD", role: signal, expects: UART_TX}
+      "6": {name: "RTS#", role: signal, expects: UART_CTS, optional: true}
+
+  ftdi_ttl232r_5v:
+    label: "FTDI TTL-232R-5V (6-polig, Signale 5 V, VCC 5 V)"
+    source: "FTDI Datenblatt TTL-232R, FT_000054"
+    pins: *ttl232r
+
+  ftdi_ttl232r_rpi:
+    label: "FTDI TTL-232R-RPi (3-polig, Signale 3,3 V, ohne VCC)"
+    source: "FTDI Datenblatt TTL-232R-RPi, FT_000722"
+    pins:
+      "1": {name: "GND", role: ground}
+      "2": {name: "TXD", role: signal, expects: UART_RX}
+      "3": {name: "RXD", role: signal, expects: UART_TX}
+
+  cortex_debug_10:
+    label: "Cortex Debug 10-polig (1,27 mm, SWD/JTAG)"
+    source: "Arm Cortex Debug Connector"
+    pins:
+      "1": {name: "VTref", role: target_ref}
+      "2": {name: "SWDIO/TMS", role: signal, expects: SWDIO_TMS}
+      "3": {name: "GND", role: ground}
+      "4": {name: "SWCLK/TCK", role: signal, expects: SWCLK_TCK}
+      "5": {name: "GND", role: ground}
+      "6": {name: "SWO/TDO", role: signal, expects: SWO_TDO, optional: true}
+      "7": {name: "KEY", role: nc, optional: true}
+      "8": {name: "NC/TDI", role: signal, expects: TDI, optional: true}
+      "9": {name: "GNDDetect", role: ground, optional: true}
+      "10": {name: "nRESET", role: signal, expects: NRST}
+
+  cortex_debug_etm_20:
+    label: "Cortex Debug + ETM 20-polig (1,27 mm, SWD/JTAG/Trace)"
+    source: "Arm CoreSight 20, Pinbelegung laut TASKING 20-pin 1.27mm Debug Adapter"
+    pins:
+      "1": {name: "VTref", role: target_ref}
+      "2": {name: "SWDIO/TMS", role: signal, expects: SWDIO_TMS}
+      "3": {name: "GND", role: ground}
+      "4": {name: "SWCLK/TCK", role: signal, expects: SWCLK_TCK}
+      "5": {name: "GND", role: ground}
+      "6": {name: "SWO/TDO", role: signal, expects: SWO_TDO, optional: true}
+      "7": {name: "KEY/GND", role: free}
+      "8": {name: "NC/TDI", role: signal, expects: TDI, optional: true}
+      "9": {name: "GNDDetect", role: ground, optional: true}
+      "10": {name: "nRESET", role: signal, expects: NRST}
+      "11": {name: "GND", role: ground, optional: true}
+      "12": {name: "TRACECLK", role: signal, expects: TRACECLK, optional: true}
+      "13": {name: "GND", role: ground, optional: true}
+      "14": {name: "TRACED0", role: signal, expects: TRACED0, optional: true}
+      "15": {name: "GND", role: ground}
+      "16": {name: "TRACED1", role: signal, expects: TRACED1, optional: true}
+      "17": {name: "GND", role: ground}
+      "18": {name: "TRACED2", role: signal, expects: TRACED2, optional: true}
+      "19": {name: "GND", role: ground}
+      "20": {name: "TRACED3", role: signal, expects: TRACED3, optional: true}
+
+  arm_jtag_20:
+    label: "ARM JTAG 20-polig (2,54 mm)"
+    source: "SEGGER 20-pin J-Link Connector"
+    pins:
+      "1": {name: "VTref", role: target_ref}
+      "2": {name: "NC/Vsupply", role: free}
+      "3": {name: "nTRST", role: signal, expects: NTRST, optional: true}
+      "4": {name: "GND", role: ground}
+      "5": {name: "TDI", role: signal, expects: TDI}
+      "6": {name: "GND", role: ground}
+      "7": {name: "TMS", role: signal, expects: SWDIO_TMS}
+      "8": {name: "GND", role: ground}
+      "9": {name: "TCK", role: signal, expects: SWCLK_TCK}
+      "10": {name: "GND", role: ground}
+      "11": {name: "RTCK", role: free}
+      "12": {name: "GND", role: ground}
+      "13": {name: "TDO", role: signal, expects: SWO_TDO}
+      "14": {name: "GND", role: ground}
+      "15": {name: "nRESET", role: signal, expects: NRST}
+      "16": {name: "GND", role: ground}
+      "17": {name: "DBGRQ", role: free}
+      "18": {name: "GND", role: ground}
+      "19": {name: "5V/DBGACK", role: free}
+      "20": {name: "GND", role: ground}
+
+  usb_a:
+    label: "USB Typ A"
+    source: "USB 2.0, Pins VBUS, D-, D+, GND"
+    ignore_extra: true
+    pins:
+      "1": {name: "VBUS", role: supply_out, voltage_v: 5.0, optional: true}
+      "2": {name: "D-", role: signal, expects: USB_DM}
+      "3": {name: "D+", role: signal, expects: USB_DP}
+      "4": {name: "GND", role: ground}
+
+  usb_mini_micro_b:
+    label: "USB Mini-B / Micro-B"
+    source: "USB 2.0, Pins VBUS, D-, D+, ID, GND"
+    ignore_extra: true
+    pins:
+      "1": {name: "VBUS", role: supply_out, voltage_v: 5.0, optional: true}
+      "2": {name: "D-", role: signal, expects: USB_DM}
+      "3": {name: "D+", role: signal, expects: USB_DP}
+      "4": {name: "ID", role: free}
+      "5": {name: "GND", role: ground}

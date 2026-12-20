@@ -1,0 +1,24 @@
+{
+  "category": "thyristor",
+  "type": "thyristor",
+  "version": "1.0",
+  "description": "Thyristoren/SCRs (Digikey 'SCRs'): über den Gate-Zündstrom einschaltbare Vierschichtbauelemente, die bis zum Unterschreiten des Haltestroms leitend bleiben. Kenngrößen: Blockier-/Durchlassspannung, Durchlassstrom (AV/RMS), Zünd- und Haltestrom.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "thyristor.off_state_voltage",
+    "thyristor.on_state_voltage",
+    "thyristor.on_state_current_avg",
+    "thyristor.on_state_current_rms",
+    "thyristor.gate_trigger_voltage",
+    "thyristor.gate_trigger_current",
+    "thyristor.holding_current",
+    "thyristor.scr_type"
+  ],
+  "overrides": {
+    "general.package": {"required": true}
+  },
+  "fields": {}
+}

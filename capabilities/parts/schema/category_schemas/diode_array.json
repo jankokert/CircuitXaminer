@@ -1,0 +1,52 @@
+{
+  "category": "diode_array",
+  "type": "diode",
+  "version": "1.0",
+  "description": "Dioden-Arrays: zwei oder mehr Dioden in einem Gehäuse (z.B. BAT54A/C/S im SOT-23, Digikey 'Diode Arrays'). Kennwerte wie bei den Einzeldioden (Gruppe diode), Durchlassstrom je Diode; dazu die Verschaltung 'configuration' und die Anzahl der Dioden 'channels'. Digikey führt einzelne Arrays auch unter 'Single Diodes' - die Diodenkonfiguration ('1 Pair …', '… Independent') holt sie hierher (category_refine). Zener- und TVS-Arrays bleiben in ihren Gruppen.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "diode.technology",
+    "diode.recovery",
+    "diode.reverse_voltage",
+    "diode.forward_current",
+    "diode.vf_points",
+    "diode.vf",
+    "diode.vf_if",
+    "diode.reverse_leakage",
+    "diode.reverse_leakage_vr",
+    "diode.capacitance",
+    "diode.capacitance_vr",
+    "diode.capacitance_freq",
+    "diode.reverse_recovery_time"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "diode.reverse_voltage": {
+      "required": true
+    },
+    "diode.forward_current": {
+      "description": "Mittlerer Dauer-Durchlassstrom je Diode (Io / If(av))"
+    },
+    "general.channels": {
+      "description": "Anzahl der Dioden im Gehäuse ('1 Pair' = 2)"
+    }
+  },
+  "fields": {
+    "configuration": {
+      "type": "string",
+      "enum": [
+        "common_anode",
+        "common_cathode",
+        "series",
+        "independent"
+      ],
+      "description": "Verschaltung der Dioden im Gehäuse: gemeinsame Anode, gemeinsame Kathode, in Reihe (Mittelabgriff) oder unabhängig voneinander"
+    }
+  }
+}

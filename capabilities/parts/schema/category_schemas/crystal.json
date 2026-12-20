@@ -1,0 +1,28 @@
+{
+  "category": "crystal",
+  "type": "passive",
+  "version": "1.0",
+  "description": "Schwingquarze (passiv, zwei Anschlüsse plus ggf. Gehäusemasse) für den Pierce-Oszillator eines Mikrocontrollers: 32,768-kHz-Uhrenquarze und MHz-Quarze. Abgrenzung: 'oscillator' hat eine eigene Verstärkerstufe und eine Versorgung, 'resonator' ist ein Keramikschwinger (meist mit eingebauten Lastkondensatoren). Prüft oscillator_check: Lastkapazität, gm_crit gegen den Oszillator der MCU.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "timing.frequency",
+    "timing.frequency_tolerance",
+    "timing.frequency_stability",
+    "timing.load_capacitance",
+    "timing.esr",
+    "timing.shunt_capacitance",
+    "timing.motional_capacitance"
+  ],
+  "overrides": {
+    "timing.frequency": {"required": true}
+  },
+  "fields": {
+    "operating_mode": {
+      "type": "string",
+      "description": "Schwingmodus laut Digikey, z.B. 'Fundamental' oder '3rd Overtone'"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "category": "transceiver",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Leitungstreiber, Empfänger und Transceiver für serielle Busse (RS232, RS422/RS485, CAN, LIN). Abgrenzung: galvanisch getrennte Varianten führt Digikey unter 'Digital Isolators', Protokollumsetzer wie USB-UART-Bridges unter 'Controllers' - beides sind eigene Bauteilklassen und keine Leitungstreiber.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "general.protection_features",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "comm.protocol",
+    "comm.data_rate",
+    "comm.duplex"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "comm.protocol": {"required": true},
+    "general.channels": {
+      "description": "Anzahl der bedienten Leitungen. Digikey gibt Treiber und Empfänger als Paar an ('2/2'); gezählt wird der erste Wert, da ein 2/2-Baustein zwei Leitungen bedient und nicht vier."
+    }
+  },
+  "fields": {
+    "function": {
+      "type": "string",
+      "enum": ["transceiver", "driver", "receiver"],
+      "description": "Transceiver sendet und empfängt, Driver sendet nur, Receiver empfängt nur"
+    }
+  }
+}

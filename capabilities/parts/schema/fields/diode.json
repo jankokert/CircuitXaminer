@@ -1,0 +1,106 @@
+{
+  "technology": {
+    "type": "string",
+    "enum": ["schottky", "standard"],
+    "description": "Diodentechnologie. Schottky = niedrige Flussspannung und schnelle Erholung, aber höherer Sperrstrom; Standard = pn-Silizium."
+  },
+  "recovery": {
+    "type": "string",
+    "enum": ["small-signal", "standard", "fast", "ultra-fast"],
+    "description": "Schaltverhalten laut Digikey-Feld 'Speed'. Kleinsignal- und Fast/Ultra-Fast-Recovery-Typen für hohe Frequenzen, Standard-Recovery für Netzgleichrichtung."
+  },
+  "reverse_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Maximale Sperrspannung in Gegenrichtung (Vr max / Vrrm)"
+  },
+  "forward_current": {
+    "type": "number",
+    "unit": "A",
+    "description": "Mittlerer Dauer-Durchlassstrom (Io / If(av))"
+  },
+  "vf_points": {
+    "type": "array",
+    "description": "Flussspannung als Liste von Arbeitspunkten [{\"if\": Strom in A, \"vf\": Spannung in V}, ...]. Die Vf ist arbeitspunktabhängig (eine ganze Kennlinie); Digikey liefert meist einen Punkt, spätere Quellen können weitere ergänzen. Für einen fairen Vergleich immer den zugehörigen Strom mitbetrachten."
+  },
+  "vf": {
+    "type": "number",
+    "unit": "V",
+    "description": "Flussspannung des ersten/primären Arbeitspunkts aus vf_points - als flaches Feld für schnelle Filterung. ACHTUNG: nur zusammen mit vf_if aussagekräftig, da arbeitspunktabhängig."
+  },
+  "vf_if": {
+    "type": "number",
+    "unit": "A",
+    "description": "Durchlassstrom, bei dem vf gemessen ist (Arbeitspunkt zum Feld vf)"
+  },
+  "reverse_leakage": {
+    "type": "number",
+    "unit": "uA",
+    "description": "Sperrstrom (Ir) im gesperrten Zustand"
+  },
+  "reverse_leakage_vr": {
+    "type": "number",
+    "unit": "V",
+    "description": "Sperrspannung, bei der reverse_leakage gemessen ist"
+  },
+  "capacitance": {
+    "type": "number",
+    "unit": "pF",
+    "description": "Sperrschichtkapazität (Cd/Cj). Relevant für HF-Anwendungen und ESD-Schutz an schnellen Leitungen."
+  },
+  "capacitance_vr": {
+    "type": "number",
+    "unit": "V",
+    "description": "Sperrspannung, bei der die Kapazität gemessen ist (bei TVS/ESD oft nicht angegeben)"
+  },
+  "capacitance_freq": {
+    "type": "number",
+    "unit": "MHz",
+    "description": "Messfrequenz der Kapazität"
+  },
+  "reverse_recovery_time": {
+    "type": "number",
+    "unit": "ns",
+    "description": "Sperrverzögerungszeit (trr)"
+  },
+  "zener_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Nenn-Zenerspannung (Vz)"
+  },
+  "zener_impedance": {
+    "type": "number",
+    "unit": "Ohm",
+    "description": "Dynamischer Innenwiderstand am Testpunkt (Zzt)"
+  },
+  "standoff_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Arbeitsspannung (Reverse Standoff Voltage). Unterhalb davon leitet der TVS praktisch nicht - muss über der Signalspannung liegen."
+  },
+  "breakdown_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Durchbruchspannung (min), ab der der TVS zu leiten beginnt"
+  },
+  "clamping_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Maximale Klemmspannung beim Nenn-Pulsstrom (Vc @ Ipp) - die Restspannung, die das geschützte Bauteil sieht"
+  },
+  "peak_pulse_current": {
+    "type": "number",
+    "unit": "A",
+    "description": "Maximaler Puls-Spitzenstrom (Ipp)"
+  },
+  "peak_pulse_power": {
+    "type": "number",
+    "unit": "W",
+    "description": "Maximale Puls-Spitzenleistung"
+  },
+  "tvs_direction": {
+    "type": "string",
+    "enum": ["unidirectional", "bidirectional"],
+    "description": "Unidirektional schützt nur eine Polarität (für DC-Leitungen), bidirektional beide (für Signalleitungen mit Wechselanteil)."
+  }
+}

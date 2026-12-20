@@ -1,0 +1,90 @@
+# CircuitXaminer – Factsheet: ESP32-WROOM-32E (WLAN-/Bluetooth-Modul mit ESP32)
+# ---------------------------------------------------------------------------
+# Modul mit ESP32-D0WD-V3, Flash, Quarz und Antenne. Von außen braucht es nur die
+# 3,3-V-Versorgung mit Entkopplung und das RC-Glied am Chip-Enable EN; Takt und Flash
+# sitzen im Modul. Die Straps (GPIO0, GPIO2, MTDI/GPIO12, MTDO/GPIO15, GPIO5) sind hier
+# noch nicht beschrieben: auf vielen Boards liegt an GPIO0 zur Laufzeit ein Takt.
+# ---------------------------------------------------------------------------
+part_number: "ESP32-WROOM-32E[<flash>]"
+part_options:
+  flash:
+    meaning: "Flash-Größe und Temperaturbereich"
+    values:
+      "N4": "4 MB Flash, –40 … 85 °C"
+      "N8": "8 MB Flash, –40 … 85 °C"
+      "N16": "16 MB Flash, –40 … 85 °C"
+      "H4": "4 MB Flash, –40 … 105 °C"
+      "H8": "8 MB Flash, –40 … 105 °C"
+    sources: [{note: "ESP32-WROOM-32E/32UE Datenblatt, Espressif, Kap. 1 „Module Overview“ (Bestellvarianten)"}]
+manufacturer: "Espressif Systems"
+category: "WLAN-/Bluetooth-Modul (ESP32)"
+short_description: >
+  Funkmodul mit ESP32 (zwei Xtensa-LX6-Kerne, WLAN 802.11 b/g/n, Bluetooth), Flash,
+  40-MHz-Quarz und Leiterplattenantenne. Versorgung 3,0 … 3,6 V an 3V3; EN ist der
+  Chip-Enable (high = an) und braucht beim Einschalten eine Verzögerung.
+factsheet_status: "KI-recherchiert, ungeprüft"
+sources:
+  - {note: "ESP32-WROOM-32E/32UE Datenblatt, Espressif, Kap. „Peripheral Schematics“ und „Pin Definitions“"}
+last_updated: "2026-12-05"
+
+modes: []
+
+power_topology:
+  applies_in_mode: "ALL"
+  required_parts:
+    - id: "3v3_bulk"
+      on_pin: "3V3"
+      kind: "C"
+      role: "3V3-Pufferkondensator"
+      value_display: "22uF"
+      value_si: 22.0e-6
+      value_si_min: 10.0e-6
+      value_si_max: 100.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        Peripherie-Schaltbild: Pufferkondensator an 3V3. Der Funkteil zieht beim Senden
+        Stromspitzen von mehreren hundert Milliampere; ohne Puffer bricht 3V3 ein und das
+        Modul setzt zurück (Brown-out).
+      sources: [{note: "ESP32-WROOM-32E Datenblatt, „Peripheral Schematics“"}]
+    - id: "3v3_bypass"
+      on_pin: "3V3"
+      kind: "C"
+      role: "3V3-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 1.3, up: 3}
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Peripherie-Schaltbild: 0,1 µF parallel zum Pufferkondensator, nahe am Modul."
+      sources: [{note: "ESP32-WROOM-32E Datenblatt, „Peripheral Schematics“"}]
+    - id: "en_pullup"
+      on_pin: "EN"
+      kind: "R"
+      role: "EN-Pull-up (RC-Verzögerung)"
+      value_display: "10k"
+      value_si: 10000.0
+      to_net: "3V3"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        EN darf erst nach stabiler Versorgung high werden. Empfohlen ist ein RC-Glied mit
+        R = 10 kΩ nach 3V3 und C = 1 µF nach GND.
+      sources: [{note: "ESP32-WROOM-32E Datenblatt, „Peripheral Schematics“ (RC-Verzögerung an EN)"}]
+    - id: "en_cap"
+      on_pin: "EN"
+      kind: "C"
+      role: "EN-Kondensator (RC-Verzögerung)"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "RC-Verzögerung an EN: C = 1 µF nach GND zusammen mit R = 10 kΩ nach 3V3."
+      sources: [{note: "ESP32-WROOM-32E Datenblatt, „Peripheral Schematics“ (RC-Verzögerung an EN)"}]

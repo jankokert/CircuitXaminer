@@ -1,0 +1,40 @@
+{
+  "transistor_type": {
+    "type": "string",
+    "description": "Polarität/Aufbau (Digikey 'Transistor Type'): 'NPN', 'PNP', 'NPN - Pre-Biased' (Digital-Transistor mit integrierten Widerständen) oder bei Arrays '2 NPN (Dual)', '1 NPN, 1 PNP'."
+  },
+  "collector_current": {
+    "type": "number",
+    "unit": "A",
+    "description": "Maximaler Kollektorstrom I_C (Max)"
+  },
+  "collector_emitter_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Kollektor-Emitter-Durchbruchspannung V_(BR)CEO (Max)"
+  },
+  "vce_sat": {
+    "type": "number",
+    "unit": "V",
+    "description": "Kollektor-Emitter-Sättigungsspannung V_CE(sat) (Max)"
+  },
+  "hfe_min": {
+    "type": "number",
+    "description": "Minimale Gleichstromverstärkung h_FE (Stromverstärkungsfaktor, dimensionslos)"
+  },
+  "transition_frequency": {
+    "type": "number",
+    "unit": "MHz",
+    "description": "Transitfrequenz f_T (Verstärkung fällt auf 1)"
+  },
+  "r1": {
+    "type": "number",
+    "unit": "kOhm",
+    "description": "Digital-/Pre-Biased-Transistor: integrierter Basis-Vorwiderstand R1"
+  },
+  "r2": {
+    "type": "number",
+    "unit": "kOhm",
+    "description": "Digital-/Pre-Biased-Transistor: integrierter Basis-Emitter-Widerstand R2"
+  }
+}

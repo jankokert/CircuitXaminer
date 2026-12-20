@@ -1,0 +1,23 @@
+{
+  "ex_approved": {
+    "type": "boolean",
+    "description": "Das Bauteil ist für den Einsatz in explosionsgefährdeten Bereichen bewertet/zertifiziert (ATEX und/oder IECEx), typisch als galvanische Barriere für eigensichere Kreise nach IEC 60079-0/-11. Der übergreifende Filter 'gib mir alle Ex-Teile'."
+  },
+  "ex_scheme": {
+    "type": "string",
+    "enum": ["atex", "iecex", "atex_iecex"],
+    "description": "Nach welchem Schema die Zulassung/Bewertung vorliegt: nur ATEX, nur IECEx oder beide."
+  },
+  "ex_standards": {
+    "type": "string",
+    "description": "Zugrunde liegende Ex-Normen als kommagetrennte, normierte Liste ohne 'IEC/EN'-Präfix, z.B. '60079-0, 60079-11'."
+  },
+  "ex_certificate": {
+    "type": "string",
+    "description": "Zertifikats-/Bewertungsnummer (z.B. IECEx- oder ATEX-Bescheinigungsnummer). Brücke zum deterministischen IECEx-OCS-Check (skills/verify/iecex_check.py)."
+  },
+  "ex_reference": {
+    "type": "string",
+    "description": "Quellenbeleg der Ex-Angaben: Datenblatt-Abschnitt, Zertifikats-URL oder App-Note. Pflicht-Nachweis, da Ex-Werte sicherheitskritisch und manuell verifiziert sind."
+  }
+}

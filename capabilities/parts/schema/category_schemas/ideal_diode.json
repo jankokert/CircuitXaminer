@@ -1,0 +1,26 @@
+{
+  "category": "ideal_diode",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Ideal-Dioden und OR-Controller mit (meist integriertem) Pass-FET. Ersetzen eine Diode verlustarm oder schalten/ORen Versorgungen high-side. Häufige Wahl für platzsparendes High-Side-Schalten ohne Strommessung. Abgrenzung zu load_switch (klassischer Ein/Aus-Lastschalter) und tvs_diode.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "switch.fet_type",
+    "switch.integrated_fet",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.output_current_max",
+    "power.on_resistance",
+    "switch.features"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "power.output_current_max": {
+      "description": "Maximaler Durchlassstrom"
+    }
+  },
+  "fields": {}
+}

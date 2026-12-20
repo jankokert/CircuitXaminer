@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -1 6 10" data-symbol="resistor">
+  <!-- Editierbare Symbol-Grafik. Koordinaten in RASTER-Einheiten (kanonisch:
+       Pin 1 oben (0,0), Pin 2 unten (0,8), 8er-Rasterabstand). Beim Rendern wird
+       das Symbol per Transform an die realen Pins gesetzt (Drehung). Andere Pinabstände: Körper bleibt gleich, die Anschlussbeine (Linien bis zum
+       Pin-Anker) passen sich an (symbol_lib.place). -->
+  <!-- Anschlussbeine -->
+  <line class="body" x1="0" y1="0" x2="0" y2="1.3" stroke="#111" stroke-width="0.3"/>
+  <line class="body" x1="0" y1="6.7" x2="0" y2="8" stroke="#111" stroke-width="0.3"/>
+  <!-- Körper -->
+  <rect class="body" x="-1" y="1.3" width="2" height="5.4" fill="#ffffff" stroke="#111" stroke-width="0.3"/>
+  <!-- Pins: dünnes Kreuz am anschließbaren Punkt (Altium-Konvention). Wird beim
+       Rendern entfernt, sobald dort eine Leitung angeschlossen ist. -->
+  <g class="pin" data-name="1">
+    <line x1="-0.55" y1="-0.55" x2="0.55" y2="0.55" stroke="#2aa77a" stroke-width="0.15"/>
+    <line x1="-0.55" y1="0.55" x2="0.55" y2="-0.55" stroke="#2aa77a" stroke-width="0.15"/>
+  </g>
+  <g class="pin" data-name="2">
+    <line x1="-0.55" y1="7.45" x2="0.55" y2="8.55" stroke="#2aa77a" stroke-width="0.15"/>
+    <line x1="-0.55" y1="8.55" x2="0.55" y2="7.45" stroke="#2aa77a" stroke-width="0.15"/>
+  </g>
+</svg>

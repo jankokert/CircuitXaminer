@@ -1,0 +1,63 @@
+# CircuitXaminer – Factsheet: TP4054 (Linear-Lader für eine Li-Ionen-Zelle)
+# ---------------------------------------------------------------------------
+# Lader mit Konstantstrom/Konstantspannung (4,2 V) im SOT-23-5, pinkompatibel zu den
+# übrigen 4054-Ladern. Der Ladestrom wird über den Widerstand R_PROG von PROG nach GND
+# gesetzt: I_BAT = 1000 V / R_PROG (z. B. 2 kΩ -> 500 mA). CHRG ist ein Open-Drain-
+# Ausgang für die Lade-LED.
+# ---------------------------------------------------------------------------
+part_number: "TP4054[<vfloat>]<package>[<packing>]"
+part_options:
+  vfloat:
+    meaning: "Ladeschlussspannung"
+    values: {"42": "4,2 V"}
+  package:
+    meaning: "Gehäuse"
+    values: {"SOT25": "SOT-23-5"}
+    specs: {"SOT25": {family: SOT23, pins: 5}}
+  packing:
+    meaning: "Verpackung"
+    values: {"R": "Rolle"}
+manufacturer: "Shenzhen Fuman (TP4054), pinkompatibel u. a. BL4054B"
+category: "Linear-Lader Li-Ion (1 Zelle)"
+short_description: >
+  Linear-Lader für eine Li-Ionen-Zelle, 4,2 V Ladeschluss, Ladestrom bis 500 mA über
+  R_PROG, Versorgung 4,25 … 6,5 V (USB).
+factsheet_status: "KI-recherchiert, ungeprüft"
+sources:
+  - {note: "TP4054 Datenblatt (Fuman), Kap. „Pin Description“ und „Application“"}
+last_updated: "2026-12-05"
+
+modes: []
+
+power_topology:
+  applies_in_mode: "ALL"
+  required_parts:
+    - id: "vcc_cap"
+      on_pin: "VCC"
+      kind: "C"
+      role: "Eingangskondensator"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      tol: {down: 1.3, up: 50}
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Eingangskondensator ≥ 1 µF an VCC; mehr ist unkritisch."
+      sources: [{note: "TP4054 Datenblatt, „Application“"}]
+    - id: "prog_r"
+      on_pin: "PROG"
+      kind: "R"
+      role: "R_PROG (Ladestrom)"
+      value_display: "2k"
+      value_si: 2000.0
+      value_si_min: 2000.0
+      value_si_max: 10000.0
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        R_PROG von PROG nach GND setzt den Ladestrom I_BAT = 1000 V / R_PROG; 2 kΩ ergibt
+        den Höchstwert 500 mA, 10 kΩ 100 mA. Kleiner als 2 kΩ überschreitet den Höchststrom.
+      sources: [{note: "TP4054 Datenblatt, Tabelle R_PROG ↔ I_BAT"}]

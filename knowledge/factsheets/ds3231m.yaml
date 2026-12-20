@@ -1,0 +1,62 @@
+# CircuitXaminer – Factsheet: DS3231M (Echtzeituhr mit MEMS-Resonator, I²C)
+# ---------------------------------------------------------------------------
+# Versorgung VCC 2,3…5,5 V, Batterie an VBAT. Ausgänge 32kHz, INT/SQW und RST sind
+# Open-Drain. RST ist zugleich Eingang (Taster) und hat einen internen Pull-up.
+# ---------------------------------------------------------------------------
+part_number: "DS3231M[<lead>][<packing>]"
+part_options:
+  lead:
+    meaning: "Bleifrei"
+    values: {"+": "bleifrei (RoHS)"}
+  packing:
+    meaning: "Verpackung"
+    values: {"TRL": "Rolle", "T": "Rolle"}
+category: "Echtzeituhr (RTC), I²C"
+manufacturer: "Analog Devices (Maxim)"
+short_description: "DS3231M: RTC ±5 ppm mit integriertem MEMS-Resonator, Batterieumschaltung, I²C bis 400 kHz."
+factsheet_status: "am Datenblatt geprüft (19-5312 Rev 7)"
+sources:
+  - {note: "DS3231M Datenblatt 19-5312 Rev 7 (3/15)"}
+last_updated: "2026-11-26"
+
+bus_interfaces:
+  - protocol: "i2c"
+    role: "target"
+    pins: {SCL: "SCL", SDA: "SDA"}
+    pullup:
+      value_si_min: 1000.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: "SDA ist Open-Drain, SCL Eingang; beide brauchen externe Pull-ups."
+    sources: [{note: "DS3231M Datenblatt 19-5312 Rev 7 (3/15), S. 7 (Pin Description)"}]
+
+power_topology:
+  applies_in_mode: "ALLE"
+  connectivity_rules:
+    - id: "RST_NOT_ON_VCC"
+      require_different_net: ["RST", "VCC"]
+      criticality: "FIX"
+      justification: >
+        S. 7: RST ist ein Open-Drain-Ein-/Ausgang mit internem 50-kΩ-Pull-up; „As VCC
+        falls below VPF, the RST pin is driven low“ und „No external pullup resistors
+        should be connected.“ Direkt an VCC treibt der Ausgang bei Unterspannung gegen die
+        Versorgung, und die Reset-Meldung geht verloren. Unbenutzt offen lassen.
+      sources: [{note: "DS3231M Datenblatt 19-5312 Rev 7 (3/15), S. 7 (Pin Description RST)"}]
+  required_parts:
+    - id: "vcc_bypass"
+      on_pin: "VCC"
+      kind: "C"
+      role: "VCC-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 900}
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "S. 7: „This pin should be decoupled using a 0.1µF to 1.0µF capacitor.“"
+      sources: [{note: "DS3231M Datenblatt 19-5312 Rev 7 (3/15), S. 7 (Pin Description VCC)"}]
+
+signal_classes:
+  - pins: ["SCL", "SDA", "INT/SQW", "32KHZ", "RST"]
+    signal_class: "digital"

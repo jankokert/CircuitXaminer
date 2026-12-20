@@ -1,0 +1,584 @@
+# CircuitXaminer – Factsheet: AD7124-8 (8/16-Kanal-24-Bit-Σ-Δ-ADC mit PGA und Referenz)
+# ---------------------------------------------------------------------------
+# Eigenständiger Factsheet (kein extends). Werte aus dem Datenblatt Rev. F (95 S.,
+# gedruckte Seite == PDF-Seite). Schwerpunkte:
+#   (a) zwei getrennte Versorgungen AVDD/AVSS und IOVDD/DGND mit je 0,1 µF ∥ 1 µF,
+#   (b) die beiden internen LDOs (REGCAPA/REGCAPD) — ohne ihre 0,1 µF kann der ADC
+#       sich zurücksetzen,
+#   (c) Referenz (intern 2,5 V an REFOUT mit 0,1 µF, extern REFIN1/REFIN2),
+#   (d) SPI-Busanschluss (Mode 3, CS optional), CLK und SYNC,
+#   (e) Signalklassen, damit der mcu_pin_multiplexing_check die Netze an AINx/REFINx
+#       als ANALOG erkennt, ohne den Netznamen zu interpretieren.
+# Fast alles am AD7124-8 ist Registerkonfiguration (Kanäle, PGA, Filter, Anregungs-
+# ströme, Diagnose) — das ist Firmware und aus dem Schaltplan nicht ablesbar. Was die
+# Beschaltung bestimmt, steht unter `modes` als Design-Intent.
+#
+# Pin-Namen im Schaltplan: Das Kunden-Symbol (Pseudoname ADC_X01, MPN-Override
+# AD7124-8BCPZ) führt die Mehrfachfunktionen verkürzt (AIN0 statt AIN0/IOUT/VBIAS)
+# und schreibt Negationen mit Backslash (CS\, SYNC\). Die Aliase decken beides ab.
+# ---------------------------------------------------------------------------
+part_number: "AD7124-8[<qual>]<grade><package><material>[-<packing>]"
+part_options:                      # Ordering Guide S. 94
+  grade:
+    meaning: "Grade (beide −40 … 125 °C, LFCSP-32 5 × 5 mm mit Exposed Pad)"
+    values:
+      "B": "Package Option CP-32-12, 0,75 mm Bauhöhe"
+      "BB": "Package Option CP-32-30, 0,95 mm Bauhöhe"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "B": {body: "5x5"}
+      "BB": {body: "5x5"}
+    sources: [{cite: AD7124-8_datasheet, at: {section: "Ordering Guide", page: 94}}]
+  qual:
+    values_from: adi.qual          # knowledge/manufacturers/adi.yaml
+  package:
+    values_from: adi.package
+    only: ["CP"]
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "CP": {pins: 32, ep: true}
+  material:
+    values_from: adi.material
+  packing:
+    values_from: adi.packing
+    values:
+      "RL": "Rolle, 5000 Stück"
+      "RL7": "Rolle, 1500 Stück"
+    sources: [{cite: AD7124-8_datasheet, at: {section: "Ordering Guide", page: 94}}]
+manufacturer: "Analog Devices"
+category: "Präzisions-ADC, 24 Bit Σ-Δ, 8 diff./15 pseudo-diff. Eingänge"
+package: "LFCSP-32 5×5 mm (CP-32-12 / CP-32-30), Exposed Pad an AVSS"
+datasheet: AD7124-8_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Stromsparender 24-Bit-Σ-Δ-ADC für Sensoren (Thermoelement, RTD, Brücke) mit
+  Kreuzschienen-Multiplexer (16 AIN), PGA 1…128, interner 2,5-V-Referenz (10/15 ppm/°C),
+  zwei Anregungsstromquellen (IOUT0/1, 50 µA…1 mA), Bias-Spannung, Low-Side-Brücken-
+  schalter (PSW), Burnout-Strömen und umfangreicher Diagnose. Drei Leistungsmodi
+  (Low/Mid/Full: 76,8/153,6/614,4 kHz Master-Takt). Analogversorgung 2,7…3,6 V (Full
+  Power 2,9…3,6 V), unabhängige Interface-Versorgung IOVDD 1,65…3,6 V, SPI Mode 3.
+factsheet_status: "KI-recherchiert, ungeprüft"
+scope: >
+  Versorgung + Entkopplung (AVDD, IOVDD, REGCAPA, REGCAPD), Exposed Pad, Referenz-
+  ausgang, Spannungsfenster der Versorgungspins, SPI-Busanschluss, CLK/SYNC als
+  Modus-Regeln, Signalklassen der Analog-/Referenzpins. NICHT: Kanal-/PGA-/Filter-
+  konfiguration, Eingangsfilter, Anregungsströme (Registerinhalt, Firmware).
+
+# --- Aliase (Symbol-Pinnamen -> kanonisch) ----------------------------------
+function_aliases:
+  "CS":      ["CS\\", "CS'", "CS#", "/CS", "NCS"]
+  "SYNC":    ["SYNC\\", "SYNC'", "SYNC#", "/SYNC"]
+  "DOUT":    ["DOUT/RDY", "DOUT/RDY\\", "DOUT/RDY'"]
+  "REFIN1+": ["REFIN1(+)"]
+  "REFIN1-": ["REFIN1(-)", "REFIN1(–)"]
+  "AIN14":   ["AIN14/REFIN2+", "AIN14/REFIN2(+)", "REFIN2+", "REFIN2(+)"]
+  "AIN15":   ["AIN15/REFIN2-", "AIN15/REFIN2(-)", "REFIN2-", "REFIN2(-)", "REFIN2(–)"]
+  "EXP":     ["ExP", "EP", "EPAD", "EP(AVSS)"]
+
+# --- Betriebsmodi (Register = Firmware, Design-Intent in project.cix) -------
+modes:
+  - mode_id: "POWER_MODE"
+    description: >
+      Leistungsmodus (ADC_CONTROL.POWER_MODE). Bestimmt Master-Takt (76,8 / 153,6 /
+      614,4 kHz), Datenrate (bis 2400 / 4800 / 19 200 SPS) und Stromaufnahme — und die
+      zulässige Analogversorgung: Full Power braucht AVDD − AVSS ≥ 2,9 V, Low/Mid
+      Power ≥ 2,7 V.
+    selection_mechanism: "Register ADC_CONTROL.POWER_MODE (Firmware), Tab. 52 (S. 49)."
+    options: ["LOW", "MID", "FULL"]
+  - mode_id: "CLOCK_SOURCE"
+    description: >
+      Taktquelle (ADC_CONTROL.CLK_SEL). INTERNAL = interner 614,4-kHz-Oszillator, CLK
+      ungenutzt. INTERNAL_OUT = interner Takt zusätzlich an CLK (z.B. für weitere ADCs).
+      EXTERNAL = externer 614,4-kHz-Takt an CLK. EXTERNAL_DIV4 = externer Takt
+      2,4576 MHz an CLK, intern durch 4 geteilt. Ein genauer externer Takt verbessert
+      die 50-/60-Hz-Unterdrückung.
+    selection_mechanism: "Register ADC_CONTROL.CLK_SEL (Firmware), S. 82."
+    options: ["INTERNAL", "INTERNAL_OUT", "EXTERNAL", "EXTERNAL_DIV4"]
+  - mode_id: "INTERNAL_REF"
+    description: >
+      Interne 2,5-V-Referenz (ADC_CONTROL.REF_EN). ENABLED = Referenz aktiv und
+      gepuffert an REFOUT — dort ist dann ein 0,1-µF-Kondensator Pflicht. DISABLED =
+      nur externe Referenz(en) an REFIN1/REFIN2 bzw. AVDD als Referenz.
+    selection_mechanism: "Register ADC_CONTROL.REF_EN, REF_SEL je Setup (Firmware), S. 47."
+    options: ["ENABLED", "DISABLED"]
+  - mode_id: "SUPPLY"
+    description: >
+      SINGLE = einfache Versorgung, AVSS = DGND auf einer Massefläche (Eingänge dann
+      nur unipolar bzw. mit Pegelverschiebung). SPLIT = AVSS negativ (z.B. ±1,8 V) für
+      echt bipolare Eingänge; IOVDD − AVSS ≤ 5,4 V beachten.
+    selection_mechanism: "Beschaltung (Versorgungskonzept), S. 38."
+    options: ["SINGLE", "SPLIT"]
+
+# --- Spannungsversorgung ----------------------------------------------------
+power_rails:
+  - rail_id: "AVDD"
+    nominal_voltage: "2,7 V … 3,6 V gegen AVSS (Full Power: 2,9 V … 3,6 V)"
+    tolerance: "Betriebsbereich, kein fester Nennwert"
+    sequencing_note: >
+      AVDD und IOVDD sind unabhängig (eigene LDOs); keine Reihenfolge vorgegeben.
+      Abs. Max.: AVDD−AVSS ≤ 3,96 V, IOVDD−AVSS ≤ 5,94 V.
+    bypass_recommendation:
+      value: "0,1 µF ∥ 1 µF (Tantal) nach AVSS"
+      criticality: "FIX"
+      justification: "S. 73 „Grounding and Layout“: 1 µF Tantal parallel zu 0,1 µF je Versorgungspin, 0,1 µF direkt am Pin."
+      quantity_per_pin: 1
+  - rail_id: "IOVDD"
+    nominal_voltage: "1,65 V … 3,6 V gegen DGND"
+    tolerance: "Betriebsbereich; legt die SPI-Pegel fest"
+    bypass_recommendation:
+      value: "0,1 µF ∥ 1 µF (Tantal) nach DGND"
+      criticality: "FIX"
+      justification: "S. 73: IOVDD mit 1 µF Tantal parallel zu 0,1 µF nach DGND entkoppeln."
+      quantity_per_pin: 1
+  - rail_id: "REGCAPA"
+    nominal_voltage: "1,9 V (interner Analog-LDO, Ausgang)"
+    tolerance: "nicht extern belasten"
+    bypass_recommendation:
+      value: "0,1 µF nach AVSS"
+      criticality: "FIX"
+      justification: "Tab. 7 Pin 24 und S. 73; S. 69: fehlender Kondensator kann einen Reset des ADC auslösen."
+      quantity_per_pin: 1
+  - rail_id: "REGCAPD"
+    nominal_voltage: "1,8 V (interner Digital-LDO, Ausgang)"
+    tolerance: "nicht extern belasten"
+    bypass_recommendation:
+      value: "0,1 µF nach DGND"
+      criticality: "FIX"
+      justification: "Tab. 7 Pin 1 und S. 73."
+      quantity_per_pin: 1
+
+# --- Pin-Liste (LFCSP-32, Fig. 9 / Tab. 7, S. 15–17) ------------------------
+pins:
+  - pin_numbers: ["1"]
+    name: "REGCAPD"
+    pin_type: "PWR"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "Ausgang des Digital-LDO, nur 0,1 µF nach DGND — keine Last."
+  - pin_numbers: ["2"]
+    name: "IOVDD"
+    pin_type: "PWR"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "Interface-Versorgung (legt die SPI-Pegel fest), 0,1 µF ∥ 1 µF nach DGND."
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 3,96 V gegen DGND; ≤ 5,94 V gegen AVSS"
+      typ_operating_voltage: "1,65 V … 3,6 V"
+  - pin_numbers: ["3"]
+    name: "DGND"
+    pin_type: "GND"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "Digitale Masse; bei einfacher Versorgung mit AVSS auf einer Fläche."
+  - pin_numbers: ["4", "5", "6", "7", "8", "9", "10", "11", "14", "15", "16", "17", "18", "19"]
+    name: "AIN0…AIN13"
+    pin_type: "B"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: >
+      Analogeingang (Plus- oder Minuspol eines differenziellen/pseudo-differenziellen
+      Kanals, frei über die Kreuzschiene), alternativ Ausgang einer Anregungsstrom-
+      quelle IOUT0/1 oder der Bias-Spannung (AVDD+AVSS)/2. AIN2…AIN5 zusätzlich
+      Logikausgänge P1…P4 (zwischen AVSS und AVDD). Unbenutzte Eingänge dürfen offen
+      bleiben. Benutzte Eingänge nach AVSS entkoppeln (S. 73).
+    voltage_current_limits:
+      abs_max_voltage: "AVSS − 0,3 V … AVDD + 0,3 V"
+      typ_operating_voltage: "AVSS … AVDD (gepuffert: AVSS + 0,1 V … AVDD − 0,1 V)"
+      max_current: "10 mA (Abs. Max.)"
+  - pin_numbers: ["12"]
+    name: "REFIN1+"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "CONDITIONAL"
+    connection_type: >
+      Plus-Eingang der externen Referenz 1. REFIN1+ − REFIN1− nominal 2,5 V,
+      zulässig 0,5 V … AVDD; REFIN1+ zwischen AVSS + 0,5 V und AVDD. Bei externer
+      Referenz nach AVSS entkoppeln.
+    voltage_current_limits:
+      abs_max_voltage: "AVSS − 0,3 V … AVDD + 0,3 V"
+      typ_operating_voltage: "ungepuffert AVSS − 50 mV … AVDD + 50 mV, gepuffert AVSS + 0,1 V … AVDD − 0,1 V"
+  - pin_numbers: ["13"]
+    name: "REFIN1-"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "CONDITIONAL"
+    connection_type: "Minus-Eingang der externen Referenz 1, zwischen AVSS und AVDD − 0,5 V."
+    voltage_current_limits:
+      abs_max_voltage: "AVSS − 0,3 V … AVDD + 0,3 V"
+  - pin_numbers: ["20"]
+    name: "AIN14"
+    pin_type: "B"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: "Wie AIN0…AIN13, zusätzlich Plus-Eingang der Referenz 2 (REFIN2+)."
+  - pin_numbers: ["21"]
+    name: "AIN15"
+    pin_type: "B"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: "Wie AIN0…AIN13, zusätzlich Minus-Eingang der Referenz 2 (REFIN2−)."
+  - pin_numbers: ["22"]
+    name: "REFOUT"
+    pin_type: "O"
+    applies_in_modes: ["INTERNAL_REF=ENABLED"]
+    connection_requirement: "CONDITIONAL"
+    connection_type: >
+      Gepufferter Ausgang der internen 2,5-V-Referenz (bis 10 mA, Lastregelung
+      50 µV/mA). Bei aktiver interner Referenz ist 0,1 µF an REFOUT Pflicht (S. 47).
+    voltage_current_limits:
+      typ_operating_voltage: "2,5 V ± 0,2 % (B-Grade 10 ppm/°C, W-Grade 15 ppm/°C)"
+      max_current: "10 mA"
+  - pin_numbers: ["23"]
+    name: "AVSS"
+    pin_type: "GND"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      Bezug der Analogversorgung. Einfache Versorgung: = DGND. Geteilte Versorgung:
+      negativ bis −1,8 V gegen DGND, dann eigene Fläche.
+    voltage_current_limits:
+      abs_max_voltage: "−1,98 V … +0,3 V gegen DGND"
+  - pin_numbers: ["24"]
+    name: "REGCAPA"
+    pin_type: "PWR"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "Ausgang des Analog-LDO, nur 0,1 µF nach AVSS — keine Last."
+  - pin_numbers: ["25"]
+    name: "PSW"
+    pin_type: "O"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: >
+      Low-Side-Schalter nach AVSS zum Abschalten einer Messbrücke (R_ON typ. 7 Ω,
+      max. 10 Ω, Dauerstrom ≤ 30 mA). Unbenutzt offen lassen.
+    voltage_current_limits:
+      max_current: "30 mA (Dauerstrom)"
+  - pin_numbers: ["26"]
+    name: "AVDD"
+    pin_type: "PWR"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "Analogversorgung gegen AVSS, 0,1 µF ∥ 1 µF nach AVSS."
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 3,96 V gegen AVSS"
+      typ_operating_voltage: "2,7 V … 3,6 V (Full Power 2,9 V … 3,6 V)"
+      max_current: "I_AVDD typ. 125 µA (Low Power, Gain 1, ohne Puffer) … 875 µA typ./1,2 mA max. (Full Power, Gain 16…128); I_IOVDD 20…80 µA"
+  - pin_numbers: ["27"]
+    name: "SYNC"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      Logikeingang (aktiv low): Low hält Digitalfilter und Modulator im Reset, die
+      Wandlung läuft nur bei High. Für den Betrieb High halten (Controller-Port oder
+      fest an IOVDD) — kein interner Pull, offen ist der Zustand undefiniert.
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … IOVDD + 0,3 V"
+      typ_operating_voltage: "VINH ≥ 2 V, VINL ≤ 0,7 V (IOVDD 2,7…3,6 V)"
+  - pin_numbers: ["28"]
+    name: "DOUT"
+    pin_type: "O"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      SPI-Datenausgang (MISO) und zugleich Data-Ready (fallende Flanke = neue Wandlung,
+      als Interrupt nutzbar). Hochohmig bei CS high. Gegenstelle: MISO des Controllers.
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … IOVDD + 0,3 V"
+      typ_operating_voltage: "VOH ≥ IOVDD − 0,35 V, VOL ≤ 0,4 V (100 µA)"
+      max_current: "Leckstrom hochohmig ±1 µA"
+  - pin_numbers: ["29"]
+    name: "DIN"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "SPI-Dateneingang (MOSI des Controllers)."
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … IOVDD + 0,3 V"
+      max_current: "Eingangsstrom ±1 µA"
+  - pin_numbers: ["30"]
+    name: "SCLK"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      SPI-Takt (Schmitt-Trigger, optokopplertauglich). SPI Mode 3: Ruhepegel High,
+      Ausgabe an der fallenden, Übernahme an der steigenden Flanke. t3/t4 ≥ 100 ns
+      (≤ 5 MHz).
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … IOVDD + 0,3 V"
+  - pin_numbers: ["31"]
+    name: "CLK"
+    pin_type: "B"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "CONDITIONAL"
+    connection_type: >
+      Takteingang (EXTERNAL: 614,4 kHz, EXTERNAL_DIV4: 2,4576 MHz, Tastverhältnis
+      45:55…55:45) oder Ausgang des internen Takts (INTERNAL_OUT). Bei INTERNAL frei.
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … IOVDD + 0,3 V"
+  - pin_numbers: ["32"]
+    name: "CS"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      Chip Select (aktiv low). Für mehrere Teilnehmer am Bus oder als Rahmen-
+      synchronisation; darf fest auf Low liegen (3-Draht-SPI), dann aber ohne die
+      SPI-Diagnosen (CS_EN).
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … IOVDD + 0,3 V"
+  - pin_numbers: ["33"]
+    name: "EXP"
+    pin_type: "GND"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "Exposed Pad, an AVSS anschließen (Tab. 7)."
+
+# --- Arbeitsfenster der Versorgungspins (pin_range_check) -------------------
+# Absolut gegen Masse: gilt so nur bei einfacher Versorgung (AVSS = DGND = 0 V). Die
+# untere Grenze 2,7 V ist die der Low/Mid-Power-Modi; Full Power verlangt 2,9 V
+# (pin_voltage_ranges kennt keine Modi — die Grenze steht in der Begründung).
+pin_voltage_ranges:
+  - pins: ["AVDD"]
+    min_v: 2.7
+    max_v: 3.6
+    criticality: "FIX"
+    justification: >
+      Tab. 3 „Power Supply Voltages“ (S. 9): AVDD − AVSS 2,7…3,6 V (Low/Mid Power),
+      2,9…3,6 V im Full-Power-Modus. Abs. Max. 3,96 V (Tab. 5, S. 14).
+    sources:
+      - {cite: AD7124-8_datasheet, at: {table: 3, page: 9}}
+      - {cite: AD7124-8_datasheet, at: {table: 5, page: 14}}
+  - pins: ["IOVDD"]
+    min_v: 1.65
+    max_v: 3.6
+    criticality: "FIX"
+    justification: "Tab. 3 (S. 9): IOVDD gegen DGND 1,65…3,6 V. Abs. Max. 3,96 V (Tab. 5)."
+    sources:
+      - {cite: AD7124-8_datasheet, at: {table: 3, page: 9}}
+
+# --- Busanschluss (bus_interfaces.py -> interface_check.check_buses) ----------
+# SPI Mode 3, 4-Draht. CS braucht laut Datenblatt keinen Pull-up (darf sogar fest auf
+# Low liegen) — `optional`: fehlt er, gibt der Bus-Check nur die allgemeine Empfehlung
+# (HINWEIS). Ist einer da, begrenzt der Eingangsstrom seinen Wert: I_IN ≤ ±1 µA (Tab. 3)
+# darf am Pull-up höchstens IOVDD_min − VINH abfallen:
+#   R_max = (2,7 V − 2,0 V) / 1 µA = 700 kΩ   (IOVDD 2,7…3,6 V, VINH = 2 V)
+bus_interfaces:
+  - protocol: "spi"
+    role: "target"
+    pins: {SCK: "SCLK", MOSI: "DIN", MISO: "DOUT", CS: "CS"}
+    pullup:
+      optional: true
+      value_si_max: 700000.0
+      to_pin: "IOVDD"
+      criticality: "RANGE"
+      justification: >
+        Tab. 7 Pin 32: CS darf fest auf Low liegen, ein Pull-up ist nicht verlangt. Ist
+        einer bestückt, muss er CS trotz Eingangsstrom I_IN ≤ ±1 µA über VINH = 2 V
+        halten (Tab. 3, S. 9, IOVDD ≥ 2,7 V): R ≤ (2,7 V − 2,0 V) / 1 µA = 700 kΩ.
+        Bei IOVDD < 2,7 V gelten kleinere Schwellen (Tab. 3) — dann neu rechnen.
+    sources:
+      - {cite: AD7124-8_datasheet, at: {section: "Digital Communication", page: 38},
+         quote: "The interface operates in SPI Mode 3 and can be operated with CS tied low."}
+      - {cite: AD7124-8_datasheet, at: {section: "Digital Interface", page: 50}}
+
+# --- Beschaltung (pin_circuit_check) ---------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+
+  connectivity_rules:
+    - id: "EXP_AVSS"
+      require_same_net: ["EXP", "AVSS"]
+      criticality: "FIX"
+      justification: "Tab. 7 (S. 17): „Connect the exposed pad to AVSS.“"
+      sources:
+        - {cite: AD7124-8_datasheet, at: {table: 7, page: 17}}
+    - id: "AVSS_DGND_SINGLE"
+      require_same_net: ["AVSS", "DGND"]
+      when_mode: {SUPPLY: "SINGLE"}
+      criticality: "FIX"
+      justification: >
+        S. 38 „Single Supply Operation“: bei einfacher Versorgung werden AVSS und DGND
+        auf einer Massefläche verbunden. Liegen sie getrennt, ist es eine geteilte
+        Versorgung — dann SUPPLY auf SPLIT setzen.
+      sources:
+        - {cite: AD7124-8_datasheet, at: {section: "Power Supplies", page: 38}}
+    - id: "SYNC_CONNECTED"
+      require_connected: "SYNC"
+      criticality: "FIX"
+      justification: >
+        Tab. 7 Pin 27 und S. 54: solange SYNC Low ist, bleiben Digitalfilter und
+        Modulator im Reset — es wird nicht gewandelt. Ein offener Eingang ohne internen
+        Pull ist undefiniert; SYNC muss getrieben oder fest auf IOVDD gelegt sein.
+      sources:
+        - {cite: AD7124-8_datasheet, at: {table: 7, page: 16}}
+        - {cite: AD7124-8_datasheet, at: {section: "Synchronization", page: 54}}
+    - id: "SYNC_NOT_GND"
+      require_different_net: ["SYNC", "DGND"]
+      criticality: "FIX"
+      justification: "S. 54: SYNC dauerhaft Low hält den ADC im Reset — er wandelt nie."
+    - id: "CLK_CONNECTED_EXTERNAL"
+      require_connected: "CLK"
+      when_mode: {CLOCK_SOURCE: ["EXTERNAL", "EXTERNAL_DIV4"]}
+      criticality: "FIX"
+      justification: >
+        CLK_SEL = 10/11 (S. 82): der ADC läuft vom Takt an CLK. Ohne Taktquelle steht
+        der Master-Takt — keine Wandlung, keine taktabhängige Diagnose.
+      sources:
+        - {cite: AD7124-8_datasheet, at: {section: "ADC_CONTROL, CLK_SEL", page: 82}}
+
+  required_parts:
+    - id: "avdd_100n"
+      on_pin: "AVDD"
+      kind: "C"
+      role: "AVDD-HF-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "AVSS"
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: "S. 73: 0,1 µF von AVDD nach AVSS, so dicht wie möglich am Pin."
+      sources:
+        - {cite: AD7124-8_datasheet, at: {section: "Grounding and Layout", page: 73}}
+    - id: "avdd_1u"
+      on_pin: "AVDD"
+      kind: "C"
+      role: "AVDD-Stützkondensator"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      tol: {down: 1.3, up: 10}
+      to_net: "AVSS"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "S. 73: 1 µF (Tantal) parallel zu den 0,1 µF an AVDD. Größer ist unkritisch."
+      sources:
+        - {cite: AD7124-8_datasheet, at: {section: "Grounding and Layout", page: 73}}
+    - id: "iovdd_100n"
+      on_pin: "IOVDD"
+      kind: "C"
+      role: "IOVDD-HF-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "DGND"
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: "S. 73: IOVDD mit 0,1 µF nach DGND entkoppeln."
+      sources:
+        - {cite: AD7124-8_datasheet, at: {section: "Grounding and Layout", page: 73}}
+    - id: "iovdd_1u"
+      on_pin: "IOVDD"
+      kind: "C"
+      role: "IOVDD-Stützkondensator"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      tol: {down: 1.3, up: 10}
+      to_net: "DGND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "S. 73: 1 µF (Tantal) parallel zu 0,1 µF an IOVDD."
+    - id: "regcapa_100n"
+      on_pin: "REGCAPA"
+      kind: "C"
+      role: "Analog-LDO-Kondensator"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "AVSS"
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: >
+        Tab. 7 Pin 24 / S. 73: 0,1 µF von REGCAPA nach AVSS. S. 69: ein fehlender
+        LDO-Kondensator kann den ADC zurücksetzen (LDO_CAP_CHK prüft das zur Laufzeit).
+      sources:
+        - {cite: AD7124-8_datasheet, at: {table: 7, page: 16}}
+        - {cite: AD7124-8_datasheet, at: {section: "LDO Capacitor Detect", page: 69}}
+    - id: "regcapd_100n"
+      on_pin: "REGCAPD"
+      kind: "C"
+      role: "Digital-LDO-Kondensator"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "DGND"
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: "Tab. 7 Pin 1 / S. 73: 0,1 µF von REGCAPD nach DGND."
+      sources:
+        - {cite: AD7124-8_datasheet, at: {table: 7, page: 15}}
+    - id: "refout_100n"
+      on_pin: "REFOUT"
+      kind: "C"
+      role: "Kondensator am Referenzausgang"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "AVSS"
+      per: "net"
+      count_min: 1
+      unless_mode: {INTERNAL_REF: "DISABLED"}
+      criticality: "FIX"
+      justification: >
+        S. 47: „A 0.1 µF decoupling capacitor is required on REFOUT when the internal
+        reference is active.“ Gilt, solange INTERNAL_REF nicht als DISABLED erklärt ist.
+      sources:
+        - {cite: AD7124-8_datasheet, at: {section: "Reference", page: 47},
+           quote: "A 0.1 µF decoupling capacitor is required on REFOUT"}
+
+# --- Signalklassen (mcu_pin_multiplexing_check) -----------------------------
+# Ein Netz ist analog, weil sein Gegenstück am AD7124-8 analog ist.
+signal_classes:
+  - pins: ["AIN*"]
+    signal_class: "analog_in"
+    note: "Analogeingang/Anregungsstrom/Bias (Kreuzschiene)"
+  - pins: ["REFIN1+", "REFIN1-", "REFIN1(+)", "REFIN1(-)"]
+    signal_class: "analog_ref"
+    note: "externe Referenz 1"
+  - pins: ["REFOUT"]
+    signal_class: "analog_ref"
+    note: "Ausgang der internen 2,5-V-Referenz"
+  - pins: ["SCLK", "DIN", "DOUT*", "CS*", "SYNC*", "CLK"]
+    signal_class: "digital"
+    note: "SPI/Steuerung, Pegel aus IOVDD"
+
+# --- Erfahrungs-/Freiheitsgradnotizen ---------------------------------------
+experience_notes:
+  - topic: "RC-Filter an ungepufferten Eingängen"
+    note: >
+      Referenz- und Analogeingänge sind ungepuffert eine dynamische, hochohmige Last.
+      Ein RC-Glied davor erzeugt dann einen DC-Verstärkungsfehler, abhängig von der
+      Quellimpedanz. Mit großen Filterkondensatoren oder einer über einen Widerstand
+      abgeleiteten Referenz (ratiometrische Messung) die Puffer einschalten — die
+      brauchen 100 mV Abstand zu den Schienen (gepuffert AVSS + 0,1 V … AVDD − 0,1 V).
+    source: "Datenblatt S. 47 (Reference) und Tab. 3 (Reference Input)"
+  - topic: "DOUT/RDY als Interrupt"
+    note: >
+      DOUT/RDY ist zugleich Datenausgang und Data-Ready. Wird RDY per Interrupt
+      ausgewertet, muss der MISO-Pin des Controllers auch als EXTI/Interrupt taugen —
+      oder die Firmware fragt das RDY-Bit im Statusregister ab. Mit DOUT_RDY_DEL lässt
+      sich die Zeit von der inaktiven SCLK-Flanke bis RDY high verlängern (S. 52).
+    source: "Datenblatt Tab. 7 Pin 28 und S. 52"
+  - topic: "50-/60-Hz-Unterdrückung und Takt"
+    note: >
+      Der interne Oszillator hat ±5 % Toleranz. Die Kerben der Sinc-/Post-Filter bei
+      50/60 Hz verschieben sich mit dem Takt — für hohe Netzbrummunterdrückung einen
+      genauen externen Takt (CLK, CLOCK_SOURCE = EXTERNAL/EXTERNAL_DIV4) verwenden.
+    source: "Datenblatt S. 49 (Clock) und S. 82 (CLK_SEL)"
+  - topic: "Layout"
+    note: >
+      Analog- und Digitalteil trennen, keine Digitalleitungen unter dem Bauteil, Takte
+      mit DGND schirmen und nie neben Analogeingängen führen; Analog-/Digitalleitungen
+      auf gegenüberliegenden Lagen nur rechtwinklig kreuzen. Alle benutzten
+      Analogeingänge nach AVSS entkoppeln, externe Referenz an REFINx(±) ebenso.
+    source: "Datenblatt S. 73 (Grounding and Layout)"
+
+sources:
+  - type: "datasheet"
+    reference: >
+      AD7124-8 8-Channel, Low Noise, Low Power, 24-Bit, Sigma-Delta ADC with PGA and
+      Reference, Analog Devices, Rev. F. Kennwerte Tab. 3 (S. 5–10), Timing Tab. 4
+      (S. 11), Abs. Max. Tab. 5 (S. 14), Pins Tab. 7 (S. 15–17), Versorgung und SPI
+      (S. 38), Referenz (S. 47), Takt/Leistungsmodi (S. 49), Digital Interface (S. 50),
+      Layout (S. 73), ADC_CONTROL (S. 82).
+last_updated: "2026-10-08"

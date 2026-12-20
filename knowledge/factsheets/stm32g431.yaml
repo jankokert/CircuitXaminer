@@ -1,0 +1,114 @@
+# CircuitXaminer – Factsheet: STM32G431 (Bestellschlüssel, Beschaltung, Takt)
+# ---------------------------------------------------------------------------
+# Bestellschlüssel (Pinzahl, Flash, Gehäuse, Temperaturbereich; Werte aus
+# knowledge/manufacturers/st.yaml), Entkopplung VDD/VDDA, Reset-Kondensator,
+# LSE/HSE. Kein extends: die STM32-Basis (stm32_base_power.yaml)
+# beschreibt die SMPS-Serie H5 und passt für den G4 nicht.
+# ---------------------------------------------------------------------------
+part_number: "STM32G431<pins><flash><package><temp>[<packing>]"
+part_options:                      # Bestellschlüssel, Kap. „Ordering information“
+  pins:
+    values_from: st.pins           # knowledge/manufacturers/st.yaml
+    only: ["K", "C", "R", "M", "V"]
+  flash:
+    values_from: st.flash
+    only: ["6", "8", "B"]
+  package:
+    values_from: st.package
+    only: ["I", "T", "U", "Y"]
+  temp:
+    values_from: st.temp
+    only: ["6", "3"]
+  packing:
+    values_from: st.packing
+category: "MCU (Arm Cortex-M4F), STM32G4-Serie"
+manufacturer: "STMicroelectronics"
+short_description: >
+  STM32G431 (Mainstream, 170 MHz, bis 128 KByte Flash). Erkannt werden die
+  Gehäuse UFBGA (I), LQFP (T), UFQFPN (U) und WLCSP (Y).
+factsheet_status: "am Datenblatt geprüft (DS12589 Rev 6)"
+sources:
+  - {note: "STM32G431 Datenblatt DS12589 Rev 6, S. 194 (Tab. 101, Ordering information scheme)"}
+last_updated: "2026-11-26"
+
+# --- Beschaltung (pin_circuit_check) --------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+  required_parts:
+    - id: "vdd_bypass"
+      on_pin: "VDD"
+      kind: "C"
+      role: "VDD-Entkopplung je Pin"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 100}
+      to_net: "VSS"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        Abb. 16: „n x 100 nF +1 x 4.7 μF“ an n × VDD; jedes Versorgungspaar ist mit
+        keramischen Kondensatoren nah am Pin zu entkoppeln.
+      sources: [{note: "STM32G431 Datenblatt DS12589 Rev 6, S. 68 (Abb. 16, Power supply scheme)"}]
+    - id: "vdda_bypass"
+      on_pin: "VDDA"
+      kind: "C"
+      role: "VDDA-Entkopplung"
+      value_display: "10nF"
+      value_si: 10.0e-9
+      tol: {down: 10, up: 1000}
+      to_net: "VSS"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Abb. 16: VDDA mit „10 nF +1 μF“ gegen VSSA (VREF+ mit 100 nF + 1 µF)."
+      sources: [{note: "STM32G431 Datenblatt DS12589 Rev 6, S. 68 (Abb. 16, Power supply scheme)"}]
+    - id: "nrst_cap"
+      on_pin: "RST"
+      kind: "C"
+      role: "Filterkondensator am Reset"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 100}
+      to_net: "VSS"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        NRST hat einen internen Pull-up (R_PU 25…55 kΩ, Tab. 57); Abb. 27 empfiehlt
+        0,1 µF als Filter gegen Störungen am Reset-Eingang.
+      sources: [{note: "STM32G431 Datenblatt DS12589 Rev 6, S. 116 (Tab. 57) und S. 117 (Abb. 27, Recommended NRST pin protection)"}]
+
+# --- Takt-Oszillatoren (oscillator_check) ------------------------------------
+oscillators:
+  - id: "LSE"
+    label: "LSE (32,768 kHz)"
+    in: "OSC32_IN"
+    out: "OSC32_OUT"
+    freq_min: 32768
+    freq_max: 32768
+    pin_capacitance: {in: 5.0e-12, out: 5.0e-12, note: "C_IO, typisch (Tab. 61, S. 111)"}
+    series_resistor: "forbidden"
+    gm_crit_max:
+      - {stage: "LSEDRV Low (00)", value: 0.5e-6}
+      - {stage: "LSEDRV Medium Low (01)", value: 0.75e-6}
+      - {stage: "LSEDRV Medium High (10)", value: 1.7e-6}
+      - {stage: "LSEDRV High (11)", value: 2.7e-6}
+    bypass: {input: "OSC32_IN", freq_max: 1.0e+6}
+    supply: ["VBAT", "VDD"]
+    justification: "Tab. 41: Gmcritmax je LSEDRV-Stufe; S. 102: „An external resistor is not required between OSC32_IN and OSC32_OUT and it is forbidden to add one.“ Externer Takt bis 1 MHz (S. 99)."
+    sources: [{note: "STM32G431 Datenblatt DS12589 Rev 6, S. 99 (fLSE_ext) und S. 102 (Tab. 41)"}]
+  - id: "HSE"
+    label: "HSE (4…48 MHz)"
+    in: "OSC_IN"
+    out: "OSC_OUT"
+    freq_min: 4.0e+6
+    freq_max: 48.0e+6
+    pin_capacitance: {in: 5.0e-12, out: 5.0e-12, note: "C_IO, typisch (Tab. 61, S. 111)"}
+    series_resistor: "allowed"
+    gm_crit_max:
+      - {stage: "HSE", value: 1.5e-3}
+    bypass: {input: "OSC_IN", freq_max: 48.0e+6}   # fHSE_ext 8…48 MHz (Range 1)
+    supply: ["VDD"]
+    justification: "S. 100: Quarz/Resonator 4…48 MHz, Tab. 40: Gm (Startup) max. 1,5 mA/V; REXT je nach Quarz (Abb. 21). Externer Takt an OSC_IN 8…48 MHz (S. 98)."
+    sources: [{note: "STM32G431 Datenblatt DS12589 Rev 6, S. 98 (fHSE_ext), S. 100 (Tab. 40), S. 101 (Abb. 21)"}]

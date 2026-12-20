@@ -1,0 +1,611 @@
+# CircuitXaminer – Factsheet: TPS388C06xxx-Q1 (6-kanaliger Supervisor + Window-Watchdog)
+# ---------------------------------------------------------------------------
+# Eigenständiger Factsheet (kein extends). Das Bauteil ist über I²C konfigurierbar;
+# die Schwellen kommen NICHT aus externen Widerständen, sondern aus OTP + Registern.
+# Prüfbar am Schaltplan ist deshalb die BESCHALTUNG: Versorgung, Pull-ups an den
+# drei Open-Drain-Ausgängen, der Adress-Widerstand an ADDR (nur ACHT zulässige
+# Werte!), der Pegel an WDE, dass jeder benutzte MON-Eingang im zulässigen
+# Fenster 0,2…5,5 V landet — und bei CONFIG_SOURCE = FACTORY_DEFAULT, dass die
+# MON-Beschaltung zu den Werkseinstellungen der Variante passt (`factory_configs:`).
+#
+# Variantenhinweis: „C06“ = 6 Monitorkanäle (MON2…MON7), „C04“ = 4 Kanäle — bei
+# der 4-Kanal-Variante heißen Pin 2 und 11 RS_3/RS_2 (Remote-Sense) statt MON6/MON7.
+# Die drei Ziffern danach (z.B. 001) sind der Ordering-Code, der die OTP-Schwellen
+# festlegt (Tab. 9-1/9-2). Dokumentiert ist nur 001; jeder andere Code ist eine
+# kundenspezifisch programmierte Variante (bei TI eigens zu bestellen, eigene Nummer,
+# Werte nicht öffentlich) — Abschnitt `factory_configs:` unten. Kanalzahl und Code sind
+# Optionen des Bestellschlüssels (Abb. 4-1); die Pin-Angaben unten gelten für 6 Kanäle.
+# Werte aus dem Datenblatt SNVSCH9 (April 2025).
+# ---------------------------------------------------------------------------
+part_number: "TPS388C0<channels><code>[<package>][<packing>][-<qual>]"
+part_options:                      # Bestellschlüssel, Abb. 4-1 + Tab. 9-1/9-2
+  channels:
+    meaning: "Anzahl der Spannungs-Monitorkanäle"
+    values:
+      "6": "6 Kanäle (MON2 … MON7)"
+      "4": "4 Kanäle; Pin 2 und 11 sind dann Remote-Sense RS_3/RS_2 statt MON6/MON7"
+    sources: [{cite: TPS388C0_datasheet, at: {figure: "4-1", page: 3}}]
+  code:
+    meaning: "Ordering-Code: OTP-Schwellen und Grundkonfiguration der Kanäle"
+    pattern: "[0-9]{3}"
+    values:
+      "001": "Werkseinstellung 001 (Tab. 9-1, 9-2) — einzige dokumentierte Variante"
+    sources:
+      - {cite: TPS388C0_datasheet, at: {figure: "4-1", page: 3}}
+      - {cite: TPS388C0_datasheet, at: {table: "9-1", page: 67}}
+  package:
+    values_from: ti.package        # knowledge/manufacturers/ti.yaml
+    only: ["RTE"]
+  packing:
+    values_from: ti.packing
+    only: ["R"]
+  qual:
+    values_from: ti.qual
+manufacturer: "Texas Instruments"
+category: "Spannungswächter (Multi-Channel Supervisor) mit Window-Watchdog, I²C"
+package: "RTE (WQFN-16, 3 mm × 3 mm, Exposed Pad)"
+datasheet: TPS388C0_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Sechs Fenster-Überwachungskanäle (MON2…MON7, je Über- und Unterspannung) plus
+  Window-Watchdog mit WDI/WDO/WDE, drei Open-Drain-Ausgänge (NIRQ, NRST, WDO) und
+  I²C-Konfiguration (Schwellen, Verzögerungen, Glitch-Filter, PEC/CRC). AEC-Q100
+  Grad 1, ASIL-B Hardware-Fähigkeit. Keine externen Teilerwiderstände für die
+  Schwellen nötig — die Genauigkeit ±6 mV gilt am MON-Pin selbst.
+factsheet_status: "KI-recherchiert, ungeprüft"
+scope: >
+  Beschaltung: Versorgung/Entkopplung, Pull-ups der Open-Drain-Ausgänge, ADDR-Widerstand,
+  WDE-Pegel, Eingangsfenster der MON-Pins; bei Werkseinstellung (FACTORY_DEFAULT) die
+  MON-Spannungen gegen die OTP-Schwellen der Variante (nur 001 dokumentiert). NICHT
+  geprüft werden kann eine per I²C geschriebene Konfiguration (Firmware).
+
+# --- Betriebsmodi ----------------------------------------------------------
+modes:
+  - mode_id: "WATCHDOG_ENABLE"
+    description: >
+      Window-Watchdog per Hardware freigeben oder sperren. WDE hoch = Watchdog läuft
+      (startet mit dem Start-up-Fenster), WDE niedrig = Watchdog gesperrt; ein Wechsel
+      auf niedrig wirkt sofort.
+    selection_mechanism: "Pegel am Pin WDE: fest nach VDD/GND gelegt oder vom Controller gesetzt"
+    # ENABLED/DISABLED sind die beiden Pegel aus dem Datenblatt. HOST_CONTROLLED ist
+    # Design-Intent (WDE hängt an einem Controller-Port, der Pegel kommt zur Laufzeit
+    # von außen) — kein eigener Zustand des Bausteins.
+    options: ["ENABLED", "DISABLED", "HOST_CONTROLLED"]
+  - mode_id: "CONFIG_SOURCE"
+    description: >
+      Woher die Konfiguration im Betrieb kommt (Schwellen, Kanalfreigabe, Zuordnung der
+      Fehler zu NIRQ/NRST, Watchdog-Fenster). FACTORY_DEFAULT: die Schaltung läuft mit
+      der Werkseinstellung der bestellten Variante, ohne einen einzigen I²C-Zugriff —
+      die Beschaltung der MON-Pins muss dann zu den OTP-Schwellen passen. I2C: die
+      Firmware schreibt die Register nach dem Hochlauf; die Schwellen stehen dann nicht
+      im Schaltplan. Design-Intent, kein Zustand des Bausteins.
+    selection_mechanism: "Bestellte Variante (Ordering-Code) bzw. Firmware"
+    options: ["FACTORY_DEFAULT", "I2C"]
+  - mode_id: "I2C_ADDRESS"
+    description: >
+      I²C-Adresse aus ACHT diskreten Widerstandswerten von ADDR nach GND. Der Pin
+      treibt 20 µA; nur die im Datenblatt gelisteten Werte ergeben eine definierte
+      Adresse.
+    selection_mechanism: "Widerstand ADDR -> GND (Tab. 6.5, siehe addr_straps)"
+    options: ["0x30", "0x31", "0x32", "0x33", "0x34", "0x35", "0x36", "0x37"]
+
+# --- WDE: Pegel am Steuereingang (config_pin_check) ------------------------
+# WDE ist KEIN Strap (kein einmal beim Reset gelesener Pin): der Pegel wirkt dauerhaft.
+# Topologisch liegt er fest auf High/Low (nach VDD/GND, direkt oder über einen Pull)
+# oder kommt vom Controller. Kein interner Pull: offen ist der Pegel undefiniert
+# (presence: required). Hängt WDE an einem aktiven Bauteil (MCU-Port, ggf. über einen
+# Serienwiderstand), entspricht das dem Design-Intent HOST_CONTROLLED — auch mit
+# zusätzlichem Pull, der nur den Pegel bis zur Initialisierung des Ports festlegt.
+mode_straps:
+  - sets_mode: "WATCHDOG_ENABLE"
+    pin_kind: "level"
+    presence: "required"
+    straps: {EN: ["WDE"]}
+    encoding:
+      ENABLED:         {EN: high}
+      DISABLED:        {EN: low}
+      HOST_CONTROLLED: {EN: driven}
+    criticality: "FIX"
+    sources:
+      - {cite: TPS388C0_datasheet, at: {section: "7.4.8"}}
+
+# --- Werkseinstellungen (monitor_threshold_check) ---------------------------
+# Was das Bauteil nach dem Laden des OTP ohne jeden I²C-Zugriff tut. Gewählt über die
+# Bestellschlüssel-Option `code`; geprüft nur bei CONFIG_SOURCE = FACTORY_DEFAULT.
+# Schwellen gelten AM PIN (der interne, getrimmte Teiler ist eingerechnet, Abschnitt
+# 7.4.3); ein externer Teiler verschiebt die Auslösepunkte auf der Schiene um 1/k.
+#
+# NICHT dokumentiert ist, welche Kanäle überwacht werden und melden: MON_CH_EN,
+# IEN_UVHF/IEN_OVHF und AMSK_ON stehen mit „Reset = 0xXX“ (aus dem OTP) im Datenblatt,
+# Tab. 9-2 nennt für 001 keine Werte. Angenommen ist, dass alle sechs Kanäle aktiv sind
+# und bei Unterspannung melden (`channels_enabled_assumed`) — ein freier oder auf Masse
+# gelegter MON-Pin meldet dann voraussichtlich dauerhaft Unterspannung. Belege für die
+# Annahme (`evidence`) und die Register, deren Lesen sie am Muster klärt
+# (`verify_registers`), stehen im Satz unten. Wie ein OFFENER MON-Pin liegt, ist nicht
+# spezifiziert (kein interner Pull-down genannt; der Eingangsstrom von bis zu 20 µA bei
+# 5 V spricht für einen internen Teiler nach Masse).
+factory_configs:
+  option: "code"                         # Bestellschlüssel-Option, die den Satz wählt
+  mode: "CONFIG_SOURCE"                  # Design-Intent in project.cix …
+  when: "FACTORY_DEFAULT"                # … bei dem die Werte unten gelten
+  undocumented: >
+    Andere Ordering-Codes sind kundenspezifisch programmiert (bei TI eigens bestellt,
+    eigene Teilenummer); ihre Werte sind nicht veröffentlicht.
+  sets:
+    "001":
+      orderable: "TPS388C06001RTER-Q1"
+      requires: {channels: "6"}          # Tab. 9-1 gilt für TPS388C06-Q1
+      channels_enabled_assumed: true
+      evidence:
+        - >
+          7.4.2 / Tab. 7-2: AMSK_ON maskiert UV/OV nur, bis die Schiene die OFF-Schwelle
+          überschreitet oder SEQ_TOUT abläuft; danach gelten IEN_UVHF/IEN_OVHF. Eine
+          Ausnahme für Kanäle unter der OFF-Schwelle nennt das Datenblatt nicht, OFF_STAT
+          (0x32) ist reiner Status.
+        - >
+          Schwesterbausteine gleicher Architektur (TPS38800-Q1/TPS388R0-Q1 SNVSCB5B und
+          TPS389006-Q1, je 7.4.3.2): ein Kanal unter der OFF-Schwelle braucht im ACTIVE-
+          Zustand einen abgeschalteten UV-Interrupt, sonst „false UV violations“.
+        - >
+          TI-Konvention der Bestelltabellen: bei TPS388R0/TPS38800 stehen nicht genutzte
+          Kanäle in Tab. 9-1 als „N/A“, Tab. 9-2 hat eine Spalte „Reporting exclusions“.
+          Beim TPS388C06001 hat Tab. 9-1 Werte für alle sechs Kanäle, eine solche Spalte
+          fehlt.
+      verify_registers:                  # Bank 1 (BANK_SEL 0xF0 = 1), nur lesen — klärt die Annahmen
+        - {name: "MON_CH_EN", addr: "0x1E", klärt: "welche Kanäle überwacht werden"}
+        - {name: "IEN_UVHF", addr: "0x13", klärt: "Unterspannung meldet je Kanal"}
+        - {name: "IEN_OVHF", addr: "0x15", klärt: "Überspannung meldet je Kanal"}
+        - {name: "FC_LF[2…7]", addr: "0x35/0x45/0x55/0x65/0x75/0x85", klärt: "welche Kanalfehler NRST ziehen"}
+        - {name: "AMSK_ON", addr: "0xA1", klärt: "Auto-Mask beim Hochlauf je Kanal"}
+        - {name: "SEQ_TOUT", addr: "0xA5/0xA6", klärt: "Dauer der Auto-Mask (Tab. 9-2: 25 ms)"}
+        - {name: "IEN_VENDOR", addr: "0x1D", klärt: "Watchdog-Fehler an NIRQ/NRST"}
+        - {name: "VMON_MISC", addr: "0x11", klärt: "WDO_DLY: wie lange WDO Low bleibt"}
+      scaling: 4                         # 4×-Bereich: Schwellen 0,8…5,5 V in 20-mV-Schritten
+      debounce_us: 102.4                 # Glitch-Filter OV/UV HF
+      monitors:                          # Fenster am Pin [V]; outputs = welche Ausgänge ein Fehler zieht
+        MON2: {uv: 3.00, ov: 3.60, outputs: [NIRQ]}
+        MON3: {uv: 1.08, ov: 1.30, outputs: [NIRQ]}
+        MON4: {uv: 1.60, ov: 1.98, outputs: [NIRQ]}
+        MON5: {uv: 0.90, ov: 1.10, outputs: [NIRQ]}
+        MON6: {uv: 1.60, ov: 1.98, outputs: [NIRQ]}
+        MON7: {uv: 2.72, ov: 3.60, outputs: [NIRQ, NRST]}
+      watchdog:
+        close_ms: 10
+        open_ms: 188
+        startup_multiplier: 0            # Startfenster = (0+1)·(close+open), Gl. 2
+        max_violations: 1                # der erste Fehler setzt WDO
+        fault_outputs: [WDO, NIRQ]       # NICHT NRST: ein Watchdog-Fehler resettet den Controller nicht selbst
+        wdi_min_pulse_us: 32             # 7.4.9
+      seq_timeout_ms: 25                 # Auto-Mask nach dem Hochlauf
+      reset_delay_ms: 20                 # t_D, NRST nach Rückkehr ins Fenster
+      bist: "beim Einschalten (POR)"
+      pec: false
+      i2c_pullup_v: 3.3
+      sources:
+        - {cite: TPS388C0_datasheet, at: {table: "9-1", page: 67}}
+        - {cite: TPS388C0_datasheet, at: {table: "9-2", page: 67}}
+        - {cite: TPS388C0_datasheet, at: {section: "7.4.2"}}
+        - {cite: TPS388C0_datasheet, at: {section: "7.4.9"}}
+
+# --- ADDR: wertkodierter Strap (config_pin_check) --------------------------
+# Eigene Toleranzklasse: ACHT feste Stützstellen, jede mit eigenem Fenster, jede
+# steht für eine I²C-Adresse. Der Pin treibt 20 µA; das Bauteil misst also die
+# Spannung über dem Widerstand. Ein Wert ZWISCHEN zwei Fenstern (z.B. der
+# E-Reihen-Gewohnheitswert 10 kΩ) ergibt keinen definierten Zustand — das fällt
+# an einem Labormuster oft nicht auf und erst in der Serie.
+#
+# Fenster: Faktor 1.05, also ±5 % (Konvention wie bei `required_parts`: min = Wert/down,
+# max = Wert*up). Mehr geht nicht — die engsten Nachbarn 69k8 und 80k6 liegen nur 15 %
+# auseinander, ab ca. 1.08 überlappen ihre Fenster. Der Checker prüft das selbst und
+# meldet eine zu weit gesetzte Toleranz.
+value_straps:
+  - sets_mode: "I2C_ADDRESS"
+    component: {kind: "R", pin: "ADDR", to: "GND"}
+    tol: 1.05
+    criticality: "FIX"
+    justification: >
+      Tab. in 6.5 „I2C ADDR (Hex format)": acht diskrete Widerstandswerte von ADDR
+      nach GND ergeben die Adressen 0x30…0x37. I_ADDR = 20 µA, die Pin-Spannung ist
+      also R × 20 µA (0,107 V … 1,612 V, Abs. Max. des Pins 2 V).
+    encoding:
+      "0x30": {value_si: 5360.0,  value_display: "5k36", v_addr: "0,107 V"}
+      "0x31": {value_si: 16200.0, value_display: "16k2", v_addr: "0,324 V"}
+      "0x32": {value_si: 26700.0, value_display: "26k7", v_addr: "0,534 V"}
+      "0x33": {value_si: 37400.0, value_display: "37k4", v_addr: "0,748 V"}
+      "0x34": {value_si: 47500.0, value_display: "47k5", v_addr: "0,950 V"}
+      "0x35": {value_si: 59000.0, value_display: "59k0", v_addr: "1,180 V"}
+      "0x36": {value_si: 69800.0, value_display: "69k8", v_addr: "1,396 V"}
+      "0x37": {value_si: 80600.0, value_display: "80k6", v_addr: "1,612 V"}
+    sources:
+      - {cite: TPS388C0_datasheet, at: {section: "6.5 Electrical Characteristics", page: 8}}
+
+# --- Zulässige Pin-Spannungen (pin_range_check) ----------------------------
+# Maschinenlesbar, anders als der Freitext in `pins[].voltage_current_limits`.
+# Der Checker holt die anliegende Spannung aus der Teiler-Erkennung bzw. aus einem
+# Netznamen mit Spannungsangabe und vergleicht.
+pin_voltage_ranges:
+  - pins: ["MON*"]
+    min_v: 0.2
+    max_v: 5.5
+    criticality: "FIX"
+    justification: >
+      Tab. 6.5: V_MONX 0,2 V … 5,5 V. Unterhalb davon liegt die OFF-Schwelle
+      (MON_OFF 140…215 mV): der Kanal steht auf „Schiene aus“; die Auto-Mask gibt seine
+      Interrupts spätestens nach SEQ_TOUT frei (7.4.2), ein aktivierter Kanal meldet
+      dann Unterspannung. Oberhalb 5,5 V verlässt der
+      Pin den Betriebsbereich (Abs. Max. 6 V).
+    sources:
+      - {cite: TPS388C0_datasheet, at: {section: "6.5", page: 7}}
+  - pins: ["ADDR"]
+    min_v: 0.0
+    max_v: 1.8
+    criticality: "FIX"
+    justification: "Tab. 6.3: ADDR 0…1,8 V (Abs. Max. 2 V — der einzige Pin unter 6 V)."
+
+# --- Spannungsversorgung ---------------------------------------------------
+power_rails:
+  - rail_id: "VDD"
+    nominal_voltage: "2,6 V … 5,5 V"
+    tolerance: "Betriebsbereich; UVLO steigend 2,67…2,81 V, fallend 2,48…2,6 V"
+    sequencing_note: >
+      VDD muss für mindestens die Start-up-Zeit (t_BIST) über UVLO liegen, bevor das
+      Bauteil voll funktionsfähig ist. Power-on-Reset-Schwelle V_POR = 1,65 V.
+    bypass_recommendation:
+      value: "100nF … 1uF"
+      criticality: "RANGE"
+      justification: >
+        Abschnitt 8.3.1: „good analog practice to place a 0.1µF to 1µF capacitor
+        between the VDD pin and the GND pin"; Abschnitt 7.4.1 stellt ausdrücklich klar,
+        dass ein Eingangskondensator NICHT erforderlich ist („An input supply capacitor
+        is not required for this device"). Deshalb RANGE, nicht FIX.
+      quantity_per_pin: 1
+
+# --- Pin-Liste -------------------------------------------------------------
+# Pin-Nummern nach Tab. 5-1. Die Namen in Klammern gelten für die 4-Kanal-Variante.
+pins:
+  - pin_numbers: ["1"]
+    name: "MON3"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: >
+      Überwachungseingang Kanal 3, direkt an die zu überwachende Schiene oder über
+      einen Teiler. Ungenutzt: Kanal per I²C abschalten, sonst meldet er dauerhaft
+      Unterspannung.
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6 V"
+      typ_operating_voltage: "0,2 V … 5,5 V (Messfenster), Pin-Bereich 0 … 5,5 V"
+      max_current: "I_MON typ. 20 µA bei V_MON = 5 V"
+  - pin_numbers: ["2"]
+    name: "MON6"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: "Überwachungseingang Kanal 6 (4-Kanal-Variante: RS_3, Remote-Sense zu Kanal 3)"
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6 V (als RS_3: −0,2 V … 0,2 V!)"
+      typ_operating_voltage: "0,2 V … 5,5 V"
+  - pin_numbers: ["3"]
+    name: "MON4"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: "Überwachungseingang Kanal 4"
+    voltage_current_limits: {abs_max_voltage: "−0,3 V … 6 V", typ_operating_voltage: "0,2 V … 5,5 V"}
+  - pin_numbers: ["4"]
+    name: "MON5"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: "Überwachungseingang Kanal 5"
+    voltage_current_limits: {abs_max_voltage: "−0,3 V … 6 V", typ_operating_voltage: "0,2 V … 5,5 V"}
+  - pin_numbers: ["5"]
+    name: "WDO"
+    pin_type: "OCOL"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "CONDITIONAL"
+    connection_type: >
+      Open-Drain-Ausgang „Watchdog-Fehler“, aktiv low. BRAUCHT einen externen Pull-up
+      (1…100 kΩ) auf die gewünschte Schnittstellenspannung — ohne ihn kann der Pin nur
+      nach Masse ziehen und den High-Zustand nie darstellen. R_DS(on) 12…17 Ω.
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6 V"
+      max_current: "±10 mA (Abs. Max.), ±5 mA empfohlen"
+  - pin_numbers: ["6", "17"]
+    name: "GND"
+    pin_type: "GND"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      Pin 6 = Signalmasse, Pin 17 = Exposed Pad (ebenfalls Masse). Beide anschließen;
+      das Pad trägt die Verlustleistung (R_thJC(bot) 3,9 K/W gegenüber 53,4 K/W nach Luft).
+  - pin_numbers: ["7"]
+    name: "WDI"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "CONDITIONAL"
+    connection_type: >
+      Watchdog-Trigger vom Controller. Muss beschaltet sein, wenn WATCHDOG_ENABLE
+      nicht DISABLED ist — ein offener WDI löst dauerhaft Watchdog-Fehler aus.
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6 V"
+      typ_operating_voltage: "low ≤ 0,24·VDD; high ≥ 0,55·VDD (VDD > 4,5 V) bzw. ≥ 0,60·VDD (VDD < 4,5 V)"
+  - pin_numbers: ["8"]
+    name: "VDD"
+    pin_type: "PWR"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "Versorgung, siehe power_rails"
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6 V"
+      typ_operating_voltage: "2,6 V … 5,5 V"
+      max_current: "I_DD 1,55 mA typ., 2 mA max."
+  - pin_numbers: ["9"]
+    name: "NRST"
+    pin_type: "OCOL"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      Open-Drain-Reset, aktiv low, mit externem Pull-up 1…100 kΩ. Besonderheit: das
+      Bauteil ÜBERWACHT den Pin — wird NRST von außen gegen den erwarteten Zustand
+      gezogen, löst der Fehler NRST_MISMATCH aus. Für „logisch high“ muss der Pin
+      0,6·VDD überschreiten.
+  - pin_numbers: ["10"]
+    name: "MON2"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: >
+      Überwachungseingang Kanal 2. Wird die eigene Versorgung überwacht, darf der Pin
+      laut Abschnitt 7.4.3 direkt an VDD (ohne Teiler).
+    voltage_current_limits: {abs_max_voltage: "−0,3 V … 6 V", typ_operating_voltage: "0,2 V … 5,5 V"}
+  - pin_numbers: ["11"]
+    name: "MON7"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "OPTIONAL"
+    connection_type: "Überwachungseingang Kanal 7 (4-Kanal-Variante: RS_2, Remote-Sense zu Kanal 2)"
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6 V (als RS_2: −0,2 V … 0,2 V!)"
+      typ_operating_voltage: "0,2 V … 5,5 V"
+  - pin_numbers: ["12"]
+    name: "WDE"
+    pin_type: "CONFIG"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      Watchdog-Freigabe. Definierten Pegel vorgeben (fest nach VDD/GND oder
+      Controller-Port). Schwellen sind ABSOLUT, nicht versorgungsbezogen:
+      low ≤ 0,36 V, high ≥ 1,26 V.
+    schematic_comment_hint: >
+      Fest auf VDD gelegt heißt: der Watchdog lässt sich per Hardware nicht mehr
+      anhalten (Debug/Flashen). Das gehört als Kommentar an den Schaltplan.
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6 V"
+      typ_operating_voltage: "0 V … 5,5 V"
+  - pin_numbers: ["13"]
+    name: "NIRQ"
+    pin_type: "OCOL"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "CONDITIONAL"
+    connection_type: >
+      Open-Drain-Interrupt, aktiv low, gelatcht, mit externem Pull-up 1…100 kΩ.
+      Wired-OR mit anderen Open-Drain-Quellen zulässig.
+  - pin_numbers: ["14"]
+    name: "ADDR"
+    pin_type: "CONFIG"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: >
+      I²C-Adresswahl über einen Widerstand nach GND — NUR die acht Werte aus
+      `addr_straps` sind zulässig.
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 2 V"     # deutlich niedriger als alle anderen Pins!
+      typ_operating_voltage: "0 V … 1,8 V"
+      max_current: "I_ADDR 20 µA (Quellenstrom des Pins)"
+  - pin_numbers: ["15"]
+    name: "SDA"
+    pin_type: "OCOL"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "I²C-Daten, Open Drain, externer Pull-up auf die Bus-Spannung (10 kΩ empfohlen)"
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6 V"
+      typ_operating_voltage: "0 V … 5,5 V"
+      max_current: "V_OL 0,4 V bei I_OL = 5 mA"
+  - pin_numbers: ["16"]
+    name: "SCL"
+    pin_type: "I"
+    applies_in_modes: ["ALL"]
+    connection_requirement: "MANDATORY"
+    connection_type: "I²C-Takt, Open Drain, externer Pull-up auf die Bus-Spannung (10 kΩ empfohlen)"
+    voltage_current_limits:
+      abs_max_voltage: "−0,3 V … 6 V"
+      typ_operating_voltage: "0 V … 5,5 V"
+
+# --- I²C-Bus (bus_interfaces.py -> interface_check.check_buses) -------------
+# Der Bus gehört nicht diesem Baustein allein: die Pull-ups liegen an der BUS-Spannung
+# (im Board A DVDD des STM32, nicht das VDD des Supervisors). Deshalb nicht `required_parts`
+# mit fester `to_net`, sondern ein Bus-Anschluss — geprüft wird je Bus, das Fenster ist
+# die Schnittmenge aller Teilnehmer.
+bus_interfaces:
+  - protocol: "i2c"
+    role: "target"
+    pins: {SCL: "SCL", SDA: "SDA"}
+    pullup:
+      value_si_min: 1000.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: >
+        Abschnitt 7.4.6: „Both SCL and SDA pins need an external pull up resistance to
+        supply voltage (10kΩ recommended).“ Untergrenze aus V_OL 0,4 V bei I_OL = 5 mA
+        (Tab. 6.5): bei 5,5 V ≥ 1 kΩ. Bis 1 MHz spezifiziert; bei hohen Taktraten oder
+        Buskapazität nahe C_B = 400 pF muss der Pull-up kleiner werden.
+    bus_capacitance_max: 400.0e-12
+    sources:
+      - {cite: TPS388C0_datasheet, at: {section: "7.4.6", page: 19}}
+      - {cite: TPS388C0_datasheet, at: {section: "6.5 I2C Electrical Specifications", page: 8}}
+
+# --- Beschaltung (pin_circuit_check) --------------------------------------
+power_topology:
+  applies_in_mode: "ALLE"
+
+  connectivity_rules:
+    - id: "EXP_GND"
+      require_same_net: ["ExP", "GND"]
+      criticality: "FIX"
+      justification: "Tab. 5-1, Pin 17: „Exposed power ground pad“ — gehört auf Masse."
+      sources:
+        - {cite: TPS388C0_datasheet, at: {table: "5-1", page: 5}}
+    - id: "ADDR_CONNECTED"
+      require_connected: "ADDR"
+      criticality: "FIX"
+      justification: >
+        Ohne Widerstand nach GND ist die I²C-Adresse nicht definiert; der Pin treibt
+        20 µA und läuft offen bis an seine Abs.-Max.-Grenze von 2 V.
+    - id: "WDE_CONNECTED"
+      require_connected: "WDE"
+      criticality: "FIX"
+      justification: >
+        Abschnitt 7.4.8: WDE gibt den Watchdog frei bzw. sperrt ihn. Die Schwellen sind
+        absolut (low ≤ 0,36 V, high ≥ 1,26 V); ein offener Pin ist undefiniert.
+
+  required_parts:
+    - id: "vdd_bypass"
+      on_pin: "VDD"
+      kind: "C"
+      role: "VDD-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 1, up: 10}             # 0,1 µF … 1 µF laut Abschnitt 8.3.1
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        Abschnitt 8.3.1: 0,1 µF … 1 µF zwischen VDD und GND. Laut 7.4.1 nicht zwingend,
+        aber empfohlen — Level deshalb RANGE.
+      sources:
+        - {cite: TPS388C0_datasheet, at: {section: "8.3.1", page: 65}}
+    - id: "nrst_pullup"
+      on_pin: "NRST"
+      kind: "R"
+      to_net: "VDD"       # Datenblatt-Bezug; eine andere Schnittstellenschiene ist zulässig
+      role: "Pull-up Open-Drain-Reset"
+      value_display: "10K0"
+      value_si: 10000.0
+      tol: {down: 10, up: 10}            # 1 kΩ … 100 kΩ
+      # Pull-up an einer anderen Schiene als VDD: Spannung passt, wenn der High-Pegel
+      # erkannt wird (> 0,6·VDD, Abschnitt 7.4.4) und der Pin nicht überlastet wird
+      # (abs. max. 6 V) -> HINWEIS „andere Schiene“ statt FEHLER.
+      other_rail:
+        min_ratio: 0.6
+        max: 6.0
+        note: >
+          Schaltet diese Schiene unabhängig von VDD ab oder läuft sie später hoch, folgt NRST
+          nicht dem Sollzustand des Bausteins — der meldet das als NRST_MISMATCH.
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: >
+        Abschnitt 7.4.4: „NRST is an open-drain output that must be pulled up through a
+        1kΩ to 100kΩ pullup resistor." Ohne Pull-up bleibt der Reset dauerhaft aktiv.
+      sources:
+        - {cite: TPS388C0_datasheet, at: {section: "7.4.4", page: 18}}
+    - id: "nirq_pullup"
+      on_pin: "NIRQ"
+      kind: "R"
+      to_net: "VDD"       # Datenblatt-Bezug; eine andere Schnittstellenschiene ist zulässig
+      role: "Pull-up Open-Drain-Interrupt"
+      value_display: "10K0"
+      value_si: 10000.0
+      tol: {down: 10, up: 10}
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: "Abschnitt 7.4.5 + Tab. 6.3: Open Drain, R_UP 1…100 kΩ."
+      sources:
+        - {cite: TPS388C0_datasheet, at: {section: "7.4.5", page: 19}}
+    - id: "wdo_pullup"
+      on_pin: "WDO"
+      kind: "R"
+      to_net: "VDD"       # Datenblatt-Bezug; eine andere Schnittstellenschiene ist zulässig
+      role: "Pull-up Open-Drain-Watchdog-Ausgang"
+      value_display: "10K0"
+      value_si: 10000.0
+      tol: {down: 10, up: 10}
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: >
+        Tab. 6.3: R_UP 1…100 kΩ für die Open-Drain-Konfiguration; die Kennwerte in 6.5
+        sind ausdrücklich mit „WDO Rpullup = 10kΩ to VDD“ spezifiziert. Ein WDO ohne
+        Pull-up kann nur nach Masse ziehen — der High-Zustand („kein Watchdog-Fehler“)
+        entsteht nie, eine nachgeschaltete Stufe wird nie angesteuert.
+      sources:
+        - {cite: TPS388C0_datasheet, at: {section: "6.3", page: 6}}
+        - {cite: TPS388C0_datasheet, at: {section: "6.5", page: 7}}
+
+# --- Signalklassen (mcu_pin_multiplexing_check) ----------------------------
+signal_classes:
+  - pins: ["MON*"]
+    signal_class: "analog_in"
+    note: "Fenster-Überwachungseingänge, Messbereich 0,2…5,5 V."
+  - pins: ["ADDR"]
+    signal_class: "analog_in"
+    note: "Adresswahl über Widerstand, der Pin misst die Spannung seines 20-µA-Stroms."
+  - pins: ["SCL", "SDA", "NIRQ", "NRST", "WDO", "WDI", "WDE"]
+    signal_class: "digital"
+
+# --- Erfahrungs-/Freiheitsgradnotizen --------------------------------------
+experience_notes:
+  - topic: "ADDR verträgt nur 2 V"
+    note: >
+      ADDR ist der einzige Pin mit einer Abs.-Max.-Grenze von 2 V statt 6 V. Ein
+      versehentlicher Strap nach VDD (3,3 V oder 5 V) zerstört ihn. Der Pin will
+      ausschließlich einen Widerstand nach GND sehen.
+    source: "Datenblatt Tab. 6.1/6.3"
+  - topic: "Zwischenwerte an ADDR"
+    note: >
+      Die acht Widerstandswerte definieren Spannungsfenster (R × 20 µA). Ein gängiger
+      E-Reihen-Wert wie 10 kΩ liegt zwischen den Fenstern für 0x30 (5,36 k) und 0x31
+      (16,2 k) und ergibt keine definierte Adresse — das Bauteil antwortet dann je nach
+      Exemplar und Temperatur auf die eine oder die andere. Das fällt im Labor an einem
+      Muster oft nicht auf und erst in der Serie.
+    source: "Datenblatt 6.5, ADDR-Tabelle"
+  - topic: "Ungenutzte MON-Kanäle"
+    note: >
+      Ein offener MON-Eingang liegt unter der OFF-Schwelle (140…215 mV) und steht auf
+      „Schiene aus“. Die Auto-Mask (AMSK_ON) hält seine Interrupts nur bis SEQ_TOUT
+      zurück; danach meldet ein aktivierter Kanal Unterspannung. Unkritisch ist das nur,
+      wenn der Kanal per I²C deaktiviert bzw. sein Interrupt maskiert ist — beides ist
+      Firmware. Mit der Werkseinstellung 001 sind voraussichtlich alle sechs Kanäle aktiv
+      (nicht dokumentiert, Belege unter `factory_configs`), MON7 zieht zusätzlich NRST: ein
+      offener MON7 hielte den Reset dauerhaft. Im
+      Schaltplan gehört deshalb ein Kommentar an den offenen Pin, sonst ist später nicht
+      unterscheidbar, ob der Kanal bewusst frei blieb oder vergessen wurde.
+    source: "Datenblatt 6.5 (MON_OFF), 7.4.2 (Auto-Mask)"
+  - topic: "Teiler vor dem MON-Eingang"
+    note: >
+      Das Bauteil braucht für seine Schwellen KEINE externen Teiler — die Genauigkeit
+      ±6 mV gilt am Pin. Ein Teiler wird nur gebraucht, wenn die Schiene über 5,5 V
+      liegt, und verschlechtert die Genauigkeit um seine eigene Toleranz. Rechenprobe
+      immer gegen das Fenster 0,2…5,5 V: fällt die geteilte Spannung darunter, meldet
+      der Kanal dauerhaft „aus“, ohne dass ein Fehler erkennbar wäre.
+    source: "Datenblatt 7.4.3, 6.5 (V_MONX 0,2…5,5 V)"
+  - topic: "NRST_MISMATCH"
+    note: >
+      NRST ist Ein- UND Ausgang: das Bauteil prüft, ob der Pin dem eigenen Sollzustand
+      folgt. Zieht eine andere Quelle (Programmieradapter, zweiter Supervisor) NRST
+      gegen den Sollzustand, wird das als Fehler gemeldet. Wired-OR auf NRST ist also
+      nicht beliebig — anders als bei NIRQ, wo es ausdrücklich erlaubt ist.
+    source: "Datenblatt 7.4.4"
+
+sources:
+  - type: "datasheet"
+    reference: >
+      TPS388C0x-Q1 Multichannel Overvoltage and Undervoltage I2C Programmable Voltage
+      Supervisor and Monitor with Window Watchdog, Texas Instruments, SNVSCH9,
+      April 2025. Pinbelegung Tab. 5-1 (S. 5), Grenzwerte 6.1/6.3 (S. 6), Kennwerte
+      inkl. ADDR-Tabelle 6.5 (S. 7–8), Feature-Beschreibung 7.4 (S. 18 ff.),
+      Versorgungsempfehlung 8.3.1 (S. 65).
+last_updated: "2026-09-25"

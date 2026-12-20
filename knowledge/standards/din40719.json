@@ -1,0 +1,27 @@
+{
+  "name": "din40719",
+  "title": "DIN 40719 — Kennbuchstaben für Betriebsmittel (Bauteilkennzeichnung)",
+  "description": "Kundenübergreifende Zuordnung Kennbuchstabe (RefDes-Präfix) -> grobe Bauteilklasse. Eine Library-Konvention verweist per 'refdes_standard' hierauf und trägt in ihrem eigenen 'refdes_kind' nur noch Ergänzungen/Abweichungen. 'kind' ist die Klasse, mit der Importer, Renderer und Checker arbeiten; 'standard_type' ist die lesbare Typbezeichnung. Mehrbuchstabige Präfixe (LT) werden als Ganzes nachgeschlagen (RefDes-Präfix = alle Buchstaben vor der ersten Ziffer).",
+  "source": "Firmenrichtlinie 'Bauteilkennzeichnung nach DIN 40719' (Aufschlüsselung der Positionsangaben in den Stücklisten, in Anlehnung an DIN 40719)",
+  "letters": {
+    "R":  {"kind": "R",       "standard_type": "Resistor",               "description": "Widerstände, Thermistoren, Varistoren, Potentiometer, Trimmer"},
+    "C":  {"kind": "C",       "standard_type": "Capacitor",              "description": "Kondensatoren"},
+    "N":  {"kind": "IC",      "standard_type": "Analog IC",              "description": "Analoge und gemischt analog/digitale Bausteine: Operationsverstärker, AD-/DA-Wandler, Schalt- und Spannungsregler"},
+    "V":  {"kind": "SEMI",    "standard_type": "Discrete Semiconductor", "description": "Halbleiter: Dioden, Transistoren, Thyristoren, Triacs, Zenerdioden, Gleichrichter, Referenzdioden"},
+    "B":  {"kind": "SENSOR",  "standard_type": "Sensor",                 "description": "Umsetzer nichtelektrischer in elektrische Größen: Thermozellen, Sensoren, Hallsonden, Dehnungsmessstreifen"},
+    "L":  {"kind": "L",       "standard_type": "Inductor",               "description": "Induktivitäten (Drosselspulen), Ferrite"},
+    "Z":  {"kind": "OSC",     "standard_type": "Filter",                 "description": "Filter: Funkentstör- und Funkenlöscheinrichtungen, passive und aktive Filter, Quarze/Resonatoren (kind OSC: Quarz ist der häufigste Fall; Z-Teile mit Henry-Wert ohne Frequenz – Drosseln/Übertrager – stuft der Import als kind L ein: build_l1_edif.refine_kind)"},
+    "D":  {"kind": "IC",      "standard_type": "Digital IC",             "description": "Rein digitale Bausteine: Speicher (RAM, EPROM, EEPROM), Logik, Mikrocontroller"},
+    "U":  {"kind": "IC",      "standard_type": "Converter",              "description": "Umsetzer elektrischer in andere elektrische Größen"},
+    "K":  {"kind": "RELAY",   "standard_type": "Relay",                  "description": "Relais (auch Reedrelais)"},
+    "F":  {"kind": "FUSE",    "standard_type": "Fuse",                   "description": "Schutzeinrichtungen: Sicherungen, Sicherungshalter"},
+    "G":  {"kind": "SUPPLY",  "standard_type": "Power Supply",           "description": "Stromversorgungen: Batterien, Akkus"},
+    "X":  {"kind": "CONN",    "standard_type": "Connector",              "description": "Klemmen, Stecker, Buchsen, Klemm-/Stift-/Buchsenleisten, Lötstifte, Steckhülsen"},
+    "J":  {"kind": "MECH",    "standard_type": "Mechanical",             "description": "Mechanische Teile: Befestigung (Schrauben, Muttern, Scheiben), Kühlkörper, Isolierscheiben, Wärmeleitpaste, Kleber, Kabelbinder, Beschriftung"},
+    "S":  {"kind": "SWITCH",  "standard_type": "Switch",                 "description": "Schalter, Taster"},
+    "T":  {"kind": "TRAFO",   "standard_type": "Transformer",            "description": "Transformatoren"},
+    "P":  {"kind": "DISPLAY", "standard_type": "Indicator",              "description": "LED, LCD, Lampen; analog, binär und digital anzeigende und registrierende Messgeräte"},
+    "W":  {"kind": "WIRE",    "standard_type": "Wire/Jumper",            "description": "Übertragungswege: Schaltdrähte, Kabel, Kabelsätze, Jumper"},
+    "LT": {"kind": "PCB",     "standard_type": "PCB",                    "description": "Leiterplatte (gebohrt)"}
+  }
+}

@@ -1,0 +1,453 @@
+# CircuitXaminer – Literatur-Katalog (Zitierschlüssel -> Dokument). Analog zu einer
+# LaTeX-.bib: Factsheets/Reports zitieren NUR den Key (z.B. AN5711) plus einen
+# menschlichen Locator (Kapitel/Fig./Tabelle/Seite).
+#
+# Die PDFs liegen NICHT im Repo (*.pdf gitignored). Dokumente mit Online-Quelle liegen im
+# Cache des Benutzers (Standard %LOCALAPPDATA%\CircuitXaminer\library), Pfad abgeleitet:
+#   <Cache>/<Art im Plural>/<name>_Rev-<rev>.pdf   z.B. datasheets/TLV803E_Rev-J.pdf
+# (Normen _Ed-<Ausgabe>, ohne rev das Datum). Dokumente ohne Online-Quelle (policy: manual)
+# liegen lokal unter knowledge/ an ihrem `file:`. Bestand prüfen bzw. vorhandene PDFs per
+# sha256 einsortieren (capabilities/literature/doclibrary.py, docs/literatur-verwaltung-konzept.md):
+#   .venv\Scripts\python.exe capabilities\literature\doclibrary.py status
+#   .venv\Scripts\python.exe capabilities\literature\doclibrary.py adopt <Ordner>
+#
+# Felder je Eintrag:
+#   name         – Grundname für den Dateinamen im Cache (Datenblatt: MPN-Grundname)
+#   title/publisher/doc_id/rev/date/type – Anzeige/Herkunft; rev (sonst date) bildet den
+#                  Revisionsteil des Dateinamens. date = Ausgabedatum (JJJJ-MM[-TT]).
+#                  type u.a. datasheet, application_note, reference_schematic, standard,
+#                  schematic / assembly_drawing (Projektunterlagen eines Boards).
+#   short        – optional: kurzer Anzeigename (Navigator, Menüs) statt des Schlüssels
+#   file         – nur bei policy manual: Pfad relativ zu knowledge/ (darf mit '..' hinaus)
+#   source       – Bezugsquelle: url (Hersteller-PDF bzw. ZIP), member (nur bei ZIP: Pfad
+#                  der PDF im Archiv), product_page (zum Wiederfinden),
+#                  policy: latest (URL liefert stets die neueste Rev.) | fixed (URL an
+#                  diese Rev. gebunden) | manual (kein Download: lizenziert/intern).
+#   pdf          – Identität der gepinnten Datei: sha256, size (Byte), pages. Zitate gelten
+#                  für genau diese Datei.
+#   page_offset  – (PDF-Seite) - (gedruckte Seite). 0 = gedruckt == PDF.
+#                  Für #page-Links: pdf_page = gedruckte_Seite + page_offset.
+#   role + applies_to – nur bauteilbezogene Dokumente: was das Dokument für das Bauteil ist
+#                  (product/series/reference_manual/errata/drawing/packaging/certificate/
+#                  application_note/reference_schematic) und für welche Bauteile es gilt
+#                  (Selektoren mpn | mpn_glob | base_product | series, n:m;
+#                  capabilities/literature/doclinks.py).
+#   params       – wo ein Parameter der Bauteil-DB steht ({param: {page, table|section,
+#                  note, mpn_glob?}}). So zitieren Rechnungen DB-Werte mit Seite/Tabelle
+#                  (bibliography.param_source); mpn_glob schränkt auf Varianten ein.
+# ---------------------------------------------------------------------------
+
+AN5711:
+  name: "AN5711"
+  title: "Getting started with STM32H5 MCU hardware development"
+  publisher: "STMicroelectronics"
+  doc_id: "AN5711"
+  rev: "5"
+  type: "application_note"
+  role: application_note
+  applies_to:
+    - mpn_glob: "STM32H5*"
+  source:
+    url: "https://www.st.com/resource/en/application_note/an5711-getting-started-with-stm32h5-mcu-hardware-development-stmicroelectronics.pdf"
+    policy: latest
+  pdf: {sha256: "ffe31dc98d295198b46bb0cd2046e2a55742a6952401bdac8c64315700699237", size: 2718568, pages: 56,
+        text_sha256: "62e0d052fedff1478a6d98fcb07f17dc111ef7420e34e18adac51191550ba2a7"}
+  page_offset: 0            # verifiziert: Fußzeile 'page N/56' == PDF-Seite N
+
+MB1677:
+  name: "MB1677"
+  title: "STM32H573I-DK Schaltplan"
+  publisher: "STMicroelectronics"
+  doc_id: "MB1677"
+  rev: "D-01"
+  type: "reference_schematic"
+  role: reference_schematic
+  applies_to:
+    - mpn_glob: "STM32H573*"
+  source:
+    url: "https://www.st.com/resource/en/schematic_pack/mb1677-h573i-d01-schematic.pdf"
+    product_page: "https://www.st.com/en/evaluation-tools/stm32h573i-dk.html"
+    policy: fixed
+  pdf: {sha256: "37ddf09ef5f7021c09547803e19ed25c1ad8dd8a6689ec67aba363f263f2b053", size: 36085529, pages: 20,
+        text_sha256: "91ac72efff4927f46d20fd76679feb6a18ebe8fdade99da41df71b9a02514699"}
+  page_offset: 0            # Schaltplan ohne Titelei: Blatt N == PDF-Seite N
+
+STM32H573_datasheet:
+  name: "STM32H573"
+  title: "STM32H573xx Datenblatt"
+  publisher: "STMicroelectronics"
+  doc_id: "DS14121"
+  rev: "5"
+  date: "2025-05"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "STM32H573*"
+  source:
+    url: "https://www.st.com/resource/en/datasheet/stm32h573ai.pdf"
+    product_page: "https://www.st.com/en/microcontrollers-microprocessors/stm32h573ai.html"
+    policy: latest
+  pdf: {sha256: "c5da8110c5896b2aca27051ae877e78f4248204f7ccc0992245b812285506141", size: 5808159, pages: 279,
+        text_sha256: "e5407eaf4cf1257eacb33098d86da41a8ccc2b7b525f05873a375332d29c82d0"}
+  page_offset: 0            # verifiziert: Fußzeile '167/279' == PDF-Seite 167
+
+STM32H563_datasheet:
+  name: "STM32H563"
+  title: "STM32H562xx/STM32H563xx Datenblatt"
+  publisher: "STMicroelectronics"
+  doc_id: "DS14258"
+  rev: "6"
+  date: "2025-05"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "STM32H562*"
+    - mpn_glob: "STM32H563*"
+  source:
+    url: "https://www.st.com/resource/en/datasheet/stm32h563ai.pdf"
+    product_page: "https://www.st.com/en/microcontrollers-microprocessors/stm32h563ai.html"
+    policy: latest
+  pdf: {sha256: "f9497fcad236b767810db349d3b8e54829c29cf81a3e4c46ea31ade437871144", size: 5783743, pages: 277,
+        text_sha256: "23463beb5982debefec836c12c1a019fd0885dc14e2ac2586439461c724aeeee"}
+  page_offset: 0            # TODO bei Bedarf prüfen
+
+ABS06-107_datasheet:
+  name: "ABS06-107-32.768kHz-T"
+  title: "ABS06-107-32.768kHz-T SMD Low ESR Crystal"
+  publisher: "Abracon"
+  date: "2020-07-20"        # Fußzeile „REVISED 07-20-20“, keine Revisionskennung
+  type: "datasheet"
+  # Eigenes Datenblatt dieser Variante — NICHT das allgemeine ABS06.pdf (dort CL 12,5/9/7/6/4P pF,
+  # keine Variante „-107“).
+  role: product
+  applies_to:
+    - mpn: "ABS06-107-32.768KHZ-T"
+  source:
+    url: "https://abracon.com/Resonators/ABS06-107-32.768kHz-T.pdf"
+    policy: latest
+  pdf: {sha256: "1824459dd45c348d4a25a5d7afcd1d46af5b796df59ed038ce9f505ca7f48f22", size: 2435371, pages: 4,
+        text_sha256: "2ea8434f0f6d72f7f6b5ae0e92eeda6ff6c28269e388e18d895f305e3c9c26d5"}
+  page_offset: 0            # 4 Seiten, ohne Titelei
+  # Fundstelle je Parameter der Bauteil-DB (Zitat für Rechnungen):
+  params:
+    load_capacitance: {table: "Standard Specifications", page: 2,
+                       note: "Note 1: wirksame Last 4,0 pF, höchstens 4,5 pF"}
+    shunt_capacitance: {table: "Standard Specifications", page: 2, note: "max. 1,70 pF"}
+    esr: {table: "Standard Specifications", page: 2, note: "max. 80 kΩ"}
+    frequency_tolerance: {table: "Standard Specifications", page: 2}
+    motional_capacitance: {section: "SPICE Model", page: 3, note: "typisch"}
+
+ADIN1100_datasheet:
+  name: "ADIN1100"
+  title: "ADIN1100 Datenblatt (10BASE-T1L PHY)"
+  publisher: "Analog Devices"
+  rev: "C"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "ADIN1100*"
+  source:
+    url: "https://www.analog.com/media/en/technical-documentation/data-sheets/adin1100.pdf"
+    product_page: "https://www.analog.com/en/products/adin1100.html"
+    policy: latest
+  pdf: {sha256: "a83ea215a0edd8f699d9ea99b99bc4019890f4c793a0a2100eb47246920ee597", size: 1700567, pages: 85,
+        text_sha256: "6f6de731f3624390d5457ac9a0ac0e50a985bcc9b9d9b90c66f5a76f7f4b32a6"}
+  page_offset: 0            # TODO bei Bedarf prüfen
+
+S25FL064L_datasheet:
+  name: "S25FL064L"
+  title: "S25FL064L 64 Mb (8 MB) FL-L flash SPI multi-I/O, 3.0 V"
+  publisher: "Infineon"
+  doc_id: "002-12878"
+  rev: "*H"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "S25FL064L*"
+  source:
+    url: "https://www.infineon.com/assets/row/public/documents/10/49/infineon-s25fl064l-64-mbit-8-mbyte-3-datasheet-en.pdf"
+    policy: latest
+  pdf: {sha256: "2353fffff6875d7328f332753ad1c44fae1edf80d1a6434e236ac4ad83889401", size: 1346639, pages: 172,
+        text_sha256: "7f54a54894cf1763d51eb3b28653c405cf951059fc60439c919a6e1b5c3c4038"}
+  page_offset: 0            # verifiziert: Kopfzeile 'Datasheet N' == PDF-Seite N
+
+LT8440_datasheet:
+  name: "LT8440"
+  title: "LT8440 Power Conditioner for APL Field Devices"
+  publisher: "Analog Devices"
+  rev: "0"
+  date: "2024-07"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "LT8440*"
+  source:
+    url: "https://www.analog.com/media/en/technical-documentation/data-sheets/lt8440.pdf"
+    product_page: "https://www.analog.com/en/products/lt8440.html"
+    policy: latest
+  pdf: {sha256: "f0c4de8824d14dd9ff5916a08301d4d002c5d2bc576de463a715123b2b965f32", size: 1255038, pages: 22,
+        text_sha256: "714d4849827e4fd67ae6ff27afcda5d296e328befd099990dba484ba2c4ef823"}
+  page_offset: 0            # TODO bei Bedarf prüfen
+
+# Referenzdesign AD-ETHERNETAPLDEVICE-SL (Ethernet-APL-Feldgerät, zwei Platinen). ADI liefert
+# nur ein ZIP mit allen Design-Dateien; `source.member` nennt die PDF darin. Dateinamen nach
+# ADI-Schema <Art>-<Zeichnungsnummer>-<Variante>-<Revision>: Art 02 = Schaltplan,
+# 05 = Stückliste (CSV), 08 = Fertigungs-/Bestückungszeichnung; Zeichnungsnummer 083152 =
+# PCB-1, 083153 = PCB-2, 084576 = PCB-2 mit RV32-Stecker. Der Buchstabe ist die Revision im
+# Schriftfeld; Unterrevisionen (B1, B2 …, je ein ECR) stehen nur im Revisionsblock auf
+# Blatt 1, der Dateiname bleibt dabei gleich.
+AD-ETHERNETAPLDEVICE-SL_PCB1:
+  name: "02-083152-01"
+  title: "AD-ETHERNETAPLDEVICE-SL PCB-1 Power and 10BASE-T1L (Schaltplan)"
+  publisher: "Analog Devices"
+  doc_id: "02-083152-01"
+  rev: "B2"                   # Revisionsblock: B, B1 (ECR-125997), B2 (ECR-128304, 04DEC25)
+  type: "reference_schematic"
+  role: reference_schematic
+  applies_to:
+    - mpn_glob: "LT8440*"
+    - mpn_glob: "ADIN1110*"
+  source:
+    url: "https://www.analog.com/media/en/reference-design-documentation/design-integration-files/ad-ethernetapldevice-sl-design-files.zip"
+    member: "ad-ethernetapldevice-sl-designfiles/02-083152-01-b.pdf"
+    policy: latest            # ZIP-URL ohne Revision
+  pdf: {sha256: "cb6a1b291acafbdb7d8896a03406504055fbf289d69e2527f930b5af284f519a", size: 1996207, pages: 8,
+        text_sha256: "55c7e137c0181fda9a5ab2ac5f5b85c5c4c850de520442823bd44cb8cb3855d9"}
+  page_offset: 0            # Blatt N == PDF-Seite N
+
+AD-ETHERNETAPLDEVICE-SL_PCB2:
+  name: "02-083153-01"
+  title: "AD-ETHERNETAPLDEVICE-SL PCB-2 Digital Circuit (Schaltplan)"
+  publisher: "Analog Devices"
+  doc_id: "02-083153-01"
+  rev: "E"                    # Revisionsblock: B, C, (ECR-128994), E (ECR-130645, 31MAR26)
+  type: "reference_schematic"
+  role: reference_schematic
+  applies_to:
+    - mpn_glob: "AD7124-4*"
+  source:
+    url: "https://www.analog.com/media/en/reference-design-documentation/design-integration-files/ad-ethernetapldevice-sl-design-files.zip"
+    member: "ad-ethernetapldevice-sl-designfiles/02-083153-01-e.pdf"
+    policy: latest
+  pdf: {sha256: "8a848636fe53930695403a15820d2813237304fddd1352b700f3d671bbc8c5f8", size: 1070060, pages: 10,
+        text_sha256: "fa350b83962e7de509ccdc3aed11e89bdcdcba58bfa13410188e02be527a71f0"}
+  page_offset: 0
+
+AD-ETHERNETAPLDEVICE-SL_PCB2_RV32:
+  name: "02-084576-01"
+  title: "AD-ETHERNETAPLDEVICE-SL PCB-2 mit RV32-Stecker, Digital Circuit für RISC-V-32-Kern (Schaltplan)"
+  publisher: "Analog Devices"
+  doc_id: "02-084576-01"
+  rev: "C"
+  type: "reference_schematic"
+  role: reference_schematic
+  applies_to:
+    - mpn_glob: "MAX32690*"
+    - mpn_glob: "ADFS7124-4*"
+  source:
+    url: "https://www.analog.com/media/en/reference-design-documentation/design-integration-files/ad-ethernetapldevice-sl-design-files.zip"
+    member: "ad-ethernetapldevice-sl-designfiles/02-084576-01-c.pdf"
+    policy: latest
+  pdf: {sha256: "40db922d99420d7e60c428171e6eb2b439c3b2059d64b997b3c4011a19ef3333", size: 1029394, pages: 10,
+        text_sha256: "58ac3aa837a9964fdf8acb0eafed5376a5a5b649b49ece6d3259b96ae9d67a52"}
+  page_offset: 0
+
+TPS54061_datasheet:
+  name: "TPS54061"
+  title: "TPS54061 Wide Input 60-V, 200-mA Synchronous Step-Down"
+  publisher: "Texas Instruments"
+  doc_id: "SLVSBB7E"
+  rev: "E"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "TPS54061*"
+  source:
+    url: "https://www.ti.com/lit/ds/symlink/tps54061.pdf"
+    product_page: "https://www.ti.com/product/TPS54061"
+    policy: latest
+  pdf: {sha256: "4893c253fc9cc12c01a0ee556ac73aa859437a6055814cb8b41b15f891572576", size: 1993905, pages: 40,
+        text_sha256: "cc004a12f39a2e2fddafc4f67b28816b678c7e3a3d71895763818cb6a2cc4d9f"}
+  page_offset: 0            # gedruckte Seite == PDF-Seite (Gl. 5 auf S. 13)
+
+TMUX1119_datasheet:
+  name: "TMUX1119"
+  title: "TMUX1119 5-V, Low-Leakage-Current, 2:1 Precision Switch"
+  publisher: "Texas Instruments"
+  doc_id: "SCDS401C"
+  rev: "C"
+  date: "2024-02"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "TMUX1119*"
+  source:
+    url: "https://www.ti.com/lit/ds/symlink/tmux1119.pdf"
+    product_page: "https://www.ti.com/product/TMUX1119"
+    policy: latest
+  pdf: {sha256: "266a589bf12a8ae3730722ed5133ef06192d5616ce6a254c7d4e2819a3df9796", size: 1504962, pages: 36,
+        text_sha256: "8cbb8d428e51d5e8be2baaa76081e78353f99a7dd59870a81488324dfed7a897"}
+  page_offset: 0            # verifiziert: Fußzeile "2" == PDF-Seite 2 (Tab. 4-1)
+
+AD7124-8_datasheet:
+  name: "AD7124-8"
+  title: "AD7124-8 8-Channel, Low Noise, Low Power, 24-Bit, Sigma-Delta ADC with PGA and Reference"
+  publisher: "Analog Devices"
+  rev: "F"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "AD7124-8*"
+  source:
+    url: "https://www.analog.com/media/en/technical-documentation/data-sheets/ad7124-8.pdf"
+    product_page: "https://www.analog.com/en/products/ad7124-8.html"
+    policy: latest
+  pdf: {sha256: "e058f7e2dfb8e99b5ab56e180aef1151223ee4ad93805034168e68dad6a7e0ec", size: 1717460, pages: 95,
+        text_sha256: "bd93024ecd1b915e88e30dd1697d8db5efea84bc6480e71063e0051c495a08ef"}
+  page_offset: 0            # verifiziert: Fußzeile "Rev. F | 14 of 95" == PDF-Seite 14
+
+TPS388C0_datasheet:
+  name: "TPS388C0-Q1"
+  title: "TPS388C0x-Q1 Multichannel Voltage Supervisor and Monitor with Window Watchdog"
+  publisher: "Texas Instruments"
+  doc_id: "SNVSCH9"
+  date: "2025-04"
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "TPS388C0*"
+  source:
+    url: "https://www.ti.com/lit/ds/symlink/tps388c0-q1.pdf"
+    product_page: "https://www.ti.com/product/TPS388C0-Q1"
+    policy: latest
+  pdf: {sha256: "a9d4cde8c2eb86428dcec20fe380fec7525ac4132d2d7f37601c6e86c8b587d2", size: 4859720, pages: 82,
+        text_sha256: "5a009743c70a5db3dbc689678cbe89b87123793fd2720ac15295d385b299c4c0"}
+  page_offset: 0            # verifiziert: Fußzeile "5" == PDF-Seite 5 (Tab. 5-1)
+
+TLV803E_datasheet:
+  name: "TLV803E"
+  title: "TLV803E, TLV809E, TLV810E Low Power 250-nA IQ and Small Size Supply Voltage Supervisors"
+  publisher: "Texas Instruments"
+  doc_id: "SLVSES2J"
+  rev: "J"
+  date: "2021-05"
+  type: "datasheet"
+  role: product
+  applies_to:                 # ein Datenblatt für drei Familien in allen Schwellen/Gehäusen
+    - mpn_glob: "TLV803E*"
+    - mpn_glob: "TLV809E*"
+    - mpn_glob: "TLV810E*"
+  source:
+    url: "https://www.ti.com/lit/ds/symlink/tlv803e.pdf"
+    product_page: "https://www.ti.com/product/TLV803E"
+    policy: latest
+  pdf: {sha256: "74ac4474d86c3597c4fff6ffa61a59e850130a40eda28085ece9765fb380e844", size: 2343355, pages: 52,
+        text_sha256: "7e2e1a627bb05d0f0fe76a2ea293be01ffd4c82341ba40b33fb417cb32074c13"}
+  page_offset: 0            # verifiziert: Fußzeile "3" == PDF-Seite 3 (Abb. 5-1)
+
+SP4020_datasheet:
+  name: "SP4020"
+  title: "SP4020 Series 2.5pF, 30A Discrete TVS Diode"
+  publisher: "Littelfuse"
+  date: "2024-10-30"          # „Revised: GD. 10/30/24“ (Littelfuse führt keine Revisionskennung)
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "SP4020*"
+  source:
+    url: "https://www.littelfuse.com/assetdocs/littelfuse-tvs-diode-array-sp4020-datasheet?assetguid=b6e2c598-7d86-4fa2-a063-fb053ce07713"
+    policy: latest            # Bot-Schutz: nur über die Browser-Engine der App ladbar
+  pdf: {sha256: "0f7409a07a16f87e3108fac1c9631eac4f843eecda2968a92c1235349d6d1ce8", size: 511443, pages: 4,
+        text_sha256: "bd1d91cd921205c8ad70268e550205ff97ac81223ea23d1a7f0ae2c637e9c458"}
+  page_offset: 0            # verifiziert: Fußzeile 1 == PDF-Seite 1
+
+MUH1PB_datasheet:
+  name: "MUH1PB"
+  title: "MUH1PB, MUH1PC Surface-Mount Ultrafast Rectifiers"
+  publisher: "Vishay"
+  doc_id: "89124"
+  date: "2020-08-04"          # Vishay datiert die Revision („Revision: 04-Aug-2020“)
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "MUH1PB*"
+    - mpn_glob: "MUH1PC*"
+  source:
+    url: "https://www.vishay.com/docs/89124/muh1pb_c.pdf"
+    product_page: "https://www.vishay.com/en/product/89124/"
+    policy: latest
+  pdf: {sha256: "da90034aff28a370cb4c2315798db31abee0f2acdb3ed77ab9371e2a6c94ca67", size: 126785, pages: 5,
+        text_sha256: "5cca1c8d18facef126ec32f547ca21c8a691c77f45610ef5ac11db796f4ccabc"}
+  page_offset: 0            # verifiziert: Fußzeile 1 == PDF-Seite 1
+
+BZD27B-M_datasheet:
+  name: "BZD27B-M"
+  title: "BZD27B-M Series Zener Diodes with Surge Current Specification"
+  publisher: "Vishay"
+  doc_id: "85922"
+  rev: "1.6"
+  date: "2021-02-26"
+  type: "datasheet"
+  role: product
+  applies_to:                 # Bestellcodes …P-M3-08/-18; die BZD27B-Serie ohne -M (…-E3) ist Dok. 85921
+    - mpn_glob: "BZD27B*P-M*"
+  source:
+    url: "https://www.vishay.com/docs/85922/bzd27b-mseries.pdf"
+    product_page: "https://www.vishay.com/en/product/85922/"
+    policy: latest
+  pdf: {sha256: "da7ae74fd2b0d41c2d96502d9b8ffb5b98db3244ad81f000c92a9295049a37d3", size: 120408, pages: 7,
+        text_sha256: "cf20ef393aa7f006df550c04e06a5a4d34ca2da0e6097ad0d007d2f691b922a0"}
+  page_offset: 0            # verifiziert: Fußzeile 1 == PDF-Seite 1
+
+ECS-2520S_datasheet:
+  name: "ECS-2520S"
+  title: "ECS-2520S SMD Crystal Oscillator (HCMOS, 2.5 x 2.0 mm)"
+  publisher: "ECS Inc."
+  rev: "2022"                 # „Rev.2022“ in der Fußzeile; Vdd ±10 % um 1,8/2,5/3,0/3,3 V
+  type: "datasheet"
+  role: product
+  applies_to:
+    - mpn_glob: "ECS-2520S*"
+  source:
+    url: "https://ecsxtal.com/store/pdf/ECS-2520S.pdf"
+    policy: latest
+  pdf: {sha256: "7f523cb423810010065842fd1169cd151d88d212b4df89c7f2d6f1c9d08da331", size: 419947, pages: 2,
+        text_sha256: "3fd0f36e0a662d8ccafb6b058f0f44e64fd3d9c6efe9a901cf5761859fe907fd"}
+  page_offset: 0            # verifiziert: „Pg.2“ == PDF-Seite 2
+
+SAML21_datasheet:
+  name: "ATSAML21"
+  title: "SAM L21 Family Data Sheet (SAM L21E/G/J)"
+  publisher: "Microchip"
+  doc_id: "DS60001477C"
+  rev: "C"
+  date: "2020"
+  type: "datasheet"
+  role: series
+  applies_to:
+    - mpn_glob: "ATSAML21*"
+  source:
+    url: "https://ww1.microchip.com/downloads/en/DeviceDoc/SAM_L21_Family_DataSheet_DS60001477C.pdf"
+    policy: fixed           # Revision steht in der URL (…477C)
+  pdf: {sha256: "c7ade1efde79dc98f4121e9e7cb057088832817d557836433f1ef2ccb256cba1", size: 15759582, pages: 1158,
+        text_sha256: "6937fff1f6e3a10472f883df24af4c44e391c6eeb934ec70741dc240bf296c15"}
+  page_offset: 0            # verifiziert: Fußzeile "page 1121" == PDF-Seite 1121
+
+# --- Projektunterlagen (Schaltplan, Bestückungsplan …): verknüpft über `documents:` in
+# project.cix, angezeigt im Navigator unter „Dokumente“ (capabilities/literature/projectdocs.py)
+
+ESP32-EVB_Rev_L:
+  name: "ESP32-EVB"
+  title: "ESP32-EVB Schaltplan"
+  short: "Schaltplan Olimex ESP32-EVB"
+  publisher: "Olimex"
+  rev: "L"
+  date: "2025-05-08"
+  type: "schematic"
+  source:
+    url: "https://raw.githubusercontent.com/OLIMEX/ESP32-EVB/a3ec2f448109cb8f35ce7cb21a027bb7c837ab61/HARDWARE/REV-L/ESP32-EVB_Rev_L.pdf"
+    product_page: "https://github.com/OLIMEX/ESP32-EVB"
+    policy: fixed           # Commit steht in der URL (wie example-projects/esp32-evb/fetch_cad.py)
+  pdf: {sha256: "5825dbc902e54ee3767d8eb23ddd83d8e47ee01522e0925dfcdbc11af1f0b1bd", size: 2083423, pages: 1,
+        text_sha256: "950a89b771b3050285050c9cce882dfe33daf507609983575f6c0c150d934a35"}
+  page_offset: 0            # ein Blatt (KiCad-Export, A2)

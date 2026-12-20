@@ -1,0 +1,579 @@
+# CircuitXaminer – Factsheet: LT8440 (Power Conditioner für APL-Feldgeräte)
+# ---------------------------------------------------------------------------
+# Eigenständiger Factsheet (kein extends) – Ex/eigensicherer APL-Baustein von
+# Analog Devices. Gleiches Schema wie STM32/ADIN: function_aliases +
+# power_topology (connectivity_rules + required_parts) + experience_notes.
+#
+# Erste Ex-relevante Wissensbasis (IEC 60079). Der Baustein begrenzt die
+# Portleistung eigensicher: LINEA/LINEB/VIN brauchen JE einen infalliblen
+# Serien-Strombegrenzungswiderstand; drei Instanzen in Serie ergeben die
+# höchste Schutzstufe (Ex ia). Vieles am Blatt (TVS, Gleichrichterbrücke,
+# Choke, Clamp-Dioden, Lastkondensatoren) ist Front-End auf Blattebene, nicht
+# an den Pins EINER Instanz prüfbar -> als experience_notes hinterlegt.
+# ---------------------------------------------------------------------------
+part_number: "LT8440<temp>[<package>][#[<packing>]<material>]"
+part_options:                      # Ordering Guide S. 21 (Tab. 7)
+  temp:
+    meaning: "Temperaturklasse"
+    values:
+      "R": "−55 … 150 °C Sperrschicht"
+    sources: [{cite: LT8440_datasheet, at: {table: 7, page: 21}}]
+  package:
+    values_from: linear.package    # knowledge/manufacturers/linear.yaml
+    only: ["S8E"]
+  packing:
+    values_from: linear.packing
+  material:
+    values_from: linear.material
+manufacturer: "Analog Devices"
+category: "Power Conditioner für APL-Feldgeräte (eigensicher, IEC 60079)"
+package: "SOIC-8 (Narrow) mit Exposed Pad – EP = Pin 9 = RTN, muss verlötet sein"
+datasheet: LT8440_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Leistungsbegrenzer (power conditioner) für eigensichere, industrielle
+  Ethernet-Ports (APL/10BASE-T1L) in Ex-Bereichen. Interner Pass-FET liefert
+  normal volle Leistung; bei Lastfehler moduliert er auf <650 mW (Line ≤ 18,5 V)
+  bzw. <35 mA (Line > 18,5 V). Interner Shunt-Transistor hält die für APL
+  Class A garantierten 500 mW. Polaritätsunabhängige Line-Spannungserfassung
+  über LINEA/LINEB. Für höchste Eigensicherheit drei Instanzen in Serie
+  (RTN -> RTP), damit zwei zählbare Fehler beherrscht werden (Ex ia).
+factsheet_status: "KI-recherchiert, ungeprüft"
+scope: >
+  Pro-IC checkbar: Serien-Strombegrenzung an LINEA/LINEB/VIN, RTP != RTN
+  (Pass-Pfad), RTN/EP auf einem Netz, Lage in der Serienkette (Nachbarstufen an
+  RTN/RTP, Modus CHAIN_POSITION), SHUNT/COMP nur an der letzten Stufe und deren
+  RC-CC-Kompensation (Table 5). Das Front-End (TVS/Brücke/Choke/Clamp/
+  Lastkondensatoren) ist Blatt-/Systemebene -> als experience_notes dokumentiert.
+
+# --- Aliase (Netz-/Symbolnamen -> kanonisch) --------------------------------
+function_aliases:
+  "RTN": ["EP", "EPAD", "RTN(EP)", "RTN_*"]   # EP (Pin 9) ist elektrisch RTN; RTN_1/RTN_2 = durchnummerierte Mehrfach-Pins
+
+# --- Betriebsmodi (Design-Entscheidungen, in designs/<name>.yaml deklariert) -
+modes:
+  - mode_id: "CHAIN_POSITION"
+    description: >
+      Position dieser Instanz in der Serienkette (RTN der einen an RTP der nächsten).
+      FIRST: RTN an den Rückleiter der Gleichrichterbrücke, RTP an die nächste Stufe.
+      MIDDLE: RTN an RTP der vorigen, RTP an RTN der nächsten Stufe. LAST: RTN an die
+      vorige Stufe, RTP an den gemeinsamen Rückleiter der Last; nur hier sind SHUNT
+      und COMP beschaltet. SINGLE: einzige Instanz (erste und letzte zugleich).
+      Die Stufenzahl (ic 1 / ib 2 / ia 3) ergibt sich aus der Topologie.
+    selection_mechanism: "Systemtopologie (Lage der Instanz in der Serienkette)."
+    options: ["SINGLE", "FIRST", "MIDDLE", "LAST"]
+    sources:
+      - {cite: LT8440_datasheet, at: {table: 3, ref: "Pins 3/4/9 (RTN), 5 (RTP)", page: 7}}
+      - {cite: LT8440_datasheet, at: {figure: 32, page: 19}}
+  - mode_id: "SHUNT_COMPENSATION"
+    description: >
+      Kompensation des Shunt-Loops an COMP (nur letzte Stufe): RC in Serie mit CC von
+      COMP nach RTP, Startwerte nach Table 5 je Lastkapazität CLOAD/ESR. OPEN = COMP
+      unbeschaltet (zulässig, Pin ist optional).
+    selection_mechanism: "Externes RC-CC-Glied an COMP, gewählt nach CLOAD/ESR der Last."
+    options: ["OPEN", "LOAD_CAP_660N_ESR_1R", "LOAD_CAP_6U6_ESR_1R", "LOAD_CAP_6U6_ESR_10R", "LOAD_CAP_100U_ESR_1R"]
+    sources:
+      - {cite: LT8440_datasheet, at: {table: 5, page: 17}}
+  - mode_id: "LINE_SENSE_CONNECTION"
+    description: >
+      LINEA/LINEB vor oder nach der Gleichrichterbrücke angeschlossen. VOR der
+      Brücke: genauere Spannungserfassung (Figure 24). NACH der Brücke: nötig bei
+      großer Lastkapazität, vermeidet Leckpfad bei Zweifachfehler (Figure 25).
+    selection_mechanism: "Externe Beschaltung der LINEA/LINEB-Widerstände."
+    options: ["BEFORE_BRIDGE", "AFTER_BRIDGE"]
+
+# --- Ex-Barriere: was dieses Bauteil im Domänenmodell trennt -----------------
+# Gelesen von Ex-Analysen (Erweiterung). Ohne diesen Block ist ein IC für
+# das Domänenmodell ein Leiter — Wissen über die Trennwirkung gehört hierher und
+# NICHT in den Checker-Code.
+ex_barrier:
+  role: "Aktiver Leistungsbegrenzer (power conditioner)"
+  # Der interne Pass-FET liegt zwischen RTP und RTN; NUR dieser Pfad begrenzt.
+  # Über VIN läuft die Versorgung des ICs, dort trennt es nichts.
+  path: ["RTP", "RTN"]
+  # Begrenzt Spannung und Strom nicht einzeln, sondern deren PRODUKT: der Regler
+  # moduliert so, dass die abgegebene LEISTUNG unter der Grenze bleibt (<650 mW bzw.
+  # <35 mA, siehe experience_notes). Der Domänen-Grenzwert heißt deshalb Plim —
+  # „Energie" ist kein Entity-Parameter. Im Domänenmodell wird bisher nur die
+  # TRENNUNG ausgewertet, nicht der Zahlenwert.
+  limits: ["P"]
+  # Reihenschaltung mehrerer Instanzen = Redundanz (RTN -> RTP der nächsten).
+  # Wie viele Stufen nötig sind, sagt das Schutzniveau (ia 3 / ib 2 / ic 1);
+  # die tatsächliche Stufenzahl zählt der Checker aus der Topologie. Die Lage
+  # JEDER Instanz in der Kette erklärt der Modus CHAIN_POSITION (pin_circuit_check).
+  chained_via: "CHAIN_POSITION"
+  justification: >
+    Datenblatt Table 3 (Pins 3/4/5/9) + Figure 4: Pass-Transistor zwischen RTP
+    (Eingang) und RTN (Ausgang). Bei Lastfehler moduliert er auf <650 mW
+    (Line <= 18,5 V) bzw. <35 mA (Line > 18,5 V). Die letzte Instanz der Kette
+    legt RTP auf GND — die Trennung liegt damit im RÜCKLEITER (low side), nicht
+    im Versorgungszweig.
+
+# --- Checkbare Soll-Beschaltung ---------------------------------------------
+power_topology:
+  applies_in_mode: "ALL"
+
+  connectivity_rules:
+    - id: "RTP_NE_RTN"
+      require_different_net: ["RTP", "RTN"]
+      criticality: "FIX"
+      justification: >
+        Der interne Pass-Transistor liegt zwischen RTP (Eingang) und RTN
+        (Ausgang); der Laststrom fließt durch das Bauteil. RTP und RTN dürfen
+        NIE dasselbe Netz sein, sonst ist die Leistungsbegrenzung überbrückt
+        (Eigensicherheit aufgehoben). Datenblatt Table 3 (Pins 3/4/5/9).
+    - id: "RTN_EP_SINGLE"
+      require_single_net: "RTN"
+      criticality: "FIX"
+      justification: >
+        Pins 3, 4 und der Exposed Pad (Pin 9) sind alle RTN und müssen auf einem
+        Netz liegen; der EP muss verlötet sein. Datenblatt Table 3 + Figure 4:
+        'THE EXPOSED PAD (PIN 9) IS RTN AND MUST BE SOLDERED TO PCB.'
+
+    # --- Serienkette: Lage der Instanz (Modus CHAIN_POSITION) ----------------
+    # Je Instanz geprüft; zusammen ergeben die Regeln die Kette FIRST -> MIDDLE… -> LAST.
+    - id: "CHAIN_RTN_FROM_PREV"
+      when_mode: {CHAIN_POSITION: ["MIDDLE", "LAST"]}
+      require_peer: {pin: "RTN", peer_pin: "RTP"}
+      criticality: "FIX"
+      justification: >
+        Mittlere/letzte Stufe: der Strom kommt aus den RTP-Pins der vorigen Instanz
+        und tritt hier über RTN ein. Fehlt die Verbindung, ist die Stufe nicht in der
+        Kette und die Redundanz (Ex-Schutzniveau) nicht gegeben.
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pins 3/4/9 (RTN)", page: 7}}
+        - {cite: LT8440_datasheet, at: {chapter: "Redundant Use of LT8440", page: 15}}
+        - {cite: LT8440_datasheet, at: {figure: 32, page: 19}}
+    - id: "CHAIN_RTP_TO_NEXT"
+      when_mode: {CHAIN_POSITION: ["FIRST", "MIDDLE"]}
+      require_peer: {pin: "RTP", peer_pin: "RTN"}
+      criticality: "FIX"
+      justification: >
+        Erste/mittlere Stufe: RTP geht an die RTN-Pins der nächsten Instanz ('Connect
+        these pins to the RTN pins of another instance'). Fehlt die Verbindung, endet
+        die Kette hier.
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pin 5 (RTP)", page: 7}}
+        - {cite: LT8440_datasheet, at: {figure: 32, page: 19}}
+    - id: "CHAIN_RTN_NO_PREV"
+      when_mode: {CHAIN_POSITION: ["FIRST", "SINGLE"]}
+      forbid_peer: {pin: "RTN", peer_pin: "RTP"}
+      criticality: "FIX"
+      justification: >
+        Erste (bzw. einzige) Stufe: RTN geht an den Rückleiter der Gleichrichterbrücke,
+        nicht an eine weitere Instanz. Hängt dort eine, ist die erklärte Position falsch.
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pins 3/4/9 (RTN)", page: 7}}
+    - id: "CHAIN_RTP_NO_NEXT"
+      when_mode: {CHAIN_POSITION: ["LAST", "SINGLE"]}
+      forbid_peer: {pin: "RTP", peer_pin: "RTN"}
+      criticality: "FIX"
+      justification: >
+        Letzte (bzw. einzige) Stufe: RTP geht an den gemeinsamen Rückleiter aller
+        Lastkreise ('common return path for all the field device load circuits'),
+        nicht an eine weitere Instanz.
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pin 5 (RTP)", page: 7}}
+
+    # --- SHUNT/COMP: nur an der letzten Stufe -------------------------------
+    - id: "SHUNT_OPEN_UPSTREAM"
+      when_mode: {CHAIN_POSITION: ["FIRST", "MIDDLE"]}
+      require_unconnected: "SHUNT"
+      criticality: "RANGE"
+      justification: >
+        Shunt-Regelung macht nur die letzte Stufe (Figure 32: SHUNT von U2/U3 offen).
+        Unbenutzt offen lassen ('If unused, leave it floating').
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pin 7 (SHUNT)", page: 7}}
+        - {cite: LT8440_datasheet, at: {figure: 32, page: 19}}
+    - id: "COMP_OPEN_UPSTREAM"
+      when_mode: {CHAIN_POSITION: ["FIRST", "MIDDLE"]}
+      require_unconnected: "COMP"
+      criticality: "RANGE"
+      justification: >
+        COMP kompensiert den Shunt-Loop und gehört damit zur letzten Stufe (Figure 32:
+        COMP von U2/U3 offen). Unbenutzt offen lassen.
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pin 6 (COMP)", page: 7}}
+        - {cite: LT8440_datasheet, at: {figure: 32, page: 19}}
+    - id: "SHUNT_AT_LAST"
+      when_mode: {CHAIN_POSITION: ["LAST", "SINGLE"]}
+      require_connected: "SHUNT"
+      criticality: "RANGE"
+      justification: >
+        SHUNT an Last-Plus (optional über Widerstände zur Entlastung des LT8440). Der
+        Shunt-Strom garantiert mindestens 20 mA Portstrom auch ohne Last — von der
+        APL-Spezifikation für die Signalintegrität gefordert. Offen nur ohne APL-Bedarf.
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pin 7 (SHUNT)", page: 7}}
+        - {cite: LT8440_datasheet, at: {chapter: "Operation", page: 12}}
+    - id: "COMP_OPEN"
+      when_mode: {SHUNT_COMPENSATION: "OPEN"}
+      require_unconnected: "COMP"
+      criticality: "RANGE"
+      justification: "SHUNT_COMPENSATION = OPEN erklärt: COMP muss offen bleiben."
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pin 6 (COMP)", page: 7}}
+  required_parts:
+    # --- Konfigurations-/Strombegrenzungs-Pins ----------------------------------
+    # LINEA/LINEB/VIN brauchen JE einen Serien-Strombegrenzungswiderstand. Zielnetz
+    # ist beliebig (Brücke/Twisted-Pair) -> to_net: any, nur Existenz + Wert prüfen.
+    - id: "linea_r"
+      on_pin: "LINEA"
+      requirement: >-
+        Serien-Strombegrenzungswiderstand nach LINEA (infallibel, Film 1206 oder
+        größer). Empfohlen ~20 kΩ; zu klein = nicht eigensicher bei Bauteildefekt,
+        zu groß = ungenaue Spannungsmessung.
+      kind: "R"
+      value_display: "20k"
+      value_si: 20000.0
+      value_si_min: 15000.0
+      value_si_max: 33000.0
+      to_net: "any"
+      criticality: "RANGE"
+      justification: "Table 3 (Pin 1) + Applications: 'resistors should be around 20 kΩ ... smaller is insufficient for intrinsic safety'."
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pin 1 (LINEA)", page: 7}}
+        - {cite: LT8440_datasheet, at: {chapter: "Applications (External Resistors)", page: 15}}
+      per: "net"
+      count_min: 1
+    - id: "lineb_r"
+      on_pin: "LINEB"
+      requirement: >-
+        Serien-Strombegrenzungswiderstand nach LINEB (infallibel, Film 1206 oder
+        größer). Empfohlen ~20 kΩ (siehe LINEA).
+      kind: "R"
+      value_display: "20k"
+      value_si: 20000.0
+      value_si_min: 15000.0
+      value_si_max: 33000.0
+      to_net: "any"
+      criticality: "RANGE"
+      justification: "Table 3 (Pin 2): 'around 20 kΩ ... smaller is insufficient for intrinsic safety'."
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pin 2 (LINEB)", page: 7}}
+      per: "net"
+      count_min: 1
+    - id: "vin_r"
+      on_pin: "VIN"
+      requirement: >-
+        Serien-Strombegrenzungswiderstand nach VIN (infallibel, Film 1206 oder
+        größer). Empfohlen ~15 kΩ; klein genug, dass bei 9 V Line noch >6 V an
+        VIN-RTN anliegen (drei Diodenabfälle beachten), aber groß genug für
+        Eigensicherheit bei Defekt.
+      kind: "R"
+      value_display: "15k"
+      value_si: 15000.0
+      value_si_min: 10000.0
+      value_si_max: 22000.0
+      to_net: "any"
+      criticality: "RANGE"
+      justification: "Table 3 (Pin 8) + Applications: 'recommended to use a 15 kΩ current-limiting resistor on the VIN pin'."
+      sources:
+        - {cite: LT8440_datasheet, at: {table: 3, ref: "Pin 8 (VIN)", page: 7}}
+        - {cite: LT8440_datasheet, at: {chapter: "Applications (External Resistors)", page: 15}}
+      per: "net"
+      count_min: 1
+
+# --- COMP-Kompensation des Shunt-Loops (nur letzte Stufe) -------------------
+# RC in Serie mit CC von COMP nach RTP (Figure 32: 20 kΩ + 47 nF an U1). Table 5 gibt
+# Startwerte je Lastkapazität, das Datenblatt empfiehlt danach Feinabstimmung (LTspice)
+# -> Fenster Faktor 3 um den Tabellenwert, außerhalb WARNUNG. CC2 (COMP -> RTP) ist in
+# allen Tabellenzeilen „Open" und wird nicht geprüft.
+interfaces:
+  - id: "SHUNT_COMP"
+    description: "COMP-Kompensation des Shunt-Loops: RC + CC in Serie von COMP nach RTP."
+    when_mode:
+      CHAIN_POSITION: ["LAST", "SINGLE"]
+      SHUNT_COMPENSATION: ["LOAD_CAP_660N_ESR_1R", "LOAD_CAP_6U6_ESR_1R", "LOAD_CAP_6U6_ESR_10R", "LOAD_CAP_100U_ESR_1R"]
+    nodes:
+      COMP_RC: {anchor_pin: "COMP", kind: "R", exclude_pins: ["RTP", "RTN", "SHUNT", "VIN"]}
+    elements:
+      - id: "RC_CAP_660N_ESR_1R"
+        role: "RC (COMP -> CC), Table 5 CLOAD 660 nF / 1 Ω"
+        kind: "R"
+        between: [{pin: "COMP"}, {node: "COMP_RC"}]
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_660N_ESR_1R"}
+        value_display: "20k"
+        value_si: 20000.0
+        value_si_min: 6670.0
+        value_si_max: 60000.0
+        criticality: "RANGE"
+        justification: &comp_just >
+          Shunt-Loop: dominanter Pol am Gate von M2 (= COMP). CC verschiebt ihn, RC setzt
+          eine Nullstelle für mehr Bandbreite; Lastkapazität und Drossel bilden die
+          nichtdominanten Pole. Startwert aus Table 5 nach CLOAD/ESR, danach über alle
+          Betriebsbedingungen abstimmen.
+        sources: &comp_src
+          - {cite: LT8440_datasheet, at: {chapter: "Current Shunt Loop", page: 17}}
+          - {cite: LT8440_datasheet, at: {table: 5, page: 17}}
+          - {cite: LT8440_datasheet, at: {figure: 32, page: 19}}
+      - id: "CC_CAP_660N_ESR_1R"
+        role: "CC (RC -> RTP), Table 5 CLOAD 660 nF / 1 Ω"
+        kind: "C"
+        between: [{node: "COMP_RC"}, {pin: "RTP"}]
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_660N_ESR_1R"}
+        value_display: "47n"
+        value_si: 4.7e-08
+        value_si_min: 1.570e-08
+        value_si_max: 1.410e-07
+        criticality: "RANGE"
+        justification: *comp_just
+        sources: *comp_src
+      - id: "RC_CAP_6U6_ESR_1R"
+        role: "RC (COMP -> CC), Table 5 CLOAD 6,6 µF / 1 Ω"
+        kind: "R"
+        between: [{pin: "COMP"}, {node: "COMP_RC"}]
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_6U6_ESR_1R"}
+        value_display: "62k"
+        value_si: 62000.0
+        value_si_min: 20700.0
+        value_si_max: 186000.0
+        criticality: "RANGE"
+        justification: *comp_just
+        sources: *comp_src
+      - id: "CC_CAP_6U6_ESR_1R"
+        role: "CC (RC -> RTP), Table 5 CLOAD 6,6 µF / 1 Ω"
+        kind: "C"
+        between: [{node: "COMP_RC"}, {pin: "RTP"}]
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_6U6_ESR_1R"}
+        value_display: "22n"
+        value_si: 2.2e-08
+        value_si_min: 7.330e-09
+        value_si_max: 6.600e-08
+        criticality: "RANGE"
+        justification: *comp_just
+        sources: *comp_src
+      - id: "RC_CAP_6U6_ESR_10R"
+        role: "RC (COMP -> CC), Table 5 CLOAD 6,6 µF / 10 Ω"
+        kind: "R"
+        between: [{pin: "COMP"}, {node: "COMP_RC"}]
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_6U6_ESR_10R"}
+        value_display: "470k"
+        value_si: 470000.0
+        value_si_min: 157000.0
+        value_si_max: 1410000.0
+        criticality: "RANGE"
+        justification: *comp_just
+        sources: *comp_src
+      - id: "CC_CAP_6U6_ESR_10R"
+        role: "CC (RC -> RTP), Table 5 CLOAD 6,6 µF / 10 Ω"
+        kind: "C"
+        between: [{node: "COMP_RC"}, {pin: "RTP"}]
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_6U6_ESR_10R"}
+        value_display: "2.2n"
+        value_si: 2.2e-09
+        value_si_min: 7.330e-10
+        value_si_max: 6.600e-09
+        criticality: "RANGE"
+        justification: *comp_just
+        sources: *comp_src
+      - id: "RC_CAP_100U_ESR_1R"
+        role: "RC (COMP -> CC), Table 5 CLOAD 100 µF / 1 Ω"
+        kind: "R"
+        between: [{pin: "COMP"}, {node: "COMP_RC"}]
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_100U_ESR_1R"}
+        value_display: "470k"
+        value_si: 470000.0
+        value_si_min: 157000.0
+        value_si_max: 1410000.0
+        criticality: "RANGE"
+        justification: *comp_just
+        sources: *comp_src
+      - id: "CC_CAP_100U_ESR_1R"
+        role: "CC (RC -> RTP), Table 5 CLOAD 100 µF / 1 Ω"
+        kind: "C"
+        between: [{node: "COMP_RC"}, {pin: "RTP"}]
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_100U_ESR_1R"}
+        value_display: "4.7n"
+        value_si: 4.7e-09
+        value_si_min: 1.570e-09
+        value_si_max: 1.410e-08
+        criticality: "RANGE"
+        justification: *comp_just
+        sources: *comp_src
+
+  - id: "SHUNT_R"
+    description: >
+      Optionaler Widerstand von SHUNT nach Last-Plus (Gleichrichter-Plus): entlastet den
+      LT8440 thermisch, darf den Shunt-Strom (bis ~40 mA ohne Last) aber nicht abwürgen.
+    when_mode: {CHAIN_POSITION: ["LAST", "SINGLE"]}
+    nodes:
+      # Last-Plus = Gleichrichter-Plus = fernes Netz des VIN-Vorwiderstands (Fig. 32).
+      RECT_P: {anchor_pin: "VIN", kind: "R", exclude_pins: ["RTP", "RTN"]}
+    elements:
+      - id: "R_SHUNT"
+        role: "Widerstand SHUNT -> Last-Plus (optional)"
+        kind: "R"
+        between: [{pin: "SHUNT"}, {node: "RECT_P"}]
+        optional: true                   # Fig. 1/32: SHUNT direkt an Last-Plus — zulässig
+        value_display: "≤ 50 Ω"
+        value_si: 5.0
+        value_si_min: 0.0
+        value_si_max: 50.0
+        criticality: "RANGE"
+        justification: >
+          Der Shunt-Transistor M2 liegt zwischen SHUNT und RTP, also HINTER dem Pass-FET
+          M1 und dem Messwiderstand RS (Figure 3): sein Strom läuft wie der Laststrom
+          durch alle Stufen der Kette und ist mitbegrenzt (≤ 55 mA bzw. < 650 mW). Ein
+          Widerstand an SHUNT ist deshalb kein Ex-Strombegrenzer wie an LINEA/LINEB/VIN
+          (die vor M1 auf RTN führen), sondern nur thermische Entlastung des ICs
+          (Table 3: 'Optional resistors can reduce the power dissipation'). Er muss den
+          Shunt-Strom bei kleinster Leitungsspannung (9 V abzüglich Brücke und drei
+          Stufen) noch zulassen; ohne Last zieht M2 ~40 mA (Figure 2), sonst sind der
+          APL-Mindeststrom von 20 mA und der Ausgleich von Laststrom-Sprüngen nicht
+          garantiert. Ein 20-kΩ-Widerstand begrenzt auf < 1 mA und legt den Shunt still.
+          Obergrenze 50 Ω ist eine Abschätzung (Datenblatt nennt keine); das
+          ADI-Referenzdesign AD-ETHERNETAPLDEVICE-SL nutzt 4,99 Ω, 1/3 W.
+        sources:
+          - {cite: LT8440_datasheet, at: {table: 3, ref: "Pin 7 (SHUNT)", page: 7}}
+          - {cite: LT8440_datasheet, at: {figure: 3, page: 6}}
+          - {cite: LT8440_datasheet, at: {chapter: "Operation", page: 12}}
+          - {cite: AD-ETHERNETAPLDEVICE-SL_PCB1, at: {ref: "R12 (4,99 Ω, 1/3 W) an SHUNT", page: 3}}
+
+  - id: "LOAD_ESR"
+    description: >
+      Dämpfungswiderstand zwischen Gleichrichter-Plus (SHUNT-Knoten) und Lastkapazität —
+      realisiert das ESR aus Table 5 (Figure 32: 1 Ω vor 3 × 220 nF).
+    when_mode:
+      CHAIN_POSITION: ["LAST", "SINGLE"]
+      SHUNT_COMPENSATION: ["LOAD_CAP_660N_ESR_1R", "LOAD_CAP_6U6_ESR_1R", "LOAD_CAP_6U6_ESR_10R", "LOAD_CAP_100U_ESR_1R"]
+    nodes:
+      # Gleichrichter-Plus = fernes Netz des VIN-Vorwiderstands (Figure 32: dieselbe
+      # Schiene speist VIN, LINEA/LINEB und SHUNT).
+      RECT_P: {anchor_pin: "VIN", kind: "R", exclude_pins: ["RTP", "RTN"]}
+    elements:
+      - id: "RD_CAP_660N_ESR_1R"
+        role: "Dämpfungs-R vor der Lastkapazität (ESR), Table 5 CLOAD 660 nF / 1 Ω"
+        kind: "R"
+        series: true
+        from: {node: "RECT_P"}
+        end_with: {kind: "C", to: {pin: "RTP"}}
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_660N_ESR_1R"}
+        value_display: "1 Ω"
+        value_si: 1.0
+        value_si_min: 0.333
+        value_si_max: 3
+        criticality: "RANGE"
+        justification: &esr_just >
+          Figure 32: zwischen dem Gleichrichter-Plus (SHUNT-/VIN-Knoten) und der
+          Lastkapazität (3 × 220 nF an LOAD POSITIVE) liegt 1 Ω — das ESR der Zeile
+          660 nF / 1 Ω in Table 5. Der Widerstand setzt mit CLOAD die Nullstelle, die
+          die nichtdominanten Pole des Shunt-Loops (CLOAD + Drossel) kompensiert; ab
+          ≥ 10 µF ESR auf 1…5 Ω anheben. Lastkondensatoren direkt am SHUNT-Knoten
+          (ohne Widerstand) haben nur das Keramik-ESR (mΩ) — der Loop ist dann nicht
+          wie in Table 5 ausgelegt.
+        sources: &esr_src
+          - {cite: LT8440_datasheet, at: {chapter: "Current Shunt Loop", page: 16}}
+          - {cite: LT8440_datasheet, at: {table: 5, page: 17}}
+          - {cite: LT8440_datasheet, at: {figure: 32, page: 19}}
+      - id: "RD_CAP_6U6_ESR_1R"
+        role: "Dämpfungs-R vor der Lastkapazität (ESR), Table 5 CLOAD 6,6 µF / 1 Ω"
+        kind: "R"
+        series: true
+        from: {node: "RECT_P"}
+        end_with: {kind: "C", to: {pin: "RTP"}}
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_6U6_ESR_1R"}
+        value_display: "1 Ω"
+        value_si: 1.0
+        value_si_min: 0.333
+        value_si_max: 3
+        criticality: "RANGE"
+        justification: *esr_just
+        sources: *esr_src
+      - id: "RD_CAP_6U6_ESR_10R"
+        role: "Dämpfungs-R vor der Lastkapazität (ESR), Table 5 CLOAD 6,6 µF / 10 Ω"
+        kind: "R"
+        series: true
+        from: {node: "RECT_P"}
+        end_with: {kind: "C", to: {pin: "RTP"}}
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_6U6_ESR_10R"}
+        value_display: "10 Ω"
+        value_si: 10.0
+        value_si_min: 3.33
+        value_si_max: 30
+        criticality: "RANGE"
+        justification: *esr_just
+        sources: *esr_src
+      - id: "RD_CAP_100U_ESR_1R"
+        role: "Dämpfungs-R vor der Lastkapazität (ESR), Table 5 CLOAD 100 µF / 1 Ω"
+        kind: "R"
+        series: true
+        from: {node: "RECT_P"}
+        end_with: {kind: "C", to: {pin: "RTP"}}
+        when_mode: {SHUNT_COMPENSATION: "LOAD_CAP_100U_ESR_1R"}
+        value_display: "1 Ω"
+        value_si: 1.0
+        value_si_min: 0.333
+        value_si_max: 3
+        criticality: "RANGE"
+        justification: *esr_just
+        sources: *esr_src
+
+# --- Erfahrungs-/Kontextnotizen ---------------------------------------------
+experience_notes:
+  - topic: "Serien-Strombegrenzung = Eigensicherheit (Kern)"
+    note: >
+      LINEA, LINEB und VIN brauchen JE einen externen Widerstand, der bei Defekt
+      oder Pin-Kurzschluss den Portstrom begrenzt (verhindert Funke/Überhitzung).
+      Film-Widerstände 1206 oder größer gelten als infallibel gegen
+      Kurzschlussfehler -> ein Widerstand pro Pin genügt. Für ZWEI zählbare
+      Fehler (höchste Stufe) zwei Widerstände in Serie pro Pin. Der Checker
+      summiert Serienwiderstände nicht -> Wert manuell gegen die IEC-60079-
+      Fehlerleistungsrechnung prüfen.
+    source: "Datenblatt S.15 'VIN/LINEA/LINEB External Resistors'"
+  - topic: "Redundanz / Ex-Schutzstufe"
+    note: >
+      1/2/3 Instanzen in Serie -> Ex ic/ib/ia. Für Ex ia (zwei zählbare Fehler)
+      drei unabhängige Leistungsbegrenzer in Serie; RTN-Pins der einen Instanz
+      gehen kurz und direkt an die RTP-Pins der nächsten (Pins liegen dafür auf
+      gegenüberliegenden Gehäuseseiten). Die Lage je Instanz erklärt der Modus
+      CHAIN_POSITION (FIRST/MIDDLE/LAST bzw. SINGLE), pin_circuit_check prüft die
+      Nachbarn; die Stufenzahl gegen das Schutzniveau zählt die Ex-Analyse.
+    source: "Datenblatt S.15 'Redundant Use of LT8440'"
+  - topic: "COMP-Kompensation (Shunt-Loop)"
+    note: >
+      COMP (Pin 6) ist optional; unbenutzt floaten lassen. Für den Shunt-Loop
+      RC-CC-Netz nach CLOAD wählen (Table 5): CLOAD 660 nF/ESR 1 Ω -> RC 20 kΩ,
+      CC 47 nF; 6,6 µF/ESR 1 Ω -> 62 kΩ/22 nF; 6,6 µF/ESR 10 Ω -> 470 kΩ/2,2 nF; 100 µF ->
+      470 kΩ/4,7 nF. Optional CC2 (COMP->RTP) für Gain-Margin. Nur die letzte
+      Serienstufe beschaltet COMP/SHUNT (Figure 32) -> geprüft über CHAIN_POSITION
+      und SHUNT_COMPENSATION (interfaces: SHUNT_COMP).
+    source: "Datenblatt S.16-17 'Loop Stability' + Table 5"
+  - topic: "SHUNT"
+    note: >
+      SHUNT (Pin 7) an Last-Plus. Interner Shunt-Transistor hält ~500 mW durch
+      den Gleichrichter. Optionale Widerstände reduzieren die Verlustleistung des
+      LT8440. Unbenutzt floaten lassen.
+    source: "Datenblatt Table 3 (Pin 7)"
+  - topic: "Front-End auf Blattebene (nicht pro IC)"
+    note: >
+      TVS-Diode D1: Triggerspannung > 17,5 V (z.B. SM4T30CAY). Common-Mode-Choke
+      L1. Gleichrichterbrücke + Blockdiode D6: bei Fehler nach der Brücke müssen
+      D2~D6 laut IEC 60079 das 1,5-fache des Worst Case (17,5 V/380 mA) aushalten
+      -> ≥ 26,25 V / 570 mA; Schottky möglich (weniger Drop, aber höherer Leckstrom
+      heiß, wird vom LT8440 nicht erfasst). Differential-Choke L2: 220 µH ±20 % pro
+      Wicklung (880 µH gesamt). Signal-Caps C1/C2: 220 nF ±20 % (MDI-Return-Loss).
+      Clamp über L2: zwei bis drei Si-Dioden in Serie, zwei parallele Stränge
+      (Redundanz). Lastkondensatoren IMMER NACH dem LT8440 (zwischen Last +/-),
+      nie davor, damit der LT8440 Cap-Fehler begrenzen kann.
+    source: "Datenblatt S.13-15 'Input Frontend Design' + 'Differential Choke' + Table 6"
+  - topic: "Loop-Stabilität / Lastkapazität"
+    note: >
+      Gesamtinduktivität L = LSOURCE + 4 x LDIFF ≤ 5 mH für stabilen Current-Limit-
+      Loop. Große Lastkapazität (≥ 10 µF): ESR ~1..5 Ω vorsehen (Nullstelle gegen
+      nichtdominante Pole). Auslegungshinweis am Blatt: C_load = 6,6 µF, ESR = 10 R.
+    source: "Datenblatt S.16-17"
+  - topic: "Leistungsgrenzen"
+    note: >
+      650 mW Leistungsgrenze (thermisch/IS) bei Line ≤ 18,5 V; 35 mA Stromgrenze
+      bei Line > 18,5 V; 55 mA für APL Class A. Eingangsbereich 6..36 V.
+      Blatt-Notiz: 'LineVoltage max: 18.5V'.
+    source: "Datenblatt S.1 Features + General Description"
+
+sources:
+  - type: "datasheet"
+    reference: >
+      LT8440 Data Sheet, Analog Devices, Rev. 0 (7/2024). Table 3 (Pin-Funktionen
+      S.7), Applications Information S.13-18 (Front-End, Choke, Serien-R, Loop),
+      Table 5 (Kompensation), Table 6 (empfohlene Bauteile), Ordering Guide S.21.
+last_updated: "2026-10-07"

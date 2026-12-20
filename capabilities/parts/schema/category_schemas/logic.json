@@ -1,0 +1,28 @@
+{
+  "category": "logic",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Digitale Standardlogik (74xx, 4000, Single-Gate): Gatter, Puffer, Flipflops, Zähler, Schieberegister, Multiplexer, Pegelwandler. Die Art steht in function, die Anzahl der Einheiten in channels.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "general.channels": {"description": "Anzahl der Gatter bzw. Funktionseinheiten im Gehäuse."}
+  },
+  "fields": {
+    "function": {
+      "type": "string",
+      "enum": ["buffer", "inverter", "and", "nand", "or", "nor", "xor", "schmitt-trigger",
+               "flip-flop", "latch", "shift-register", "counter", "multiplexer",
+               "demultiplexer", "level-shifter", "monoflop"],
+      "description": "Logikfunktion des Bausteins. schmitt-trigger = Puffer/Inverter mit Hysterese; level-shifter = Pegelwandler zwischen zwei Versorgungen."
+    }
+  }
+}

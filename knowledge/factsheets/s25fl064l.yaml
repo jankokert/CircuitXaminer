@@ -1,0 +1,275 @@
+# CircuitXaminer – Factsheet: S25FL064L (64-Mbit SPI-/Quad-SPI-NOR-Flash)
+# ---------------------------------------------------------------------------
+# Werte aus Datenblatt 002-12878 Rev. *H (Infineon). Bestellcode
+# S25FL064L AB N F V: AB = 108 MHz SDR / 54 MHz DDR, N = USON 4×4 bzw. WSON 5×6
+# (8 Kontakte + Exposed Pad), F = halogen-/bleifrei, V = Industrial Plus
+# −40…+105 °C (Tab. 58, S. 162).
+#
+# Pin-Funktionen sind Doppelfunktionen; welche gilt, entscheiden nichtflüchtige
+# Register-Bits (Firmware), nicht die Beschaltung:
+#   WP#/IO2    WP# nur, solange QUAD (CR1V[1]) = 0 und QPI (CR2V[3]) = 0.
+#   IO3/RESET# RESET# nur, wenn IO3R (CR2V[7]) = 1 — ab Werk 0 (aus).
+# Alle drei (WP#, IO3/RESET#, RESET#) haben nur SCHWACHE interne Pull-ups
+# (~4,5–6,6 MΩ, Tab. 2 Fußnote, S. 10) — sie halten einen Pegel, ziehen ihn aber nicht
+# zuverlässig hoch (§3.9).
+# ---------------------------------------------------------------------------
+part_number: "S25FL064LAB<package><material><temp>[<model>[<packing>]]"
+part_options:                      # Kap. 13.1 „Ordering part number“, Tab. 58/59
+  package:
+    meaning: "Gehäuse"
+    values:
+      "M": "SOIC-8 / SOIC-16"
+      "N": "USON 4×4 mm / WSON 5×6 mm (Exposed Pad)"
+      "B": "BGA-24 6×8 mm, 1 mm Raster"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "M": {family: "SOIC"}
+      "N": {family: "DFN", ep: true}
+      "B": {family: "BGA", pins: 24}
+    sources: [{cite: S25FL064L_datasheet, at: {section: "13.1", page: 161}}]
+  material:
+    meaning: "Gehäusematerial"
+    values:
+      "F": "halogenfrei, bleifrei"
+      "H": "halogenfrei, bleifrei (BGA)"
+    sources: [{cite: S25FL064L_datasheet, at: {section: "13.1", page: 161}}]
+  temp:
+    meaning: "Temperaturbereich"
+    values:
+      "I": "Industrial, −40 … 85 °C"
+      "V": "Industrial Plus, −40 … 105 °C"
+      "A": "Automotive AEC-Q100 Grade 3, −40 … 85 °C"
+      "B": "Automotive AEC-Q100 Grade 2, −40 … 105 °C"
+      "M": "Automotive AEC-Q100 Grade 1, −40 … 125 °C"
+    sources: [{cite: S25FL064L_datasheet, at: {section: "13.1", page: 161}}]
+  model:
+    meaning: "Modellnummer (Footprint)"
+    values:
+      "00": "SOIC-16 (300 mil)"
+      "01": "SOIC-8 (208 mil) / WSON-8-Footprint"
+      "02": "BGA 5×5 Balls"
+      "03": "BGA 4×6 Balls"
+      "04": "USON 4×4 mm"
+    sources: [{cite: S25FL064L_datasheet, at: {section: "13.1", page: 161}}]
+  packing:
+    meaning: "Verpackung"
+    values:
+      "0": "Tray"
+      "1": "Tube"
+      "3": "13-Zoll-Rolle"
+    sources: [{cite: S25FL064L_datasheet, at: {section: "13.1", page: 161}}]
+# AB = 108 MHz SDR / 54 MHz DDR; gültige Kombinationen: Tab. 58 (Standard), 59 (Automotive)
+manufacturer: "Infineon (Cypress)"
+category: "SPI-/Quad-SPI-NOR-Flash 64 Mbit"
+package: "USON-8 4×4 / WSON-8 5×6 (Exposed Pad)"
+datasheet: S25FL064L_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Serieller NOR-Flash 64 Mbit, 2,7–3,6 V, SPI/Dual/Quad/QPI, 108 MHz SDR.
+  Dieser Factsheet deckt Versorgung, Chip-Select beim Einschalten und die
+  Doppelfunktionspins WP#/IO2 und IO3/RESET# ab.
+factsheet_status: "KI-recherchiert, ungeprüft"
+scope: "Versorgung + Entkopplung, Busanschluss SPI/Quad-SPI mit CS#-Pull-up (Power-up), Quad-Verdrahtung IO2/IO3, IO3/RESET#."
+
+# --- Aliase (Symbol-Pinnamen -> kanonisch) ----------------------------------
+# Pulsonix schreibt das Negationszeichen als ' (CS#, WP'/IO2, IO3/RESET').
+function_aliases:
+  "CS":   ["CS#", "CS'", "/CS", "NCS"]
+  "IO0":  ["SI/IO0", "SI", "DI"]
+  "IO1":  ["SO/IO1", "SO", "DO"]
+  "IO2":  ["WP#/IO2", "WP'/IO2", "WP/IO2"]
+  "IO3":  ["IO3/RESET#", "IO3/RESET'", "IO3/RESET", "HOLD/IO3"]
+  "EP":   ["ExP", "EPAD", "EP(GND)"]
+
+# --- Betriebsmodi (per Register, d.h. Firmware) -----------------------------
+modes:
+  - mode_id: "IO_MODE"
+    mode_type: "spi_io"                # allgemeiner Typ (mode_types.py): SPI-Datenbreite
+    description: >
+      Datenbreite des Anschlusses, nach der Verdrahtung. SPI / DUAL-SPI: SI/IO0 und
+      SO/IO1 am Controller, WP#/IO2 und IO3/RESET# als Steuerpins. QUAD-SPI (auch QPI):
+      IO0…IO3 an der Quad-SPI-Peripherie, WP#/IO2 und IO3/RESET# sind Datenleitungen.
+    options: ["SPI", "DUAL-SPI", "QUAD-SPI"]
+  - mode_id: "IO3_RESET"
+    description: >
+      Hardware-Reset über IO3/RESET#. DISABLED = ab Werk (IO3R_NV = 0), IO3 hat
+      keine Zweitfunktion. ENABLED = bei CS# high (bzw. außerhalb Quad) wirkt ein
+      Low an IO3 als Reset.
+    selection_mechanism: "Register CR2NV[7] IO3R_NV (Firmware)."
+    options: ["DISABLED", "ENABLED"]
+
+# --- Arbeitsfenster der Pins (pin_range_check) ------------------------------
+pin_voltage_ranges:
+  - pins: ["VCC"]
+    min_v: 2.7
+    max_v: 3.6
+    criticality: "FIX"
+    justification: "S. 2 / Operating Ranges (S. 143): VCC 2,7 V bis 3,6 V (3.0-V-Familie FL-L)."
+    sources:
+      - {cite: S25FL064L_datasheet, at: {page: 2}, quote: "Single supply voltage with CMOS I/O - 2.7 V to 3.6 V"}
+      - {cite: S25FL064L_datasheet, at: {section: "11", page: 143}}
+
+# --- Checkbare Soll-Beschaltung ---------------------------------------------
+power_topology:
+  applies_in_mode: "ALL"
+
+  connectivity_rules:
+    # Bei QUAD-SPI tragen WP#/IO2 und IO3/RESET# Daten: sie müssen mit dem Controller
+    # verbunden sein. Offen gelassen hängt die Datenleitung an einem nur über ~5 MΩ
+    # gehaltenen Pin.
+    - id: "IO2_CONNECTED_QUAD"
+      when_mode: {IO_MODE: ["QUAD-SPI"]}
+      require_connected: "IO2"
+      criticality: "FIX"
+      justification: "§3.8 (S. 12): im Quad-/QPI-Modus ist WP# durch IO2 ersetzt (Datenleitung)."
+      sources:
+        - {cite: S25FL064L_datasheet, at: {section: "3.8", page: 12},
+           quote: "The WP# function is not available when the Quad mode is enabled"}
+    # Klassische WP#-Beschaltung (fest auf GND = Schutz an, fest auf VCC = aus)
+    # schließt Quad aus: IO2 wäre dann eine kurzgeschlossene Datenleitung.
+    - id: "IO2_NOT_TIED_GND_QUAD"
+      when_mode: {IO_MODE: ["QUAD-SPI"]}
+      require_different_net: ["IO2", "GND"]
+      criticality: "FIX"
+      justification: >
+        §3.8 (S. 12): im Quad-/QPI-Modus ist WP#/IO2 eine Datenleitung — ein fest auf
+        Masse gelegter WP# (Hardware-Schreibschutz) verträgt sich nicht mit Quad.
+      sources:
+        - {cite: S25FL064L_datasheet, at: {section: "3.8", page: 12},
+           quote: "The WP# function is not available when the Quad mode is enabled"}
+    - id: "IO2_NOT_TIED_VCC_QUAD"
+      when_mode: {IO_MODE: ["QUAD-SPI"]}
+      require_different_net: ["IO2", "VCC"]
+      criticality: "FIX"
+      justification: "§3.8 (S. 12): im Quad-/QPI-Modus ist WP#/IO2 eine Datenleitung, nicht fest an VCC legen."
+      sources:
+        - {cite: S25FL064L_datasheet, at: {section: "3.8", page: 12},
+           quote: "The WP# function is not available when the Quad mode is enabled"}
+    - id: "IO3_CONNECTED_QUAD"
+      when_mode: {IO_MODE: ["QUAD-SPI"]}
+      require_connected: "IO3"
+      criticality: "FIX"
+      justification: "§3.9 (S. 12): IO3 ist im Quad-/QPI-Modus Datenleitung."
+      sources:
+        - {cite: S25FL064L_datasheet, at: {section: "3.9", page: 12},
+           quote: "IO3 is used for input and output during Quad mode"}
+
+  required_parts:
+    # Das Datenblatt nennt KEINEN Entkopplungswert. 100 nF dicht am VCC-Pin ist
+    # allgemeine Praxis für CMOS-Logik — deshalb nur FLEXIBEL (HINWEIS).
+    # Grenze der Prüfung: die Netzliste zeigt nur, DASS ein 100 nF an VCC↔VSS hängt,
+    # nicht, ob er beim Flash sitzt (das entscheidet die Platzierung).
+    - id: "vcc_100n"
+      on_pin: "VCC"
+      kind: "C"
+      role: "VCC-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: >
+        Datenblatt ohne Vorgabe; 100 nF nahe VCC ist übliche Praxis. Platzierung
+        nahe dem Pin im Layout prüfen.
+    # --- Konfigurations-/Steuer-Pins --------------------------------------------
+    # Nur wenn RESET# über IO3 eingeschaltet ist: der interne ~5-MΩ-Pull-up hält den
+    # Pegel nur, nachdem der Host ihn aktiv high getrieben hat. Liegt IO3 hochohmig
+    # (MCU im Reset, Pin noch nicht initialisiert), kann ein langsam steigendes oder
+    # floatendes IO3 einen ungewollten Reset auslösen.
+    - id: "io3_r"
+      on_pin: "IO3"
+      when_mode: {IO3_RESET: "ENABLED"}
+      requirement: "IO3/RESET# als Reset aktiv -> externer Pull-up nach VCC (3,3k … 200k)."
+      kind: "R"
+      value_display: "10k"
+      value_si: 10000.0
+      value_si_min: 3300.0
+      value_si_max: 200000.0          # wie CS#: ILO ≤ ±4 µA, 0,3·2,7 V / 4 µA ≈ 200 kΩ
+      to_net: "VCC"
+      criticality: "RANGE"
+      justification: >
+        §3.9 (S. 12): 'The internal pull-up will hold IO3 / RESET# HIGH after the host
+        system has actively driven the signal high' — ein floatender Pin wird nicht
+        zuverlässig als High erkannt; ab IO3R = 1 ist das ein Reset. Obergrenze 200 kΩ
+        wie bei CS# (Ausgangsleckstrom ILO ≤ ±4 µA, Tab. 49).
+      sources:
+        - {cite: S25FL064L_datasheet, at: {section: "3.9", page: 12},
+           quote: "The internal pull-up will hold IO3 / RESET# HIGH after the host system has actively driven the signal high"}
+        - {cite: S25FL064L_datasheet, at: {table: "CR2NV", ref: "IO3R_NV", page: 36},
+           quote: "Provides the default state for the IO3 / RESET# function"}
+      per: "net"
+      count_min: 1
+
+# --- Busanschluss (bus_interfaces.py -> interface_check.check_buses) ----------
+# QUAD-SPI: CLK, CS#, IO0…IO3 an der Quad-SPI-Peripherie des Controllers. SPI/DUAL-SPI:
+# SI/IO0 = MOSI, SO/IO1 = MISO. Ohne gewählten IO_MODE wird kein Bus angenommen
+# (interface_check meldet das als HINWEIS) — die Verdrahtung legt erst die Wahl fest.
+# CS#-Pull-up (beide Fälle): CS# muss beim Ein-/Ausschalten VCC folgen. Ein MCU-Pin ist
+# während Reset/Boot hochohmig (STM32: Analog-Modus), der Flash sähe sonst einen
+# undefinierten CS#-Pegel; interne MCU-Pull-ups wirken erst nach der GPIO-Initialisierung.
+# Obergrenze aus dem Leckstrom: ILI ≤ ±4 µA (Ausführung V, −40…+105 °C, Tab. 49) darf am
+# Pull-up höchstens 0,3·VCC abfallen, sonst liegt CS# unter VIH = 0,7·VCC:
+#   R_max = 0,3·VCC_min / ILI = 0,3·2,7 V / 4 µA ≈ 200 kΩ
+bus_interfaces:
+  - protocol: "qspi"
+    role: "target"
+    when_mode: {IO_MODE: ["QUAD-SPI"]}
+    pins: {CLK: "SCK", CS: "CS", IO0: "IO0", IO1: "IO1", IO2: "IO2", IO3: "IO3"}
+    pullup: &cs_pullup
+      value_si_min: 3300.0
+      value_si_max: 200000.0
+      to_pin: "VCC"
+      criticality: "FIX"             # Pflicht: ohne Pull-up ist CS# bis zur GPIO-Init undefiniert
+      justification: >
+        §11.5 (S. 144): 'The device must not be selected at power-up or power-down
+        (that is, CS# must follow the voltage applied on VCC)'. Ein Pull-up nach VCC
+        erfüllt das unabhängig vom Zustand des Controllers. Obergrenze 200 kΩ: der
+        Eingangsleckstrom ILI ≤ ±4 µA (Tab. 49) darf am Pull-up höchstens 0,3·VCC
+        abfallen, sonst liegt CS# unter VIH = 0,7·VCC (0,3·2,7 V / 4 µA ≈ 200 kΩ).
+    sources: &cs_sources
+      - {cite: S25FL064L_datasheet, at: {section: "11.5", page: 144},
+         quote: "CS# must follow the voltage applied on VCC"}
+      - {cite: S25FL064L_datasheet, at: {table: 49, ref: "ILI, VIH", page: 147},
+         quote: "Input leakage current"}
+  - protocol: "spi"
+    role: "target"
+    when_mode: {IO_MODE: ["SPI", "DUAL-SPI"]}
+    pins: {SCK: "SCK", MOSI: "IO0", MISO: "IO1", CS: "CS"}
+    pullup: *cs_pullup
+    sources: *cs_sources
+
+# --- Erfahrungs-/Kontextnotizen ---------------------------------------------
+experience_notes:
+  - topic: "Quad-Betrieb muss die Firmware einschalten"
+    note: >
+      Ab Werk ist QUAD_NV = 0. Verdrahtet für Quad heißt nicht konfiguriert: die
+      Firmware setzt QUAD (nichtflüchtig CR1NV[1] oder flüchtig CR1V[1]) per WRR,
+      bevor sie 1-1-4/1-4-4-Befehle sendet. Bis dahin ist IO2 WP# — mit gesetztem
+      SRP0 und Low an WP# sind die Register schreibgeschützt.
+    source: "Datenblatt §3.8 (S. 12), CR1NV-Tabelle S. 34"
+  - topic: "Schreibschutz bei Quad-Verdrahtung"
+    note: >
+      WP# wirkt nur, wenn SRP0 = 1 UND QUAD = 0 UND QPI = 0. Ab Werk ist SRP0_NV = 0,
+      also hat der Pegel an WP#/IO2 keinen Einfluss. Bei einer Quad-Verdrahtung gibt
+      es keinen Hardware-Schreibschutz; Schutz nur per Software (Block-Protect-Bits
+      BP, ggf. Register-Freeze). Empfehlung: QUAD_NV = 1 nichtflüchtig setzen und
+      SRP0 nicht setzen — sonst kann ein während Reset/Boot floatendes IO2 (nur ~5 MΩ
+      intern gehalten) als WP# = low die Register sperren.
+    source: "Datenblatt §3.8 (S. 12), SR1NV-Tabelle S. 30, CR1NV-Tabelle S. 34"
+  - topic: "Exposed Pad"
+    note: >
+      Das Datenblatt macht keine elektrische Vorgabe für das Pad (Zeichnung nennt es
+      'exposed heat sink'). An VSS legen ist üblich und unkritisch.
+    source: "Datenblatt S. 165/166 (Gehäusezeichnungen UNF008/WND008)"
+  - topic: "IO3/RESET# nicht mit einem zweiten Flash teilen"
+    note: >
+      Teilen sich zwei Quad-Flashs IO3/RESET#, sieht der nicht ausgewählte Baustein
+      die IO3-Daten des anderen als Reset.
+    source: "Datenblatt §3.9 (S. 12)"
+  - topic: "Takt"
+    note: "Speed AB: 108 MHz SDR (Fast/Quad Read), 54 MHz DDR."
+    source: "Datenblatt S. 3, Tab. 58"
+
+sources:
+  - type: "datasheet"
+    reference: "S25FL064L Data Sheet, Infineon, 002-12878 Rev. *H (§3 Signale, §11.5 Power-up, Register SR1NV/CR1NV/CR2NV, Tab. 58 Bestellcode)."
+last_updated: "2026-10-05"

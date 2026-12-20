@@ -1,0 +1,6 @@
+# Batch-Dateien MÜSSEN CRLF haben. cmd.exe verschluckt bei reinen LF-Zeilenenden
+# Befehle (ein LF-only build.cmd fand plötzlich die .venv nicht mehr, weil schon
+# das "cd" verloren ging). Hier festgenagelt, damit es nicht von der lokalen
+# core.autocrlf-Einstellung des jeweiligen Entwicklers abhängt.
+*.cmd text eol=crlf
+*.bat text eol=crlf

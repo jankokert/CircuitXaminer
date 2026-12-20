@@ -1,0 +1,23 @@
+{
+  "category": "capacitor",
+  "type": "passive",
+  "version": "1.0",
+  "description": "Festkondensatoren (v.a. Keramik-MLCC). Über die Kapazität spezifiziert; für generische Bibliotheks-Bauteile ohne MPN trägt der Bibliotheksname die Kennwerte (Wert, Package, Toleranz, Dielektrikum, Nennspannung).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.tolerance",
+    "general.temp_coefficient",
+    "passive.capacitance",
+    "passive.rated_voltage",
+    "passive.dielectric"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "passive.capacitance": {"required": true},
+    "general.tolerance": {"description": "Toleranz des Kapazitätswerts"}
+  },
+  "fields": {}
+}

@@ -1,0 +1,41 @@
+{
+  "off_state_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Maximale Blockierspannung im Sperrzustand V_DRM (Off-State)"
+  },
+  "on_state_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Durchlassspannung im gezündeten Zustand V_TM (Max)"
+  },
+  "on_state_current_avg": {
+    "type": "number",
+    "unit": "A",
+    "description": "Mittlerer Durchlassstrom I_T(AV) (Max)"
+  },
+  "on_state_current_rms": {
+    "type": "number",
+    "unit": "A",
+    "description": "Effektiver Durchlassstrom I_T(RMS) (Max)"
+  },
+  "gate_trigger_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Gate-Zündspannung V_GT (Max)"
+  },
+  "gate_trigger_current": {
+    "type": "number",
+    "unit": "uA",
+    "description": "Gate-Zündstrom I_GT (Max)"
+  },
+  "holding_current": {
+    "type": "number",
+    "unit": "A",
+    "description": "Haltestrom I_H (Max), unterhalb dessen der Thyristor verlischt"
+  },
+  "scr_type": {
+    "type": "string",
+    "description": "Bauart laut Digikey ('SCR Type'), z.B. 'Sensitive Gate'."
+  }
+}

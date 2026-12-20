@@ -1,0 +1,16 @@
+{
+  "protocol": {
+    "type": "string",
+    "description": "Unterstützte Übertragungsstandards als kommagetrennte, normierte Liste (z.B. 'rs422, rs485'). Suche per LIKE. Vokabular in schema/digikey_map.json unter 'token_maps.protocol'."
+  },
+  "data_rate": {
+    "type": "number",
+    "unit": "bps",
+    "description": "Maximale Übertragungsrate in Bit pro Sekunde"
+  },
+  "duplex": {
+    "type": "string",
+    "enum": ["half", "full"],
+    "description": "Half = Senden und Empfangen abwechselnd über dieselbe Leitung (z.B. RS485 2-Draht), Full = gleichzeitig über getrennte Leitungspaare"
+  }
+}

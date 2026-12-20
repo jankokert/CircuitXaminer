@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -1 6 10" data-symbol="solder_jumper_closed">
+  <!-- Lötbrücke / Solder-Jumper, gebrückt (L1 jumper_closed): wie solder_jumper.svg,
+       dazu ein gefüllter Steg über dem Spalt (halbe Höhe 0,5 = halber Pad-Radius).
+       Kanonisch Pin 1 oben (0,0), Pin 2 unten (0,8). Gefüllte Flächen ohne Kontur. -->
+  <line class="body" x1="0" y1="0" x2="0" y2="2.75" stroke="#111" stroke-width="0.3"/>
+  <line class="body" x1="0" y1="5.25" x2="0" y2="8" stroke="#111" stroke-width="0.3"/>
+  <path class="body" d="M-1 3.75 A1 1 0 0 1 1 3.75 Z" fill="#111"/>
+  <path class="body" d="M1 4.25 A1 1 0 0 1 -1 4.25 Z" fill="#111"/>
+  <rect class="body" x="-0.5" y="3.7" width="1" height="0.6" fill="#111"/>
+  <g class="pin" data-name="1">
+    <line x1="-0.55" y1="-0.55" x2="0.55" y2="0.55" stroke="#2aa77a" stroke-width="0.15"/>
+    <line x1="-0.55" y1="0.55" x2="0.55" y2="-0.55" stroke="#2aa77a" stroke-width="0.15"/>
+  </g>
+  <g class="pin" data-name="2">
+    <line x1="-0.55" y1="7.45" x2="0.55" y2="8.55" stroke="#2aa77a" stroke-width="0.15"/>
+    <line x1="-0.55" y1="8.55" x2="0.55" y2="7.45" stroke="#2aa77a" stroke-width="0.15"/>
+  </g>
+</svg>

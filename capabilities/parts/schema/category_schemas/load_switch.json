@@ -1,0 +1,36 @@
+{
+  "category": "load_switch",
+  "type": "ic",
+  "version": "3.0",
+  "description": "Power-/Load-Switch-ICs (schalten eine Last, ohne die Spannung zu regeln). High-Side- oder Low-Side-Konfiguration; optionale Zusatzfunktionen wie Strommessung in 'features'.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "general.protection_features",
+    "switch.switch_configuration",
+    "switch.features",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.output_voltage_max",
+    "power.output_current_max",
+    "power.quiescent_current_typ",
+    "power.quiescent_current_max",
+    "power.on_resistance"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "power.output_voltage_max": {
+      "description": "Maximale Spannung am geschalteten Ausgang (Pass-Through ohne Regelung, in der Praxis ≈ Supply-Spannung minus Rds(on)-Abfall)"
+    }
+  },
+  "fields": {
+    "control_logic": {
+      "type": "string",
+      "enum": ["active-high", "active-low"],
+      "description": "Polarität des Enable-Pins"
+    }
+  }
+}

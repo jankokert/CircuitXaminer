@@ -1,0 +1,54 @@
+# Manuelle Overlays für Magnetik (Übertrager/Trafos), source=manual, höchster Merge-Rang.
+# Prinzip: Hier steht nur, was Digikey nicht liefert. Generische Parameter
+# (inductance, isolation_withstand_voltage, mounting_type, temps, ...) kommen aus
+# dem Digikey-Enrichment. mpn/manufacturer/category sind Pflicht-Kernfelder.
+#
+# Ablauf: 1) HTN anreichern  python skills/enrich/digikey_enrich.py --mpn <HTN>
+#         2) diesen Overlay drüber  python skills/import/manual_parts_import.py --all
+# Das Windungsverhältnis (turns_ratio) ist die definierende Kenngröße eines
+# Übertragers und steht in keiner parametrischen API - deshalb hier von Hand.
+
+# Z2 (Board A): Würth-Push-Pull-Übertrager am SN6501-Treiber, 2:1 (Sekundär hoch).
+- mpn: "760390015"
+  manufacturer: Würth Elektronik   # Pflicht-Kernfeld (auch wenn Digikey es liefert)
+  category: transformer            # Pflicht-Kernfeld
+  params:
+    turns_ratio: "2:1"
+
+# Würth-SN6501-Übertrager, SMPS-Variante: Digikey führt bei dieser Form weder
+# Induktivität noch Windungsverhältnis. Beides aus Bauteilname/Datenblatt:
+# '1mH92' = 1,92 mH = 1920 µH (Primär), Verhältnis 1:1,05.
+- mpn: "750317829"
+  manufacturer: Würth Elektronik
+  category: transformer
+  params:
+    inductance: 1920
+    turns_ratio: "1:1.05"
+
+# L1, L2 (Board A): Coilcraft LPS3314, 470 µH. Digikey führt die Serie nicht -> ganzer
+# Datensatz von Hand, Werte von coilcraft.com (Produktseite LPS3314, Tabelle
+# „Electrical specifications at 25°C“, gelesen 03.11.2026; Datenblatt
+# https://www.coilcraft.com/getmedia/3ba581dc-6d87-4be6-9dea-9167ac97554d/lps3314.pdf).
+# Bestellcode: M = ±20 %, R = Mattzinn über Nickel über Silber, C = 7″-Rolle (die
+# halogenfreie Ausführung „für neue Designs“; die frühere ML-Variante nur für
+# Bestandskunden). Bibliotheksname: A160 = Irms (40 °C Erwärmung), 12R0 = DCR max.
+- mpn: LPS3314-474MRC
+  manufacturer: Coilcraft
+  category: inductor
+  datasheet_url: https://www.coilcraft.com/getmedia/3ba581dc-6d87-4be6-9dea-9167ac97554d/lps3314.pdf
+  product_url: https://www.coilcraft.com/en-us/products/power/shielded-inductors/ferrite-drum/lps/lps3314/
+  series: LPS3314
+  lifecycle_status: Active
+  params:
+    package: "3.30 x 3.30 x 1.30 mm" # Maßzeichnung lps3314d: 3,30 ±0,10 mm, Höhe 1,30 mm
+    mounting_type: SMD
+    operating_temp_min: -40          # Umgebung −40…+85 °C mit Irms (40 °C Erwärmung)
+    operating_temp_max: 85
+    inductance: 470                  # µH, ±20 %, 100 kHz / 0,1 Vrms
+    tolerance: 20
+    dc_resistance: 12000             # mΩ = 12,0 Ω max
+    self_resonant_freq: 4.5          # MHz typ.
+    saturation_current: 0.10         # A bei 10 % Induktivitätsabfall (20 %: 0,11; 30 %: 0,11)
+    current_rating: 0.16             # A Irms, 40 °C Erwärmung (20 °C: 0,12)
+    shielding: shielded
+    core_material: Ferrite

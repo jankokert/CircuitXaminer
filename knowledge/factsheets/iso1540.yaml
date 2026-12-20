@@ -1,0 +1,77 @@
+# CircuitXaminer – Factsheet: ISO1540 (isolierter I²C-Repeater)
+# ---------------------------------------------------------------------------
+# Zwei Seiten mit eigener Versorgung (VCC1/GND1, VCC2/GND2, je 3…5,5 V). Beide Seiten
+# sind ein eigener I²C-Bus und brauchen eigene Pull-ups; Seite 1 senkt nur 3,5 mA, Seite 2 35 mA.
+# ---------------------------------------------------------------------------
+part_number: "ISO1540<package>[<packing>]"
+part_options:
+  package:
+    meaning: "Gehäuse"
+    values: {"D": "SOIC-8"}
+  packing:
+    meaning: "Verpackung"
+    values: {"R": "Rolle"}
+category: "Digitaler Isolator, I²C"
+manufacturer: "Texas Instruments"
+short_description: "ISO1540: bidirektionaler isolierter I²C-Repeater (SDA und SCL), 2,5 kV eff."
+factsheet_status: "am Datenblatt geprüft (SLLSEB6F, Dez. 2022)"
+sources:
+  - {note: "ISO154x Datenblatt TI SLLSEB6F (Juli 2012, überarbeitet Dez. 2022)"}
+last_updated: "2026-11-26"
+
+bus_interfaces:
+  - protocol: "i2c"
+    role: "target"
+    pins: {SCL: "SCL1", SDA: "SDA1"}
+    pullup:
+      value_si_min: 1600.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: >
+        S. 1: Seite 1 senkt nur 3,5 mA. Bei 5,5 V braucht der Pull-up damit mindestens
+        5,5 V / 3,5 mA ≈ 1,6 kΩ; bei 3,3 V reichen 0,95 kΩ.
+    sources: [{note: "ISO154x Datenblatt SLLSEB6F, S. 1 (Features) und S. 22 (I²C-Bus mit RPU)"}]
+  - protocol: "i2c"
+    role: "controller"
+    pins: {SCL: "SCL2", SDA: "SDA2"}
+    pullup:
+      value_si_min: 160.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: "S. 1: Seite 2 senkt bis 35 mA, also mindestens 5,5 V / 35 mA ≈ 160 Ω; eigener Bus mit eigenen Pull-ups."
+    sources: [{note: "ISO154x Datenblatt SLLSEB6F, S. 1 (Features) und S. 22"}]
+
+power_topology:
+  applies_in_mode: "ALLE"
+  connectivity_rules:
+    - id: "SIDES_ISOLATED"
+      require_different_net: ["GND1", "GND2"]
+      criticality: "FIX"
+      justification: "GND1 und GND2 gehören zu getrennten Domänen; verbunden ist die Isolation wirkungslos."
+  required_parts:
+    - id: "vcc1_bypass"
+      on_pin: "VCC1"
+      kind: "C"
+      role: "VCC1-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 100}
+      to_net: "GND1"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "S. 24: „decoupling capacitor with a value of 0.1 µF is required between both the VCC1 and GND1 pins, and the VCC2 and GND2 pins“."
+      sources: [{note: "ISO154x Datenblatt SLLSEB6F, S. 24"}]
+    - id: "vcc2_bypass"
+      on_pin: "VCC2"
+      kind: "C"
+      role: "VCC2-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 100}
+      to_net: "GND2"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "S. 24: „decoupling capacitor with a value of 0.1 µF is required between both the VCC1 and GND1 pins, and the VCC2 and GND2 pins“."
+      sources: [{note: "ISO154x Datenblatt SLLSEB6F, S. 24"}]

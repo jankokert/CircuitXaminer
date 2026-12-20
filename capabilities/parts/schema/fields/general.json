@@ -1,0 +1,47 @@
+{
+  "package": {
+    "type": "string",
+    "description": "Gehäuseform, z.B. SOT23-6, DFN-10, QFN-16"
+  },
+  "mounting_type": {
+    "type": "string",
+    "enum": ["SMD", "THT"],
+    "description": "Montageart"
+  },
+  "operating_temp_min": {
+    "type": "number",
+    "unit": "degC",
+    "description": "Minimale spezifizierte Betriebstemperatur"
+  },
+  "operating_temp_max": {
+    "type": "number",
+    "unit": "degC",
+    "description": "Maximale spezifizierte Betriebstemperatur"
+  },
+  "channels": {
+    "type": "number",
+    "description": "Anzahl unabhängiger Funktionseinheiten im Gehäuse. Fasst zusammen, was je nach Bauteilart anders heißt: Regler, Ausgänge, Gatter, Operationsverstärker, Schalter oder überwachte Spannungen."
+  },
+  "interface": {
+    "type": "string",
+    "description": "Digitale Schnittstellen als kommagetrennte, normierte Liste (z.B. 'i2c, spi'). Suche per LIKE. Vokabular in schema/digikey_map.json unter 'token_maps.interface'."
+  },
+  "protection_features": {
+    "type": "string",
+    "description": "Integrierte Schutzfunktionen als kommagetrennte, normierte Liste (z.B. 'over_current, over_temperature, uvlo'). Suche per LIKE. Die Übersetzung der Herstellerbegriffe steht in schema/digikey_map.json unter 'token_maps.protection_features'; dort nicht bekannte Begriffe werden verworfen."
+  },
+  "control_features": {
+    "type": "string",
+    "description": "Ansteuer-/Betriebsfunktionen als kommagetrennte, normierte Liste (z.B. 'enable, power_good'). Suche per LIKE, etwa control_features~enable für einen abschaltbaren Ausgang. Vokabular in schema/digikey_map.json unter 'token_maps.control_features'."
+  },
+  "tolerance": {
+    "type": "number",
+    "unit": "%",
+    "description": "Genauigkeit des Nennwerts als Betrag (aus '±0.5%' wird 0.5)"
+  },
+  "temp_coefficient": {
+    "type": "number",
+    "unit": "ppm/degC",
+    "description": "Temperaturkoeffizient (Drift des Nennwerts über die Temperatur)"
+  }
+}

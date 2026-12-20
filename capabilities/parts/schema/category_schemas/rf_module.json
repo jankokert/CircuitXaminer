@@ -1,0 +1,26 @@
+{
+  "category": "rf_module",
+  "type": "module",
+  "version": "1.0",
+  "description": "Fertige Funkmodule inkl. eigener Beschaltung/Antenne-Anschluss (Digikey 'RF Transceiver Modules and Modems'), z.B. LoRa-Module (CMWX1ZZABZ) oder Mobilfunk-Modems (LE910, ME910). Abgrenzung zu 'rf_mcu': ein Modul ist ein bestücktes Bauteil, kein einzelner IC - daher grober type 'module' und keine Pflicht-Bauform (Digikey nennt hier nur 'Module').",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.interface",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "comm.data_rate",
+    "rf.rf_standard",
+    "rf.rf_protocol",
+    "rf.rf_frequency",
+    "rf.output_power",
+    "rf.sensitivity",
+    "rf.current_rx",
+    "rf.current_tx",
+    "rf.utilized_ic"
+  ],
+  "overrides": {},
+  "fields": {}
+}

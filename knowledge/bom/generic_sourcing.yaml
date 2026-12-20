@@ -1,0 +1,94 @@
+# Kalkulation — Herstellerteile für generische Bauteile finden
+# ---------------------------------------------------------------------------
+# Ein generisches Bauteil (Kennwerte im Bibliotheksnamen, keine MPN, keine
+# Herstellerbindung) hat keinen Preis unter einer Bestellnummer. Die Kalkulation sucht
+# deshalb beim Lieferanten Teile mit denselben Kennwerten, nimmt bis zu `alternatives`
+# verschiedene Hersteller (je Hersteller das günstigste passende Teil) und rechnet mit
+# dem Median ihrer Preise. Die gefundenen Teile stehen als Zeilen „HTN-Alternative“
+# unter dem Bauteil (capabilities/pricing/generic_sourcing.py, capabilities/bom/bom_cost.py).
+#
+# Allgemeines Engineering-Wissen: welcher Kennwert wie streng passen muss. Je Gruppe
+# (category der generischen Erkennung, Library-Konvention `generic_parts`):
+#
+#   digikey:
+#     category   Digikey-Kategorie (tiefste Ebene), in der die Teile liegen müssen
+#     keywords   Suchtexte in der Schreibweise des Lieferanten, der Reihe nach versucht,
+#                bis genug Hersteller gefunden sind; {Feld} = Kennwert des Bauteils,
+#                geschrieben nach `keyword`
+#   required     Kennwerte, die das Bauteil tragen muss — sonst wird nicht gesucht (ein
+#                Kondensator ohne lesbare Spannung bekäme sonst den Preis eines beliebigen)
+#   zero_ignores {Feld: [Felder]}: ist der Kennwert 0, werden die genannten nicht geprüft
+#                (0-Ω-Brücke: Toleranz, TK und Leistung sind dort ohne Bedeutung)
+#   fields       je Kennwert des Bauteils (Feldname der Bauteil-DB):
+#     parameter  Name des Parameters bei Digikey
+#     rule       equal     gleicher Wert (1 %)
+#                max       Teil höchstens so groß wie gefordert (Toleranz, TK, DCR)
+#                min       Teil mindestens so groß wie gefordert (Spannung, Leistung, Strom)
+#                starts    Text des Teils beginnt mit dem geforderten (Bauform „0402 (1005 Metric)“)
+#                contains  Text des Teils enthält den geforderten (Dielektrikum „C0G, NP0“)
+#     si         Faktor vom Feldwert zur SI-Einheit (Kapazität in µF: 1e-6); Standard 1
+#     keyword    Schreibweise im Suchtext: Liste [ab SI-Wert, Teiler, Einheit], der erste
+#                Eintrag, den der Wert erreicht, gilt („20 kOhms“, „0.033uF“); ohne Angabe
+#                der Feldwert als Text
+#     alias      andere Schreibweisen eines Textwerts: {NPO: C0G}
+#     steps      Normreihe einer Mindestanforderung (Regel min); mit `steps_up: n` sucht
+#                eine Vorlage, die den Kennwert nennt, zusätzlich mit den n nächsthöheren
+#                Stufen (passende Teile sind oft nur unter dem stärkeren Wert gelistet)
+# Fehlt dem Bauteil ein Kennwert, wird er nicht geprüft; fehlt er dem Teil des
+# Lieferanten, passt es nicht.
+
+alternatives: 3
+
+resistor:
+  digikey:
+    category: "Chip Resistor - Surface Mount"
+    keywords:
+      - "{resistance} {package} {temp_coefficient}"
+      - "{resistance} {package} {power_rating}"
+      - "{resistance} {package} {tolerance}"
+      - "{resistance} {package}"
+  required: [resistance, package, tolerance]
+  zero_ignores: {resistance: [tolerance, temp_coefficient, power_rating]}
+  fields:
+    resistance:       {parameter: "Resistance", rule: equal,
+                       keyword: [[1.0e+6, 1.0e+6, " MOhms"], [1.0e+3, 1.0e+3, " kOhms"], [0, 1, " Ohms"]]}
+    package:          {parameter: "Package / Case", rule: starts}
+    tolerance:        {parameter: "Tolerance", rule: max, keyword: [[0, 1, "%"]]}
+    temp_coefficient: {parameter: "Temperature Coefficient", rule: max,
+                       keyword: [[0, 1, "ppm/°C"]]}
+    # Leistung im Suchtext: die geforderte und die zwei nächsthöheren Normstufen
+    # (Digikey listet z.B. „0.15W“, „0.2W“, „0.25W“) — sonst findet die unscharfe
+    # Suche zu 0603 mit 0,15 W fast nur 0,1-W-Teile
+    power_rating:     {parameter: "Power (Watts)", rule: min, keyword: [[0, 1, "W"]],
+                       steps: [0.031, 0.05, 0.063, 0.1, 0.125, 0.15, 0.2, 0.25, 0.333, 0.4,
+                               0.5, 0.75, 1, 1.5, 2, 3], steps_up: 2}
+
+capacitor:
+  digikey:
+    category: "Ceramic Capacitors"
+    keywords:
+      - "{capacitance} {package} {dielectric} {rated_voltage}"
+      - "{capacitance} {package} {rated_voltage}"
+  required: [capacitance, package, rated_voltage]
+  fields:
+    # Digikey schreibt bis 10000 pF in pF, darüber in µF
+    capacitance:   {parameter: "Capacitance", rule: equal, si: 1.0e-6,
+                    keyword: [[1.1e-8, 1.0e-6, "uF"], [0, 1.0e-12, " pF"]]}
+    package:       {parameter: "Package / Case", rule: starts}
+    tolerance:     {parameter: "Tolerance", rule: max}
+    dielectric:    {parameter: "Temperature Coefficient", rule: contains, alias: {NPO: C0G, NP0: C0G}}
+    rated_voltage: {parameter: "Voltage - Rated", rule: min, keyword: [[0, 1, "V"]]}
+
+inductor:
+  digikey:
+    category: "Fixed Inductors"
+    keywords:
+      - "{inductance} {package} inductor"
+  required: [inductance, package, current_rating]
+  fields:
+    inductance:     {parameter: "Inductance", rule: equal, si: 1.0e-6,
+                     keyword: [[1.0e-3, 1.0e-3, "mH"], [1.0e-6, 1.0e-6, "uH"], [0, 1.0e-9, "nH"]]}
+    package:        {parameter: "Package / Case", rule: starts}
+    tolerance:      {parameter: "Tolerance", rule: max}
+    current_rating: {parameter: "Current Rating (Amps)", rule: min}
+    dc_resistance:  {parameter: "DC Resistance (DCR)", rule: max, si: 1.0e-3}

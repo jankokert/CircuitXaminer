@@ -1,0 +1,81 @@
+{
+  "supply_voltage_min": {
+    "type": "number",
+    "unit": "V",
+    "description": "Minimale Versorgungs-/Eingangsspannung"
+  },
+  "supply_voltage_max": {
+    "type": "number",
+    "unit": "V",
+    "description": "Maximale Versorgungs-/Eingangsspannung"
+  },
+  "output_voltage_min": {
+    "type": "number",
+    "unit": "V",
+    "description": "Minimal einstellbare Ausgangsspannung (bei einstellbaren Reglern)"
+  },
+  "output_voltage_max": {
+    "type": "number",
+    "unit": "V",
+    "description": "Maximale Spannung am Ausgang"
+  },
+  "output_voltage_fixed": {
+    "type": "number",
+    "unit": "V",
+    "description": "Feste Ausgangsspannung (bei Fixed-Output-Varianten)"
+  },
+  "fb_ref_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Feedback-/Referenzspannung am FB-/VSNS-/ADJ-Pin einstellbarer Regler (Datenblattwert, gegen den der Regler den Teiler-Mittelabgriff regelt). NICHT mit output_voltage_min gleichsetzen - jenes ist nur ein Hinweis. Aus diesem Wert und dem externen Teiler berechnet sich Vout = Vref*(Rtop+Rbot)/Rbot."
+  },
+  "output_polarity": {
+    "type": "string",
+    "enum": ["positive", "negative", "bipolar"],
+    "description": "Vorzeichen der Ausgangsspannung gegenüber Masse. Wichtig für die Suche: negative Regler tragen auch bei den Spannungsfeldern negative Werte, ein Filter wie 'supply_voltage_max>=24' findet sie deshalb nicht."
+  },
+  "output_type": {
+    "type": "string",
+    "enum": ["fixed", "adjustable"],
+    "description": "Ausgangsspannung fest vorgegeben oder extern einstellbar"
+  },
+  "output_current_max": {
+    "type": "number",
+    "unit": "A",
+    "description": "Maximaler Ausgangs-/Laststrom"
+  },
+  "quiescent_current_typ": {
+    "type": "number",
+    "unit": "uA",
+    "description": "Typischer Ruhestrom (Iq) im Normalbetrieb"
+  },
+  "quiescent_current_max": {
+    "type": "number",
+    "unit": "uA",
+    "description": "Maximaler Ruhe-/Versorgungsstrom über alle Varianten und Betriebsbedingungen (Worst Case)"
+  },
+  "on_resistance": {
+    "type": "number",
+    "unit": "mOhm",
+    "description": "Durchlasswiderstand (Rds(on) bzw. Ron)"
+  },
+  "power_max": {
+    "type": "number",
+    "unit": "W",
+    "description": "Maximale Ausgangsleistung"
+  },
+  "isolated": {
+    "type": "boolean",
+    "description": "Galvanische Trennung zwischen Ein- und Ausgang vorhanden"
+  },
+  "isolation_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Isolationsspannung zwischen Ein- und Ausgang (nur bei galvanisch getrennten Typen)"
+  },
+  "efficiency_max": {
+    "type": "number",
+    "unit": "%",
+    "description": "Maximaler Wirkungsgrad laut Datenblatt"
+  }
+}

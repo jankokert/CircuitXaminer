@@ -1,0 +1,21 @@
+{
+  "category": "connector",
+  "type": "electromechanical",
+  "version": "1.0",
+  "description": "Steckverbinder: Modulsockel (Digikey 'Inline Module Sockets', z.B. SO-DIMM), Stiftleisten ('Headers, Male Pins') und Laborbuchsen. Die Bauform von Stift-/Buchsenleisten kommt aus dem Bibliotheksnamen (package_from_name der Library-Konvention).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "electromech.positions",
+    "passive.current_rating",
+    "passive.rated_voltage"
+  ],
+  "overrides": {
+    "general.package": {"description": "Bauart des Steckverbinders (z.B. SODIMM, 4-mm-Buchse)"},
+    "passive.current_rating": {"description": "Nennstrom je Kontakt"},
+    "passive.rated_voltage": {"description": "Nennspannung (DC)"}
+  },
+  "fields": {}
+}

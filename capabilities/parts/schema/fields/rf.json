@@ -1,0 +1,38 @@
+{
+  "rf_standard": {
+    "type": "string",
+    "description": "Funk-Familie/Standard laut Hersteller (Digikey 'RF Family/Standard'), z.B. '802.15.4, Bluetooth' oder 'General ISM < 1GHz'."
+  },
+  "rf_protocol": {
+    "type": "string",
+    "description": "Unterstützte Funkprotokolle als Freitextliste (z.B. 'LoRa, LoRaWAN', 'Bluetooth LE, Thread, Zigbee, Matter'). Anders als comm.protocol kein festes Vokabular - die Funkprotokolle sind zu vielfältig."
+  },
+  "rf_frequency": {
+    "type": "string",
+    "description": "Arbeitsfrequenz(en) bzw. -bereich (z.B. '868MHz, 915MHz' oder '150MHz ~ 960MHz'). Als Text, da Einzelbänder und Bereiche gemischt vorkommen."
+  },
+  "output_power": {
+    "type": "number",
+    "unit": "dBm",
+    "description": "Maximale HF-Sendeleistung"
+  },
+  "sensitivity": {
+    "type": "number",
+    "unit": "dBm",
+    "description": "Empfängerempfindlichkeit (negativer dBm-Wert; kleiner = empfindlicher). Bei mehreren Angaben der genannte Bestwert."
+  },
+  "current_rx": {
+    "type": "number",
+    "unit": "A",
+    "description": "Stromaufnahme im Empfangsbetrieb (RX)"
+  },
+  "current_tx": {
+    "type": "number",
+    "unit": "A",
+    "description": "Stromaufnahme im Sendebetrieb (TX); bei Bereichsangabe der zuerst genannte Wert"
+  },
+  "utilized_ic": {
+    "type": "string",
+    "description": "Verwendeter Funk-IC/Chipsatz eines Moduls (Digikey 'Utilized IC / Part'), z.B. 'SX1276'."
+  }
+}

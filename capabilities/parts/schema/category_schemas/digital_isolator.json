@@ -1,0 +1,53 @@
+{
+  "category": "digital_isolator",
+  "type": "isolator",
+  "version": "1.0",
+  "description": "Digitale Isolatoren: übertragen logische Signale (bis hin zu I2C, SPI, UART) galvanisch getrennt über eine kapazitive oder induktive Barriere. Abgrenzung: analoge Trenner (Messwertübertragung) -> analog_isolator; Optokoppler (LED + Fotoempfänger) -> optocoupler; getrennte Leitungstreiber ohne Barriere -> transceiver. Weitere Isolator-Gruppen (analog_isolator, iso_gate_driver) folgen demselben Muster. Ex-Felder werden nicht von Digikey geliefert, sondern manuell verifiziert nachgetragen (data/ex_parts.json).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "comm.data_rate",
+    "isolation.isolation_withstand_voltage",
+    "isolation.isolation_working_voltage",
+    "isolation.isolation_transient_voltage",
+    "isolation.isolation_surge_voltage",
+    "isolation.creepage",
+    "isolation.clearance",
+    "isolation.cmti",
+    "isolation.barrier_capacitance",
+    "isolation.insulation_rating",
+    "ex.ex_approved",
+    "ex.ex_scheme",
+    "ex.ex_standards",
+    "ex.ex_certificate",
+    "ex.ex_reference"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "isolation.isolation_withstand_voltage": {"required": true},
+    "general.channels": {
+      "description": "Anzahl der galvanisch getrennt übertragenen Signalkanäle im Gehäuse."
+    }
+  },
+  "fields": {
+    "channel_config": {
+      "type": "string",
+      "description": "Kanalrichtung als 'vorwärts/rückwärts', z.B. '3/1' = drei Kanäle in eine, einer in die andere Richtung. Bei bidirektionalen Bussen (I2C) entsprechend gekennzeichnet."
+    },
+    "default_state": {
+      "type": "string",
+      "enum": ["high", "low"],
+      "description": "Ausgangszustand bei fehlender Eingangsversorgung (fail-safe default output)."
+    },
+    "isolation_technology": {
+      "type": "string",
+      "enum": ["capacitive", "magnetic", "giant-magnetoresistive"],
+      "description": "Physikalisches Prinzip der Barriere: kapazitiv (z.B. TI), induktiv/magnetisch oder GMR (z.B. ADI ADuM)."
+    }
+  }
+}

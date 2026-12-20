@@ -1,0 +1,27 @@
+{
+  "category": "power_management",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Spezielle Power-Management-ICs, die in keine engere Gruppe passen (Digikey 'Power Management - Specialized'): z.B. Leistungsbegrenzer für 2-Draht-/APL-Feldgeräte (LT8440), Energy-Harvesting-, PoE-/PD- und anwendungsspezifische PMICs. Digikey liefert hier nur wenige allgemeine Parameter; die Funktion steht in application. Regler, LDOs, Supervisoren und Lastschalter haben eigene Gruppen.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.quiescent_current_typ"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "power.quiescent_current_typ": {
+      "description": "Versorgungs-/Ruhestrom laut Digikey 'Current - Supply' (oft nicht angegeben)."
+    }
+  },
+  "fields": {
+    "application": {
+      "type": "string",
+      "description": "Einsatzzweck laut Hersteller/Digikey 'Applications', z.B. 'APL Field Devices', 'Energy Harvesting'. Freitext, Suche per LIKE."
+    }
+  }
+}

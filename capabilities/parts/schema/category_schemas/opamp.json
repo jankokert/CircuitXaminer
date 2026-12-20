@@ -1,0 +1,20 @@
+{
+  "category": "opamp",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Operationsverstärker (auch Instrumentierungs- und Pufferverstärker): Kenngrößen hier nur Gehäuse, Anzahl der Verstärker und Versorgungsbereich. Komparatoren haben eine eigene Gruppe.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "general.channels": {"description": "Anzahl der Verstärker im Gehäuse (single = 1, dual = 2, quad = 4)."}
+  },
+  "fields": {}
+}

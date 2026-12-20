@@ -1,0 +1,46 @@
+{
+  "category": "dcdc_converter",
+  "type": "ic",
+  "version": "3.0",
+  "description": "DC/DC-Wandler (Buck, Boost, Buck-Boost, SEPIC, Flyback)",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "general.protection_features",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.output_voltage_min",
+    "power.output_voltage_max",
+    "power.output_voltage_fixed",
+    "power.fb_ref_voltage",
+    "power.output_type",
+    "power.output_polarity",
+    "power.output_current_max",
+    "power.quiescent_current_typ",
+    "power.quiescent_current_max"
+  ],
+  "overrides": {
+    "general.package": {"required": true}
+  },
+  "fields": {
+    "topology": {
+      "type": "string",
+      "required": true,
+      "enum": ["buck", "boost", "buck-boost", "sepic", "flyback", "charge-pump"],
+      "description": "Wandlertopologie. 'charge-pump' umfasst induktivitätslose Schaltwandler inkl. Spannungsinverter."
+    },
+    "switching_freq": {
+      "type": "number",
+      "unit": "kHz",
+      "description": "Schaltfrequenz"
+    },
+    "efficiency_max": {
+      "type": "number",
+      "unit": "%",
+      "description": "Maximaler Wirkungsgrad laut Datenblatt"
+    }
+  }
+}

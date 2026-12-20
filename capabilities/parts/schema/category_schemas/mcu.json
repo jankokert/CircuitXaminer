@@ -1,0 +1,26 @@
+{
+  "category": "mcu",
+  "type": "ic",
+  "version": "1.1",
+  "description": "Mikrocontroller (MCU): Prozessorkern, Takt, Speicher (Flash/RAM), I/O-Anzahl und Versorgung. Bewusst schlank gehalten - die langen Connectivity-/Peripherals-Listen von Digikey werden nicht übernommen. Reine Logik/Komparatoren gehören nicht hierher; Funk-MCUs -> rf_mcu, DSPs -> dsp, MPUs/Applikationsprozessoren bleiben vorerst außen vor.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "compute.core",
+    "compute.core_bits",
+    "compute.clock_speed",
+    "compute.flash_size",
+    "compute.ram_size",
+    "compute.io_count"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    }
+  },
+  "fields": {}
+}

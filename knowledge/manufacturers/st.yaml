@@ -1,0 +1,91 @@
+# CircuitXaminer – Herstellerwissen: STMicroelectronics (STM32-Schema)
+# ---------------------------------------------------------------------------
+# Codes der STM32-Bestellschlüssel; Factsheets holen sie mit `values_from: st.<option>`
+# (docs/factsheet-schema.md).
+#
+# Aufbau: STM32<Typ><Unterfamilie><pins><flash><package><temp>[<Optionen>][<packing>],
+# z.B. STM32H573AII3QTR. Welche Kombinationen es gibt, steht im Ordering Information
+# des jeweiligen Datenblatts; die Liste hier ist die Bedeutung der Buchstaben.
+# Belegt aus dem Datenblatt STM32H573 und gegengeprüft an den STM32-Teilen der
+# Bauteil-DB (Digikey-Kennwerte: Pinzahl, Gehäuse, flash_size) über die Serien C0, F4,
+# F7, G0, H5, L0, L1, L4, U5. Nicht belegt und deshalb nicht aufgenommen (bei Bedarf mit
+# Datenblatt nachtragen): Flash 4, D, F, G, H, J.
+# ---------------------------------------------------------------------------
+manufacturer: "STMicroelectronics"
+
+options:
+  pins:
+    meaning: "Pinzahl"
+    values:
+      "J": "8 Pins"
+      "K": "32 Pins"
+      "C": "48 Pins"
+      "R": "64 Pins / 68 Pins"
+      "M": "80 Pins"
+      "V": "100 Pins"
+      "Z": "144 Pins"
+      "A": "169 Balls"
+      "I": "176 Pins / 176+25 Balls"
+      "L": "225 Balls"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "J": {pins: 8}
+      "K": {pins: 32}
+      "C": {pins: 48}
+      "M": {pins: 80}
+      "V": {pins: 100}
+      "Z": {pins: 144}
+      "A": {pins: 169}
+      "L": {pins: 225}
+    sources:
+      - {cite: STM32H573_datasheet, at: {section: "7 Ordering information", page: 275}}
+      - {note: "Bauteil-DB (Digikey), Gegenprobe über mehrere Serien: STM32C011J6M6 (J, 8-SO), STM32C031K6T3 (K), STM32C542CCT6 (C, 48-LQFP)"}
+  flash:
+    meaning: "Flash-Größe"
+    values:
+      "6": "32 KByte"
+      "8": "64 KByte"
+      "B": "128 KByte"
+      "Z": "192 KByte"
+      "C": "256 KByte"
+      "E": "512 KByte"
+      "I": "2 MByte"
+    sources:
+      - {cite: STM32H573_datasheet, at: {section: "7 Ordering information", page: 275}}
+      - {note: "Bauteil-DB (Digikey), Gegenprobe über mehrere Serien: STM32C031K6T3 (6 = 32 KB), STM32L051C8T7 (8 = 64 KB), STM32G071KBU3 (B = 128 KB), STM32L082KZU6 (Z = 192 KB), STM32L151CCT6 (C = 256 KB), STM32F446RET6 (E = 512 KB), STM32F767ZIT6 (I = 2 MB)"}
+  package:
+    meaning: "Gehäuse (Maße in Klammern laut STM32H5; in anderen Serien kann die Ballzahl/Größe abweichen)"
+    values:
+      "V": "VFQFPN"
+      "T": "LQFP"
+      "I": "UFBGA (7 × 7 mm)"
+      "K": "UFBGA (10 × 10 mm)"
+      "Y": "WLCSP"
+      "H": "TFBGA (13 × 13 mm)"
+      "M": "SO"
+      "U": "UFQFPN"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "V": {family: "QFN"}
+      "T": {family: "QFP"}
+      "I": {family: "BGA"}
+      "K": {family: "BGA"}
+      "Y": {family: "BGA"}
+      "H": {family: "BGA"}
+      "M": {family: "SOIC"}
+      "U": {family: "QFN"}
+    sources:
+      - {cite: STM32H573_datasheet, at: {section: "7 Ordering information", page: 275}}
+      - {note: "Bauteil-DB (Digikey), Gegenprobe über mehrere Serien: STM32C011J6M6 (M, 8-SO), STM32G071KBU3 (U, 32-UFQFPN)"}
+  temp:
+    meaning: "Temperaturbereich"
+    values:
+      "6": "industriell, −40 … 85 °C"
+      "7": "industriell, −40 … 105 °C"
+      "3": "industriell, −40 … 125 °C"
+    sources:
+      - {cite: STM32H573_datasheet, at: {section: "7 Ordering information", page: 275}}
+  packing:
+    meaning: "Verpackung"
+    values:
+      "TR": "Rolle (Tape and Reel)"
+    sources:
+      - {cite: STM32H573_datasheet, at: {section: "7 Ordering information", page: 275}}

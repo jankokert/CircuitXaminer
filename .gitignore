@@ -1,0 +1,56 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Packaging-Artefakte (editable install)
+*.egg-info/
+# build/ enthält die VERSIONIERTEN Bauskripte (setup.cmd, build.cmd, .spec);
+# generiert und damit ignoriert sind nur der PyInstaller-Zwischenstand und das Ergebnis.
+build/work/
+build/dist/
+# setuptools legt beim Installieren eines Teilpakets (z.B. capabilities/parts[enrich])
+# daneben ein eigenes build/ an — reines Zwischenprodukt.
+capabilities/*/build/
+
+# Generierte Renders (regenerierbar via tools/)
+out/
+
+# Generierte HTML-Berichte (Intern-Menü: Symbolbibliothek, Schema-/Klassenbaum)
+docs/generated/
+
+# Echte Projekte liegen AUSSERHALB des Repos (beliebiger xaminer-Ordner). Nur die
+# kuenftigen Demo-Projekte unter example-projects/ betreffen die Versionierung:
+#   - CAD-Rohdaten (Eingang) werden NIE versioniert,
+#   - generierte Artefakte (import_L1/L2, renderings, .build.json) sind reproduzierbar,
+#   - reports/ ebenfalls nicht: enthält absolute Pfade des eigenen Rechners.
+example-projects/*/cad_input/
+example-projects/*/xaminer/import_L1/
+example-projects/*/xaminer/import_L2/
+example-projects/*/xaminer/renderings/
+example-projects/*/xaminer/.build.json
+example-projects/*/xaminer/reports/
+example-projects/*/xaminer/.regression_baseline*.json
+
+# Build-Kennung (beim Build aus git erzeugt; im Dev liest appinfo live git)
+app/_buildinfo.py
+
+# Temporär
+*.tmp
+scratch_*.json
+
+# Windows-Artefakte
+desktop.ini
+
+# Rohzulieferungen / Arbeitsmaterial (nicht versioniert)
+input_dev/
+
+# Claude Code: persönliche Freigaben gehören nicht ins Repo. Versioniert bleiben dagegen
+# .claude/settings.json und .claude/hooks/ (Prompt-Tagebuch, gilt für jeden Chat).
+.claude/settings.local.json
+.pytest_cache/
+
+# PDFs (Datenblätter, Applikationsschriften, Normen) liegen in der Literatur-Bibliothek des
+# Benutzers, nicht im Repo; der Katalog knowledge/documents.yaml beschreibt sie
+# (docs/literatur-verwaltung-konzept.md).
+knowledge/**/*.pdf

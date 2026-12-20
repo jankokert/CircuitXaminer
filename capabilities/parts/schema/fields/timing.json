@@ -1,0 +1,45 @@
+{
+  "frequency": {
+    "type": "number",
+    "unit": "kHz",
+    "description": "Nennfrequenz (32.768 kHz Uhrenquarz -> 32.768, 25 MHz -> 25000)"
+  },
+  "frequency_tolerance": {
+    "type": "number",
+    "unit": "ppm",
+    "description": "Abgleichtoleranz bei 25 °C als Betrag (aus '±20ppm' wird 20) — gilt nur bei der spezifizierten Lastkapazität"
+  },
+  "frequency_stability": {
+    "type": "number",
+    "unit": "ppm",
+    "description": "Frequenzdrift über den Temperaturbereich als Betrag"
+  },
+  "load_capacitance": {
+    "type": "number",
+    "unit": "pF",
+    "description": "Lastkapazität CL, für die der Quarz abgeglichen ist. Die Schaltung muss genau diese Last zeigen (Lastkondensatoren + Pin- + Leiterplattenkapazität), sonst weicht die Frequenz ab."
+  },
+  "esr": {
+    "type": "number",
+    "unit": "Ohm",
+    "description": "Ersatzserienwiderstand (ESR, maximal) des Schwingquarzes — bestimmt mit C0 und CL die nötige Verstärkung des Oszillators (gm_crit)"
+  },
+  "shunt_capacitance": {
+    "type": "number",
+    "unit": "pF",
+    "description": "Parallelkapazität C0 des Quarzes (Elektroden + Gehäuse). Digikey führt sie selten; dann manuell pflegen."
+  },
+  "motional_capacitance": {
+    "type": "number",
+    "unit": "fF",
+    "description": "Bewegungskapazität C1 des Quarzes — bestimmt, wie stark eine falsche Last die Frequenz zieht (Ziehempfindlichkeit). Fast nur im Datenblatt; manuell pflegen."
+  },
+  "output_type": {
+    "type": "string",
+    "description": "Ausgangsstufe eines aktiven Oszillators im Wortlaut von Digikey, z.B. 'CMOS', 'HCSL', 'LVDS'"
+  },
+  "resonator_base": {
+    "type": "string",
+    "description": "Schwingelement eines aktiven Oszillators, z.B. 'Crystal', 'MEMS'"
+  }
+}

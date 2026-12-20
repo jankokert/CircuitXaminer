@@ -1,0 +1,59 @@
+{
+  "category": "optocoupler",
+  "type": "isolator",
+  "version": "1.0",
+  "description": "Optokoppler/Optotransistoren: galvanische Trennung über eine LED und einen optischen Empfänger (Fototransistor, -darlington, -diode, Logikgatter, Triac). Abgrenzung: rein siliziumbasierte Trenner ohne optische Strecke -> digital_isolator; analoge Trennverstärker -> analog_isolator. Ex-taugliche Varianten (z.B. CNY65EXI, ACNV260E) tragen die Ex-Felder, die manuell verifiziert nachgetragen werden (data/ex_parts.json).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "power.output_voltage_max",
+    "isolation.isolation_withstand_voltage",
+    "isolation.isolation_working_voltage",
+    "isolation.isolation_transient_voltage",
+    "isolation.isolation_surge_voltage",
+    "isolation.creepage",
+    "isolation.clearance",
+    "isolation.barrier_capacitance",
+    "isolation.insulation_rating",
+    "ex.ex_approved",
+    "ex.ex_scheme",
+    "ex.ex_standards",
+    "ex.ex_certificate",
+    "ex.ex_reference"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "isolation.isolation_withstand_voltage": {"required": true},
+    "general.channels": {
+      "description": "Anzahl unabhängiger Optokoppler-Kanäle im Gehäuse (1 = Single, 2 = Dual, 4 = Quad)."
+    },
+    "power.output_voltage_max": {
+      "description": "Maximale Kollektor-Emitter-Sperrspannung des Ausgangs (V_CEO) bzw. maximale Ausgangs-Sperrspannung."
+    }
+  },
+  "fields": {
+    "output_type": {
+      "type": "string",
+      "enum": ["transistor", "darlington", "logic-gate", "photovoltaic", "triac", "push-pull", "open-drain"],
+      "description": "Bauart des Ausgangs: Fototransistor, -darlington, Logikgatter (push-pull oder open-drain), Fotodiode/-voltaik oder Triac-Treiber."
+    },
+    "ctr_min": {
+      "type": "number",
+      "unit": "%",
+      "description": "Minimales Stromübertragungsverhältnis (Current Transfer Ratio) I_out/I_LED. Bei Logikausgängen entfällt CTR."
+    },
+    "ctr_max": {
+      "type": "number",
+      "unit": "%",
+      "description": "Maximales Stromübertragungsverhältnis (Current Transfer Ratio)."
+    },
+    "vf": {
+      "type": "number",
+      "unit": "V",
+      "description": "Typische Flussspannung der Eingangs-LED."
+    }
+  }
+}

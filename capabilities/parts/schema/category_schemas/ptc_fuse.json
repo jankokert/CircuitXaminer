@@ -1,0 +1,22 @@
+{
+  "category": "ptc_fuse",
+  "type": "fuse",
+  "version": "1.0",
+  "description": "Rückstellbare Sicherungen / Polymer-PTCs (Digikey 'PTC Resettable Fuses'): werden bei Überstrom hochohmig und kehren nach dem Abkühlen zurück. Kenngrößen: Halte-/Auslösestrom, größter Fehlerstrom, Auslösezeit, Maximalspannung.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "fuse.hold_current",
+    "fuse.trip_current",
+    "fuse.max_current",
+    "fuse.trip_time",
+    "passive.rated_voltage"
+  ],
+  "overrides": {
+    "fuse.hold_current": {"required": true},
+    "passive.rated_voltage": {"description": "Maximalspannung, gegen die die PTC-Sicherung sicher abschaltet"}
+  },
+  "fields": {}
+}

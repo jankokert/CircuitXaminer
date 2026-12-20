@@ -1,0 +1,42 @@
+{
+  "category": "voltage_reference",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Spannungsreferenzen (Shunt- und Serien-Typ). Abgrenzung zum LDO: eine Referenz liefert eine möglichst genaue, driftarme Spannung bei kleinem Strom - nicht Leistung für eine Last.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "general.tolerance",
+    "general.temp_coefficient",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.output_voltage_min",
+    "power.output_voltage_max",
+    "power.output_voltage_fixed",
+    "power.output_type",
+    "power.output_current_max",
+    "power.quiescent_current_typ"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "general.tolerance": {
+      "description": "Anfangsgenauigkeit der Referenzspannung. Nicht als Pflichtfeld gesetzt, weil Digikey den Wert nicht durchgängig führt."
+    },
+    "power.output_current_max": {
+      "description": "Maximal entnehmbarer Ausgangsstrom. Bei Shunt-Referenzen der zulässige Kathodenstrom."
+    },
+    "power.supply_voltage_min": {
+      "description": "Minimale Eingangsspannung. Bei Shunt-Referenzen (Zweipol) meist leer, da sie über einen Vorwiderstand betrieben werden."
+    }
+  },
+  "fields": {
+    "reference_type": {
+      "type": "string",
+      "enum": ["shunt", "series"],
+      "description": "Shunt = Zweipol wie eine Z-Diode, braucht Vorwiderstand. Series = Dreipol mit Ein- und Ausgang."
+    }
+  }
+}

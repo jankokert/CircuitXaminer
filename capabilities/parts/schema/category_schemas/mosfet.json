@@ -1,0 +1,32 @@
+{
+  "category": "mosfet",
+  "type": "transistor",
+  "version": "1.0",
+  "description": "Einzelne MOSFETs (Digikey 'Single FETs, MOSFETs'), n- und p-Kanal. Die wichtigsten Kenngrößen: Kanaltyp, Sperrspannung, Drainstrom, Rds(on), Schwell-/Gate-Spannung, Gateladung, Eingangskapazität, Verlustleistung. Abgrenzung: BJTs, JFETs und Thyristoren führt Digikey in eigenen Kategorien (eigene Gruppen bei Bedarf). Anreicherungsstufe Enhancement/Depletion (E-/D-MOS im Bauteilnamen) liefert Digikey nicht - ggf. manuelle Ebene.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "switch.fet_type",
+    "power.on_resistance",
+    "power.power_max",
+    "transistor.drain_source_voltage",
+    "transistor.drain_current",
+    "transistor.gate_threshold_voltage",
+    "transistor.gate_charge",
+    "transistor.input_capacitance",
+    "transistor.gate_source_voltage_max"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "switch.fet_type": {
+      "required": true,
+      "description": "Kanaltyp: n-channel (NMOS) oder p-channel (PMOS)"
+    },
+    "power.power_max": {
+      "description": "Maximale Verlustleistung P_D (Max)"
+    }
+  },
+  "fields": {}
+}

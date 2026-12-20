@@ -1,0 +1,24 @@
+{
+  "category": "resistor",
+  "type": "passive",
+  "version": "1.0",
+  "description": "Festwiderstände (Chip/SMD und bedrahtet). Über den Widerstandswert spezifiziert; für generische Bibliotheks-Bauteile ohne MPN trägt der Bibliotheksname die Kennwerte (Wert, Package, Toleranz, TK, Belastbarkeit).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.tolerance",
+    "general.temp_coefficient",
+    "passive.resistance",
+    "passive.power_rating",
+    "passive.rated_voltage"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "passive.resistance": {"required": true},
+    "general.tolerance": {"description": "Toleranz des Widerstandswerts"},
+    "general.temp_coefficient": {"description": "Temperaturkoeffizient des Widerstands (TK)"}
+  },
+  "fields": {}
+}

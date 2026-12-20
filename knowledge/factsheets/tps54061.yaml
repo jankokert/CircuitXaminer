@@ -1,0 +1,131 @@
+# CircuitXaminer – Factsheet: TPS54061 (Wide-Input 60 V, 200 mA synchroner Step-Down)
+# ---------------------------------------------------------------------------
+# Eigenständiger Factsheet (kein extends). Fokus dieses Factsheets: die ANALOGE
+# Konfiguration über externe Passiva (analog_config_check) — konkret die Schaltfrequenz
+# f_SW, die über den Timing-Widerstand R_T am RT/CLK-Pin gesetzt wird. Der Soft-Start
+# ist beim TPS54061 INTERN (Referenz-DAC, t_SS = 1114/f_SW, Gl. 4) und braucht keinen
+# externen Kondensator; DFN8 hat keinen SS-Pin.
+# Werte/Formeln aus dem Datenblatt SLVSBB7E (Rev. E).
+# ---------------------------------------------------------------------------
+part_number: "TPS54061[<package>[<packing>][<material>]]"
+part_options:                      # Package Option Addendum S. 32
+  package:
+    values_from: ti.package        # knowledge/manufacturers/ti.yaml
+    only: ["DRB"]                  # einziges Gehäuse
+  packing:
+    values_from: ti.packing
+    values:
+      "R": "große Rolle, 3000 Stück"
+      "T": "kleine Rolle, 250 Stück"
+    sources: [{cite: TPS54061_datasheet, at: {section: "Package Option Addendum", page: 32}}]
+  material:
+    values_from: ti.material
+manufacturer: "Texas Instruments"
+category: "DC/DC-Abwärtswandler (synchron, 60 V, 200 mA)"
+package: "DFN8 (WSON-8, Exposed Pad)"
+datasheet: TPS54061_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Synchroner Step-Down 60 V / 200 mA. Schaltfrequenz 50…1100 kHz über einen Widerstand
+  R_T von RT/CLK nach GND (RT/CLK-Pin ≈ 0,53 V). Interner Soft-Start (Referenz-DAC).
+factsheet_status: "KI-recherchiert, Datenblatt-Formeln verifiziert"
+scope: "Analoge Konfiguration: f_SW über R_T (RT/CLK-Pin); Beschaltung BOOT und COMP (Topologie)."
+
+# --- Betriebsmodi (Enum) --------------------------------------------------
+# (Keine Strap-Modi in dieser Beschaltung; f_SW ist ein analoger Parameter, s.u.)
+
+# --- Analoge Konfiguration (analog_config_check) --------------------------
+# Ein externes Passiv stellt über eine Datenblatt-Beziehung einen stufenlosen Parameter
+# ein. Gerechnet wird in der Rechenvorlage (capabilities/calc/calctemplates/); das Soll
+# (f_SW,soll) ist eine Annahme der Rechnung in project.cix `calculations:`.
+analog_config:
+  - calc: "rt_freq_powerlaw"           # R_T = A · (f_0/f_SW)^b
+    component:                         # welches Passiv, wo, welche Rolle der Vorlage
+      kind: "R"
+      pin: "RT"                        # kanonischer Pin-Name (RT/CLK)
+      to: "GND"
+      role: "R_T"
+    given:                             # Datenblatt Gl. 5: R_T(kΩ) = 71657 / f_SW(kHz)^1.039
+      A: "71657 kΩ"
+      b: 1.039
+      f_0: "1 kHz"
+      "f_SW,min": "50 kHz"             # Datenblatt-Bereich f_SW
+      "f_SW,max": "1100 kHz"
+    sources:
+      - {cite: TPS54061_datasheet, at: {equation: 5, page: 13}}
+      - {cite: TPS54061_datasheet, at: {section: "7.3.8 RT/CLK", page: 13}}
+
+# --- Beschaltung BOOT und COMP (interface_check) ------------------------------
+# BOOT: fester Wert laut Datenblatt (0,01 µF, ≥ 10 V, X5R oder besser) -> Wert + Spannung
+# prüfbar. COMP: Typ-II-Kompensation (R_COMP + C_COMP in Serie nach GND, C_POLE parallel
+# nach GND). Deren WERTE hängen von V_OUT, C_OUT, I_OUT und f_SW ab (Gl. 19–26) — hier
+# nur die Topologie; die Rechnung braucht die Betriebsbedingungen des Wandlers.
+interfaces:
+  - id: "BOOTSTRAP"
+    description: "Bootstrap-Kondensator zwischen BOOT und PH (Gate-Versorgung des High-Side-FETs)."
+    elements:
+      - id: "C_BOOT"
+        role: "C_BOOT (BOOT -> PH)"
+        kind: "C"
+        between: [{pin: "BOOT"}, {pin: "PH"}]
+        value_display: "10n"
+        value_si: 1.0e-08
+        value_si_min: 8.0e-09
+        value_si_max: 1.2e-08
+        criticality: "RANGE"
+        rated_voltage_min: 10.0
+        rated_voltage_justification: "Datenblatt 8.2.1.2.5: Spannungsfestigkeit 10 V oder höher."
+        justification: >
+          Ohne Bootstrap-Kondensator kein Gate-Treiber für den High-Side-FET. Datenblatt
+          8.2.1.2.5: „A 0.01-µF ceramic capacitor must be connected between the BOOT and PH
+          pins", Dielektrikum X5R oder besser (nicht automatisch geprüft). Fällt die
+          BOOT-PH-Spannung unter die BOOT-UVLO, schaltet der High-Side-FET ab.
+        sources:
+          - {cite: TPS54061_datasheet, at: {section: "8.2.1.2.5 Bootstrap Capacitor Selection", page: 19}}
+          - {cite: TPS54061_datasheet, at: {table: "Pin Functions", ref: "BOOT", page: 3}}
+          - {cite: TPS54061_datasheet, at: {figure: 20, page: 16}}
+
+  - id: "COMPENSATION"
+    description: >
+      Typ-II-Kompensation am Fehlerverstärker-Ausgang COMP: R_COMP + C_COMP in Serie nach
+      GND (Nullstelle), C_POLE parallel nach GND (Pol). Gl. 23–26 dimensionieren die Werte
+      aus V_OUT, C_OUT, I_OUT und f_SW.
+    nodes:
+      COMP_RC: {anchor_pin: "COMP", kind: "R"}
+    elements:
+      - id: "R_COMP"
+        role: "R_COMP (COMP -> C_COMP)"
+        kind: "R"
+        between: [{pin: "COMP"}, {node: "COMP_RC"}]
+        value_any: true
+        criticality: "FIX"
+        justification: &tps_comp_just >
+          Der Transkonduktanz-Fehlerverstärker (gm = 108 µA/V) braucht am COMP-Pin ein
+          Kompensationsnetz nach GND (7.3.3). Ohne R_COMP/C_COMP fehlt die Nullstelle, ohne
+          C_POLE der Pol oberhalb der Durchtrittsfrequenz. R_COMP setzt die
+          Durchtrittsfrequenz (Gl. 23), C_COMP legt die Nullstelle auf den Modulator-Pol
+          (Gl. 24), C_POLE den Pol auf ESR-Nullstelle bzw. f_SW/2 (Gl. 25/26).
+        sources: &tps_comp_src
+          - {cite: TPS54061_datasheet, at: {section: "7.3.3 Error Amplifier", page: 12}}
+          - {cite: TPS54061_datasheet, at: {section: "8.2.1.2.8 Closing the Loop", equation: "19-26", page: 20}}
+          - {cite: TPS54061_datasheet, at: {figure: 20, page: 16}}
+      - id: "C_COMP"
+        role: "C_COMP (R_COMP -> GND)"
+        kind: "C"
+        between: [{node: "COMP_RC"}, {gnd: true}]
+        value_any: true
+        criticality: "FIX"
+        justification: *tps_comp_just
+        sources: *tps_comp_src
+      - id: "C_POLE"
+        role: "C_POLE (COMP -> GND)"
+        kind: "C"
+        between: [{pin: "COMP"}, {gnd: true}]
+        value_any: true
+        criticality: "RANGE"
+        justification: *tps_comp_just
+        sources: *tps_comp_src
+
+sources:
+  - type: "datasheet"
+    reference: "TPS54061 Data Sheet, Texas Instruments, SLVSBB7E (Gl. 5 R_T↔f_SW S.13, Gl. 4 interner Soft-Start, 8.2.1.2.5 Bootstrap S.19, Gl. 19–26 Kompensation S.20)."
+last_updated: "2026-10-07"

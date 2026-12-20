@@ -1,0 +1,24 @@
+{
+  "category": "tactile_switch",
+  "type": "electromechanical",
+  "version": "1.0",
+  "description": "Taster (Digikey 'Tactile Switches'): kurzhubige Drucktaster für die Leiterplatte. Kenngrößen: Kontaktart, Schaltleistung (Strom bei Spannung), Betätigungskraft, Schutzart.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "switch.switch_circuit",
+    "passive.current_rating",
+    "passive.rated_voltage",
+    "switch.operating_force",
+    "switch.ingress_protection"
+  ],
+  "overrides": {
+    "general.package": {"description": "Grundfläche des Tasters (Digikey 'Outline', z.B. 6.60mm x 6.00mm)"},
+    "switch.switch_circuit": {"description": "Kontaktart des Tasters (z.B. SPST-NO = Schließer)"},
+    "passive.current_rating": {"description": "Größter Schaltstrom der Kontakte"},
+    "passive.rated_voltage": {"description": "Spannung, für die der Schaltstrom gilt"}
+  },
+  "fields": {}
+}

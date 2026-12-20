@@ -1,0 +1,46 @@
+# Manuelle Overlays für Regler/Supervisoren (source=manual, höchster Merge-Rang).
+# Prinzip: Hier steht nur, was Digikey nicht liefert. Generische Parameter
+# (topology, package, output_type, mounting_type, ...) kommen aus dem Digikey-Enrichment.
+# mpn/manufacturer/category sind Pflichtfelder (Identität, vor dem Merge geprüft).
+#
+# Ablauf: 1) HTN anreichern  python skills/enrich/digikey_enrich.py --mpn <HTN>
+#         2) diesen Overlay drüber  python skills/import/manual_parts_import.py --all
+# Die Validierung läuft gegen den zusammengeführten Datensatz, Pflichtfelder dürfen
+# aus der angereicherten Basis kommen. Die DB (db/parts.db) ist generierbar - diese
+# Datei ist die Wahrheit.
+
+- mpn: TPS54061DRBT
+  manufacturer: Texas Instruments
+  category: dcdc_converter
+  params:
+    fb_ref_voltage: 0.8
+
+- mpn: NCP781BMNADJTAG
+  manufacturer: onsemi
+  category: ldo
+  params:
+    fb_ref_voltage: 1.23
+
+# TPS388C06001 (Board A N12): projektlokales Bauteil, nicht in der .pal-Library.
+# Anreichern per  python skills/enrich/digikey_enrich.py --mpn TPS388C06001
+# (orderable TPS388C06001RTERQ1 -> unter der HTN gespeichert).
+- mpn: TPS388C06001
+  manufacturer: Texas Instruments   # Pflicht-Kernfeld (auch wenn Digikey es liefert)
+  category: supervisor              # Pflicht-Kernfeld
+  note: >
+    Kunden-Artikelnummer 47110002, Family IC_Linear (liefert Digikey nicht).
+    sense_input=separate: getrennter Vdd/Vmon (der Grund für den eigenen Eintrag).
+  params:
+    sense_input: separate
+    fb_ref_voltage: 0.5
+
+# TPS62A02A (Beispiel ESP32-EVB, U2): Abwärtsregler 2 A mit FB-Teiler, V_FB = 0,6 V
+# (Datenblatt TPS62A01/TPS62A02, Electrical Characteristics: V_FB). Library-Name OLIMEX: TPS62A02ADRLR(SOT-563-6).
+- mpn: TPS62A02ADRLR
+  manufacturer: Texas Instruments
+  category: dcdc_converter
+  params:
+    package: SOT-563
+    topology: buck
+    output_type: adjustable
+    fb_ref_voltage: 0.6

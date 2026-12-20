@@ -1,0 +1,30 @@
+{
+  "category": "jfet",
+  "type": "transistor",
+  "version": "1.0",
+  "description": "Sperrschicht-Feldeffekttransistoren (JFET, Digikey 'JFETs'), n- und p-Kanal. Selbstleitend (Verarmungstyp): I_DSS bei V_GS=0, Abschnürung über V_GS(off). Abgrenzung zu 'mosfet' (isoliertes Gate, meist selbstsperrend).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "switch.fet_type",
+    "power.power_max",
+    "power.on_resistance",
+    "transistor.drain_source_voltage",
+    "transistor.input_capacitance",
+    "transistor.gate_source_breakdown",
+    "transistor.idss",
+    "transistor.gate_cutoff_voltage"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "switch.fet_type": {
+      "required": true,
+      "description": "Kanaltyp: n-channel oder p-channel"
+    },
+    "power.power_max": {"description": "Maximale Verlustleistung P_D (Max)"},
+    "power.on_resistance": {"description": "Kanalwiderstand R_DS(on) im leitenden Zustand"}
+  },
+  "fields": {}
+}

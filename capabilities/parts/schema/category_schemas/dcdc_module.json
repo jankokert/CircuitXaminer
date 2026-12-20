@@ -1,0 +1,34 @@
+{
+  "category": "dcdc_module",
+  "type": "module",
+  "version": "1.0",
+  "description": "DC/DC-Wandlermodule mit integrierter Induktivität bzw. Übertrager (Power Module, PoL-Modul, isolierter Wandlerbaustein). Abgrenzung zu 'dcdc_converter': dort ein Regler-IC, das externe Bauteile braucht - hier ein fertiges Modul, das ohne Zusatzbeschaltung arbeitet. Digikey führt beide unter verschiedenen Kategorien mit unterschiedlichen Parametern.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "general.protection_features",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.output_voltage_min",
+    "power.output_voltage_max",
+    "power.output_voltage_fixed",
+    "power.output_current_max",
+    "power.power_max",
+    "power.isolated",
+    "power.isolation_voltage",
+    "power.efficiency_max"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "power.output_current_max": {
+      "description": "Maximaler Ausgangsstrom. Bei Mehrfachausgängen der Wert des ersten Ausgangs."
+    },
+    "power.output_voltage_fixed": {
+      "description": "Feste Ausgangsspannung des ersten Ausgangs. Bei einstellbaren Modulen stattdessen output_voltage_min/max."
+    }
+  },
+  "fields": {}
+}

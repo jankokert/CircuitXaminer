@@ -1,0 +1,48 @@
+{
+  "memory_type": {
+    "type": "string",
+    "enum": [
+      "non-volatile",
+      "volatile"
+    ],
+    "description": "Nichtflüchtig (behält den Inhalt ohne Versorgung: EEPROM, Flash, FRAM, MRAM) oder flüchtig (SRAM, PSRAM, DRAM)."
+  },
+  "memory_format": {
+    "type": "string",
+    "enum": [
+      "eeprom",
+      "flash",
+      "fram",
+      "mram",
+      "eeram",
+      "nvsram",
+      "sram",
+      "psram",
+      "dram"
+    ],
+    "description": "Speicherart. NAND-/NOR-Flash und eMMC sind beide flash; die Bauart steht in memory_technology."
+  },
+  "memory_technology": {
+    "type": "string",
+    "description": "Technologie im Wortlaut von Digikey, z.B. 'FLASH - NOR', 'FLASH - NAND (MLC)', 'SDRAM - DDR2', 'FRAM (Ferroelectric RAM)'. Freitext, Suche per LIKE."
+  },
+  "memory_size": {
+    "type": "number",
+    "unit": "kbit",
+    "description": "Speichergröße in Kilobit (1 Kbit = 1024 bit, wie in den Datenblättern üblich). 64 Mbit -> 65536, 1 Kbit -> 1. In Bit, nicht Byte: so geben Hersteller und Digikey sie an."
+  },
+  "memory_organization": {
+    "type": "string",
+    "description": "Organisation Wörter x Wortbreite, z.B. '8M x 8', '128 x 8', '4M x 16'."
+  },
+  "write_cycle_time": {
+    "type": "number",
+    "unit": "us",
+    "description": "Schreibzykluszeit für Wort/Seite (EEPROM typisch 5 ms = 5000 µs). Leer bei Speichern ohne Wartezeit (FRAM, SRAM) bzw. wenn Digikey '-' angibt."
+  },
+  "access_time": {
+    "type": "number",
+    "unit": "ns",
+    "description": "Zugriffszeit (Lesen)."
+  }
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -1 6 10" data-symbol="fuse">
+  <!-- Sicherung (IEC 60617): Körper wie R — offenes (weißes) Rechteck —, dazu eine
+       durchgehende Linie von Pin zu Pin durch den Körper (der Schmelzleiter).
+       Kanonisch 8er-Rasterabstand, Pin 1 oben (0,0), Pin 2 unten (0,8). -->
+  <!-- Körper zuerst, damit die Mittellinie über der weißen Füllung liegt -->
+  <rect class="body" x="-1" y="1.3" width="2" height="5.4" fill="#ffffff" stroke="#111" stroke-width="0.3"/>
+  <!-- Anschlussbeine + Schmelzleiter als EINE Linie -->
+  <line class="body" x1="0" y1="0" x2="0" y2="8" stroke="#111" stroke-width="0.3"/>
+  <g class="pin" data-name="1">
+    <line x1="-0.55" y1="-0.55" x2="0.55" y2="0.55" stroke="#2aa77a" stroke-width="0.15"/>
+    <line x1="-0.55" y1="0.55" x2="0.55" y2="-0.55" stroke="#2aa77a" stroke-width="0.15"/>
+  </g>
+  <g class="pin" data-name="2">
+    <line x1="-0.55" y1="7.45" x2="0.55" y2="8.55" stroke="#2aa77a" stroke-width="0.15"/>
+    <line x1="-0.55" y1="8.55" x2="0.55" y2="7.45" stroke="#2aa77a" stroke-width="0.15"/>
+  </g>
+</svg>

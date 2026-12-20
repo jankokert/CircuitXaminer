@@ -1,0 +1,31 @@
+{
+  "category": "analog_switch",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Analogschalter, Multiplexer und Demultiplexer. Leiten ein Analog- oder Digitalsignal verlustarm durch; kein Leistungsschalten. Abgrenzung zu load_switch (schaltet Versorgung/Last) und hall_switch (Magnetsensor).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "switch.switch_circuit",
+    "switch.mux_config",
+    "power.on_resistance",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "switch.bandwidth",
+    "switch.channel_capacitance",
+    "switch.off_leakage"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "power.on_resistance": {
+      "description": "Durchlasswiderstand des geschlossenen Schalters (On-State Resistance)"
+    },
+    "general.channels": {
+      "description": "Anzahl unabhängiger Schalter/Kanäle im Gehäuse (Number of Circuits)"
+    }
+  },
+  "fields": {}
+}

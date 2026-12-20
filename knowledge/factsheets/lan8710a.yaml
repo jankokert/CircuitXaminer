@@ -1,0 +1,110 @@
+# CircuitXaminer – Factsheet: LAN8710A (Ethernet-PHY 10/100, MII/RMII)
+# ---------------------------------------------------------------------------
+# Ethernet-Transceiver mit eigenem 1,2-V-Kernregler (Ausgang VDDCR, braucht Kondensatoren
+# nach GND) und Bias-Widerstand an RBIAS. Takt: 25-MHz-Quarz an XTAL1/XTAL2 oder ein
+# externer Takt an XTAL1/CLKIN — im RMII-Betrieb typisch 50 MHz (REF_CLK).
+# PHY-Adresse und Betriebsart werden beim Reset über Straps an den RX-Pins gelesen; sie
+# sind hier noch nicht beschrieben.
+# ---------------------------------------------------------------------------
+part_number: "LAN8710A[<temp>]<package>[<packing>]"
+part_options:
+  temp:
+    meaning: "Temperaturbereich"
+    values: {"I": "industriell, –40 … 85 °C"}
+  package:
+    meaning: "Gehäuse"
+    values:
+      "EZC": "QFN-32, 5 × 5 mm, kommerziell 0 … 70 °C"
+      "EZK": "QFN-32, 5 × 5 mm, industriell –40 … 85 °C"
+    specs:
+      "EZC": {family: QFN, pins: 32, body: "5x5", ep: true}
+      "EZK": {family: QFN, pins: 32, body: "5x5", ep: true}
+  packing:
+    meaning: "Verpackung"
+    values: {"TR": "Rolle"}
+manufacturer: "Microchip (SMSC)"
+category: "Ethernet-PHY 10/100 (MII/RMII)"
+short_description: >
+  10BASE-T/100BASE-TX-Transceiver mit MII- und RMII-Schnittstelle, HP-Auto-MDIX und
+  internem 1,2-V-Regler für den Kern (VDDCR). Versorgung VDDIO 1,6 … 3,6 V, analog
+  VDD1A/VDD2A 3,3 V.
+factsheet_status: "KI-recherchiert, ungeprüft"
+sources:
+  - {note: "LAN8710A/LAN8710Ai Datenblatt, Microchip, Kap. 2 „Pin Description“ und Kap. 3.7 „Clocking“"}
+last_updated: "2026-12-05"
+
+modes: []
+
+power_topology:
+  applies_in_mode: "ALL"
+  required_parts:
+    - id: "vddcr_bulk"
+      on_pin: "VDDCR"
+      kind: "C"
+      role: "VDDCR-Kondensator (Kernregler)"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      tol: {down: 1.3, up: 3}
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        VDDCR ist der Ausgang des internen 1,2-V-Reglers. Er braucht 1 µF und 470 pF
+        parallel nach GND; ohne den Kondensator regelt der Kernregler nicht stabil.
+      sources: [{note: "LAN8710A Datenblatt, Pin Description: VDDCR"}]
+    - id: "vddcr_hf"
+      on_pin: "VDDCR"
+      kind: "C"
+      role: "VDDCR-HF-Kondensator"
+      value_display: "470pF"
+      value_si: 470.0e-12
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "VDDCR: 470 pF parallel zum 1-µF-Kondensator, für hohe Frequenzen."
+      sources: [{note: "LAN8710A Datenblatt, Pin Description: VDDCR"}]
+    - id: "rbias"
+      on_pin: "RBIAS"
+      kind: "R"
+      role: "Bias-Widerstand"
+      value_display: "12k1"
+      value_si: 12100.0
+      tol: 1.02
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FIX"
+      justification: >
+        RBIAS setzt den Referenzstrom für Sender und Empfänger: 12,1 kΩ, 1 %, nach GND.
+        Ein anderer Wert verschiebt die Sendeamplitude.
+      sources: [{note: "LAN8710A Datenblatt, Pin Description: RBIAS"}]
+    - id: "vddio_bypass"
+      on_pin: "VDDIO"
+      kind: "C"
+      role: "VDDIO-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 1.3, up: 3}
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Entkopplung der Ein-/Ausgangsversorgung nahe am Pin."
+      sources: [{note: "LAN8710A Datenblatt, Kap. „Application Diagrams“"}]
+
+oscillators:
+  - id: "REFCLK"
+    label: "Takt (25-MHz-Quarz bzw. 50 MHz REF_CLK)"
+    in: "XTAL1"
+    out: "XTAL2"
+    freq_min: 25.0e+6
+    freq_max: 25.0e+6
+    series_resistor: "allowed"
+    bypass: {input: "CLKIN", freq_max: 50.0e+6}
+    supply: ["VDDIO"]
+    justification: >
+      Quarz 25 MHz an XTAL1/XTAL2, oder externer Takt an XTAL1/CLKIN: 25 MHz (MII) bzw.
+      50 MHz (RMII, REF_CLK In). XTAL2 bleibt bei externem Takt offen.
+    sources: [{note: "LAN8710A Datenblatt, Kap. 3.7 „Clocking“"}]

@@ -1,0 +1,114 @@
+# Manuelle Overlays für Ex-/Isolations-Stammdaten (source=manual, höchster Merge-Rang).
+# Prinzip: hier steht NUR, was Digikey NICHT verlässlich liefert - das ist bei Trennern
+# der sicherheitskritische Kern:
+#   - ex_* (ATEX/IECEx): führt keine parametrische API. ex_approved braucht ein ex_reference.
+#   - Isolations-Detailwerte, die Digikey nicht hat: isolation_working/transient/surge_voltage,
+#     creepage, clearance, insulation_rating, default_state.
+#   - isolation_withstand_voltage: NUR wo Digikey abweicht (Ex-Spezialteile: CNY65Exi 11600 vs.
+#     DB 8200, ACNV260E 7500 vs. DB 5000). Wo Digikey den korrekten Wert liefert (ISO7021 3000,
+#     ADuM 2500), steht es hier NICHT mehr und kommt aus dem Enrichment.
+# Generische Parameter (package, mounting_type, channels, isolation_technology, data_rate,
+# description) kommen aus dem Digikey-Enrichment und stehen hier NICHT mehr.
+# mpn/manufacturer/category sind Pflicht-Kernfelder und bleiben immer.
+#
+# Ablauf: 1) HTN anreichern  python skills/enrich/digikey_enrich.py --mpn <HTN>
+#         2) Overlay drüber   python skills/import/manual_parts_import.py --all
+# Die Validierung läuft gegen den zusammengeführten Datensatz (Pflichtfelder aus der Basis).
+
+- mpn: ISO7021D              # '-R' bei TI = nur Rollenware (Reel), gleiches Bauteil;
+                             # die CAD-Library koppelt auf ISO7021D -> Overlay muss darauf.
+  manufacturer: Texas Instruments
+  category: digital_isolator
+  datasheet_url: https://www.ti.com/lit/ds/symlink/iso7021.pdf
+  product_url: https://www.ti.com/product/ISO7021
+  params:
+    channel_config: 2/0            # präziser als Digikey ("Unidirectional")
+    insulation_rating: reinforced
+    isolation_working_voltage: 400
+    isolation_transient_voltage: 4242
+    isolation_surge_voltage: 6400
+    creepage: 3.7
+    clearance: 3.7
+    ex_approved: true
+    ex_scheme: atex_iecex
+    ex_standards: 60079-0, 60079-11
+    ex_certificate: ''
+    ex_reference: 'ti.com/product/ISO7021 -> Certifications: ATEX (EN IEC 60079-0 & EN 60079-11), IECEx
+      (IEC 60079-0 & 60079-11); TI App-Note ''Intrinsic Safety Compliance of Digital Isolators in Explosive
+      Atmospheres'''
+
+- mpn: CNY65EXI
+  manufacturer: Vishay
+  category: optocoupler
+  datasheet_url: https://www.vishay.com/docs/83541/cny65exi.pdf
+  product_url: https://www.vishay.com/product?docid=83541
+  params:
+    output_type: transistor
+    insulation_rating: reinforced
+    isolation_withstand_voltage: 11600   # verifiziert; Digikey abweichend 8200 (Ex-Spezialteil)
+    ex_approved: true
+    ex_scheme: atex
+    ex_standards: 60079-0, 60079-11
+    ex_certificate: PTB 03 ATEX 2033 U
+    ex_reference: 'Vishay CNY65Exi Datenblatt (docid 83541): ATEX II (1) G [Ex ia] IIC / II (1) D [Ex
+      ia] IIIC, PTB 03 ATEX 2033 U, VISO 11600 V'
+
+- mpn: ACNV260E-000E
+  manufacturer: Broadcom
+  category: optocoupler
+  datasheet_url: https://docs.broadcom.com/docs/AV02-2456EN
+  product_url: https://www.broadcom.com/products/optocouplers/industrial-plastic/digital-optocouplers/10mbd/acnv260e-000e
+  params:
+    output_type: logic-gate
+    insulation_rating: reinforced
+    isolation_withstand_voltage: 7500    # verifiziert; Digikey abweichend 5000
+    ex_approved: true
+    ex_scheme: atex_iecex
+    ex_standards: 60079-0, 60079-11
+    ex_reference: Broadcom ACNV260E Datenblatt AV02-2456EN + App-Note AV00-0302EN 'Avago Optocouplers
+      in Intrinsic Safety Applications' (ATEX/IECEx Ex ia)
+
+- mpn: ADUM1440ARQZ
+  manufacturer: Analog Devices
+  category: digital_isolator
+  datasheet_url: https://www.analog.com/media/en/technical-documentation/data-sheets/adum1440-1441-1442-1445-1446-1447.pdf
+  product_url: https://www.analog.com/en/products/adum1440.html
+  params:
+    channel_config: 4/0
+    default_state: high
+    insulation_rating: basic
+    ex_approved: true
+    ex_scheme: atex_iecex
+    ex_standards: 60079-0, 60079-11
+    ex_reference: 'ADI ADuM1440/1/2/5/6/7 Datenblatt: IS to IS und non-IS to IS nach IEC 60079-11:2023,
+      ATEX/UKEX/IECEx (Ex is IIC Ga)'
+
+- mpn: ADUM1441ARQZ
+  manufacturer: Analog Devices
+  category: digital_isolator
+  datasheet_url: https://www.analog.com/media/en/technical-documentation/data-sheets/adum1440-1441-1442-1445-1446-1447.pdf
+  product_url: https://www.analog.com/en/products/adum1441.html
+  params:
+    channel_config: 3/1
+    default_state: high
+    insulation_rating: basic
+    ex_approved: true
+    ex_scheme: atex_iecex
+    ex_standards: 60079-0, 60079-11
+    ex_reference: 'ADI ADuM1440/1/2/5/6/7 Datenblatt: IS to IS und non-IS to IS nach IEC 60079-11:2023,
+      ATEX/UKEX/IECEx (Ex is IIC Ga)'
+
+- mpn: ADUM1442ARQZ
+  manufacturer: Analog Devices
+  category: digital_isolator
+  datasheet_url: https://www.analog.com/media/en/technical-documentation/data-sheets/adum1440-1441-1442-1445-1446-1447.pdf
+  product_url: https://www.analog.com/en/products/adum1442.html
+  params:
+    channel_config: 2/2
+    default_state: high
+    insulation_rating: basic
+    ex_approved: true
+    ex_scheme: atex_iecex
+    ex_standards: 60079-0, 60079-11
+    ex_reference: 'ADI ADuM1440/1/2/5/6/7 Datenblatt: IS to IS und non-IS to IS nach IEC 60079-11:2023,
+      ATEX/UKEX/IECEx (Ex is IIC Ga)'

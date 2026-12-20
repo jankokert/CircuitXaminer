@@ -1,0 +1,85 @@
+# Symbolbibliothek (universell) — Manifest
+# ---------------------------------------------------------------------------
+# Bildet Bauteile auf editierbare SVG-Symbolformen ab. Die FORMEN sind universell
+# (global); die ERKENNUNG (kind/subtype aus RefDes/Part/Pin) kommt kunden-spezifisch
+# aus knowledge/customers/<kunde>_conventions.json.
+# ist Ex; die Symbol-Engine ist symbol_lib.py.
+#
+# Kanonischer Rahmen der 2-Pol-Symbole: Pin 1 oben (0,0), Pin 2 unten (0,8),
+# 8er-Rasterabstand. Bei anderem Pinabstand bleibt der Körper gleich groß, nur die
+# Anschlussbeine (Linien bis zu einem Pin-Anker) passen sich an — ein Grundsymbol je
+# Bauteilart. Reihenfolge zählt: spezifischeres Symbol zuerst.
+#
+# Felder je Symbol:
+#   name          eindeutiger Symbolname (für die Übersicht)
+#   file          SVG-Datei in diesem Ordner
+#   class         two_pin | flag | multi   (aktuell nur two_pin)
+#   applies_when  Regel: kind (aus conventions), pins (exakte Pin-Zahl),
+#                 optional device (= device_subtype aus conventions, z.B. tvs_bidir),
+#                 optional closed (true/false: Lötbrücke laut L1 jumper_closed gebrückt)
+#   polar         optional: SVG-Pinname -> Bauteil-Pin-Rolle (für gepolte Teile)
+#   label         optional: { halfwidth: halbe Körperbreite quer zur Achse (Abstand der
+#                 Beschriftung), value: false = nur RefDes, kein Wert }
+version: 1
+
+symbols:
+  - name: resistor
+    file: r.svg
+    class: two_pin
+    applies_when: { kind: R, pins: 2 }
+
+  - name: inductor
+    file: l.svg
+    class: two_pin
+    applies_when: { kind: L, pins: 2 }
+
+  - name: fuse
+    file: fuse.svg
+    class: two_pin
+    applies_when: { kind: FUSE, pins: 2 }
+
+  - name: capacitor
+    file: c.svg
+    class: two_pin
+    applies_when: { kind: C, pins: 2 }
+
+  # TVS-Varianten VOR generischer Diode: JEDEC-Standard-Suffix "CA"/"C" = bidirektional
+  # (symmetrisch, keine Polung), sonst unipolar (gepolt, Zener-artiger Balken).
+  - name: tvs_bidir
+    file: tvs_bi.svg
+    class: two_pin
+    applies_when: { kind: SEMI, pins: 2, device: tvs_bidir }
+
+  - name: tvs_uni
+    file: tvs_uni.svg
+    class: two_pin
+    polar: { A: anode, K: cathode }
+    applies_when: { kind: SEMI, pins: 2, device: tvs_uni }
+
+  # LED VOR generischer Diode: Subtyp 'led' aus der Library-Konvention (Token LED im Namen).
+  - name: led
+    file: led.svg
+    class: two_pin
+    polar: { A: anode, K: cathode }
+    applies_when: { kind: SEMI, pins: 2, device: led }
+
+  - name: diode
+    file: diode.svg
+    class: two_pin
+    polar: { A: anode, K: cathode }
+    applies_when: { kind: SEMI, pins: 2 }
+
+  # Lötbrücke / Solder-Jumper: kind egal (DIN 40719 'J' = MECH, IEEE 315 'J' = CONN),
+  # erkannt allein über den Subtyp aus der Library-Konvention. label: Beschriftung wie
+  # Pulsonix nur mit RefDes (value: false); halfwidth = halbe Körperbreite quer zur Achse.
+  - name: solder_jumper_closed
+    file: solder_jumper_closed.svg
+    class: two_pin
+    applies_when: { pins: 2, device: solder_jumper, closed: true }
+    label: { halfwidth: 1.0, value: false }
+
+  - name: solder_jumper
+    file: solder_jumper.svg
+    class: two_pin
+    applies_when: { pins: 2, device: solder_jumper }
+    label: { halfwidth: 1.0, value: false }

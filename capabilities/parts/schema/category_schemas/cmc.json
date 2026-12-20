@@ -1,0 +1,37 @@
+{
+  "category": "cmc",
+  "type": "passive",
+  "version": "1.0",
+  "description": "Gleichtaktdrosseln (CMC). Zwei gegensinnig gewickelte Spulen auf einem Kern: Gleichtaktstörungen sehen eine hohe Impedanz, das Nutzsignal im Gegentakt praktisch keine. Abgrenzung zur Gruppe 'inductor', die Energie speichert.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "passive.inductance",
+    "passive.inductance_freq",
+    "passive.impedance",
+    "passive.impedance_freq",
+    "passive.current_rating",
+    "passive.dc_resistance",
+    "passive.rated_voltage_dc",
+    "passive.rated_voltage_ac",
+    "passive.filter_type"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "general.channels": {
+      "description": "Anzahl gefilterter Leitungen. Bei einer klassischen Gleichtaktdrossel 2, bei Varianten für Drehstrom oder mehrpolige Busse auch 3 oder 4."
+    },
+    "passive.inductance": {
+      "description": "Gleichtaktinduktivität je Wicklung. Achtung: Hersteller geben teils die Summe beider Wicklungen an - im Bauteilnamen steht sie oft als '2x10mH'."
+    },
+    "passive.current_rating": {
+      "description": "Zulässiger Dauerstrom je Leitung"
+    }
+  },
+  "fields": {}
+}

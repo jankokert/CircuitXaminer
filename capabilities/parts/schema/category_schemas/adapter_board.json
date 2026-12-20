@@ -1,0 +1,16 @@
+{
+  "category": "adapter_board",
+  "type": "electromechanical",
+  "version": "1.0",
+  "description": "Adapterplatinen (Digikey 'Adapter, Breakout Boards'): setzen ein Bauteilgehäuse auf Stiftraster um, z.B. für Muster und Evaluierung.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "electromech.positions"
+  ],
+  "overrides": {
+    "general.package": {"description": "Aufnehmbare Gehäuse und Plattengröße"},
+    "electromech.positions": {"description": "Anzahl der Anschlüsse des aufgesetzten Gehäuses"}
+  },
+  "fields": {}
+}

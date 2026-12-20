@@ -1,0 +1,21 @@
+{
+  "category": "comparator",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Komparatoren: vergleichen zwei Spannungen und schalten einen digitalen Ausgang. Abgrenzung zum Operationsverstärker: für den offenen Betrieb gebaut, Ausgang oft Open-Drain/Open-Collector (braucht Pull-up).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "switch.output_stage"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "general.channels": {"description": "Anzahl der Komparatoren im Gehäuse."}
+  },
+  "fields": {}
+}

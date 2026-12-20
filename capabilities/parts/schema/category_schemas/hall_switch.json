@@ -1,0 +1,24 @@
+{
+  "category": "hall_switch",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Magnetschalter (Hall-Effekt/TMR) mit digitalem Schaltausgang. Digikey führt sie unter 'Switches (Solid State)'. Kein Leistungsschalter - der Ausgang meldet nur das Magnetfeld.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "switch.sensor_function",
+    "switch.sensor_technology",
+    "switch.sensing_range_trip",
+    "switch.output_stage",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "switch.supply_current"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "switch.sensor_technology": {"required": true}
+  },
+  "fields": {}
+}

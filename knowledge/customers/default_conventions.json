@@ -1,0 +1,17 @@
+{
+  "name": "default",
+  "description": "Standard-Konvention für jede Library: RefDes-Kennbuchstaben nach DIN 40719, allgemeine Erkennung von NetTies, automatisch vergebenen Netznamen und Pin-Rollen diskreter Halbleiter. Was eine bestimmte Library zusätzlich festlegt (Namensmuster, Artikelnummer, generische Bauteile), gehört in eine eigene <name>_conventions.json.",
+  "refdes_standard": "din40719",
+  "refdes_kind": {"TP": "TESTPOINT"},
+  "mpn_attr": "MPN",
+  "net_tie_part_regex": "NET[ _-]?TIE|STAR[ _-]?POINT|STERNPUNKT",
+  "auto_net_regex": "^(N0\\d+|\\$\\d+|Net-\\(.*\\)|unconnected-\\(.*\\)|N\\$\\d+)$",
+  "_auto_net_note": "Vom CAD automatisch vergebene, unbenannte Netze: Pulsonix EDIF 'N0<zahl>', Netzliste '$<zahl>', KiCad 'Net-(…)' und 'unconnected-(…)' (einzelner Pin), Eagle 'N$<zahl>'.",
+  "device_subtype": [
+    {"part_regex": "THYRISTOR|\\bSCR\\b", "subtype": "thyristor"},
+    {"part_regex": "P[-_ ]?MOS|PMOS|PFET|P[-_ ]?CH", "subtype": "pmos"},
+    {"part_regex": "N[-_ ]?MOS|NMOS|NFET|N[-_ ]?CH", "subtype": "nmos"},
+    {"part_regex": "\\bPNP\\b", "subtype": "pnp"},
+    {"part_regex": "\\bNPN\\b", "subtype": "npn"}
+  ]
+}

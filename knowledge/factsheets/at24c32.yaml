@@ -1,0 +1,55 @@
+# CircuitXaminer – Factsheet: AT24C32 (I²C-EEPROM 32 kBit)
+# ---------------------------------------------------------------------------
+# Adresse 0x50 + A2..A0 (unbeschaltet = 0), Schreibschutz über WP (High = geschützt,
+# unbeschaltet intern nach GND gezogen = schreibbar).
+# ---------------------------------------------------------------------------
+part_number: "AT24C32<rev><package>[-<suffix>]"
+part_options:
+  rev:
+    meaning: "Revision"
+    values: {"B": "B", "C": "C", "D": "D", "E": "E"}
+  package:
+    meaning: "Gehäuse"
+    values: {"N": "SOIC-8", "PU": "PDIP-8", "SS": "SOIC-8 (schmal)", "X": "TSSOP-8"}
+  suffix:
+    meaning: "Temperatur/Verpackung"
+    pattern: "[A-Z0-9]+"
+category: "EEPROM, I²C"
+manufacturer: "Microchip (Atmel)"
+short_description: "AT24C32: serielles EEPROM 4 KByte, I²C 100 kHz (1,8…2,7 V) bzw. 400 kHz (5 V) laut 0336K — die Revision B kann abweichen."
+factsheet_status: "am Datenblatt geprüft (Atmel 0336K, Juli 2003); Entkopplung nicht im Datenblatt"
+sources:
+  - {note: "AT24C32/64 Datenblatt Atmel Rev. 0336K–SEEPR–7/03"}
+last_updated: "2026-11-26"
+
+bus_interfaces:
+  - protocol: "i2c"
+    role: "target"
+    pins: {SCL: "SCL", SDA: "SDA"}
+    pullup:
+      value_si_min: 1000.0
+      value_si_max: 10000.0
+      criticality: "RANGE"
+      justification: "SDA ist Open-Drain; der Bus braucht externe Pull-ups."
+    sources: [{note: "AT24C32 Datenblatt 0336K, S. 3 (Pin Description)"}]
+
+power_topology:
+  applies_in_mode: "ALLE"
+  required_parts:
+    - id: "vcc_bypass"
+      on_pin: "VCC"
+      kind: "C"
+      role: "VCC-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 50, up: 100}
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Übliche Entkopplung 0,1 µF nah am VCC-Pin; das Datenblatt nennt keinen Wert."
+      sources: [{note: "allgemeine Praxis, nicht im Datenblatt 0336K"}]
+
+signal_classes:
+  - pins: ["SCL", "SDA", "WP", "A0", "A1", "A2"]
+    signal_class: "digital"

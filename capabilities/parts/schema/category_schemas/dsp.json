@@ -1,0 +1,26 @@
+{
+  "category": "dsp",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Digitale Signalprozessoren bzw. Signalprozessor-MCUs (Digikey 'DSP (Digital Signal Processors)'), z.B. ADI ADSP-CM40x (Cortex-M4 mit Fließkomma). Abgrenzung zu 'microcontroller': eigene Digikey-Taxonomie mit Rechenart (Fixed/Floating Point) im Vordergrund.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.interface",
+    "compute.clock_speed",
+    "compute.flash_size",
+    "compute.ram_size"
+  ],
+  "overrides": {
+    "general.package": {"required": true}
+  },
+  "fields": {
+    "dsp_type": {
+      "type": "string",
+      "enum": ["fixed-point", "floating-point"],
+      "description": "Rechenart des Kerns (Digikey 'Type'): Festkomma oder Fließkomma."
+    }
+  }
+}

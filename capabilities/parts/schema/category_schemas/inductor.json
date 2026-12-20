@@ -1,0 +1,28 @@
+{
+  "category": "inductor",
+  "type": "passive",
+  "version": "1.0",
+  "description": "Festinduktivitäten und Speicherdrosseln. Abgrenzung zum Ferrit: eine Induktivität wird über ihren Induktivitätswert spezifiziert und soll Energie speichern oder Strom glätten, ein Ferrit über seine Impedanz bei hoher Frequenz und soll Störungen dämpfen.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.tolerance",
+    "passive.inductance",
+    "passive.current_rating",
+    "passive.saturation_current",
+    "passive.dc_resistance",
+    "passive.self_resonant_freq",
+    "passive.shielding",
+    "passive.core_material"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "passive.inductance": {"required": true},
+    "general.tolerance": {
+      "description": "Toleranz der Induktivität"
+    }
+  },
+  "fields": {}
+}

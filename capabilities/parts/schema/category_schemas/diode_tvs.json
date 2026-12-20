@@ -1,0 +1,33 @@
+{
+  "category": "diode_tvs",
+  "type": "diode",
+  "version": "1.0",
+  "description": "Überspannungsschutzdioden (TVS) und ESD-Schutzdioden (Suppressor). Begrenzen Spannungsspitzen; spezifiziert über Arbeits-, Durchbruch- und Klemmspannung sowie Pulsbelastbarkeit - nicht über eine Flussspannung.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "diode.tvs_direction",
+    "diode.standoff_voltage",
+    "diode.breakdown_voltage",
+    "diode.clamping_voltage",
+    "diode.peak_pulse_current",
+    "diode.peak_pulse_power",
+    "diode.capacitance",
+    "diode.capacitance_freq"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "diode.standoff_voltage": {
+      "required": true
+    },
+    "general.channels": {
+      "description": "Anzahl geschützter Leitungen. ESD-Arrays fassen mehrere Kanäle in einem Gehäuse zusammen."
+    }
+  },
+  "fields": {}
+}

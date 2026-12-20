@@ -1,0 +1,40 @@
+{
+  "category": "dac",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Digital-Analog-Wandler (DAC)",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "general.interface",
+    "general.protection_features",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "converter.resolution",
+    "converter.sampling_rate",
+    "converter.architecture",
+    "converter.reference_source",
+    "converter.output_signal",
+    "converter.settling_time"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "converter.resolution": {"required": true},
+    "general.channels": {
+      "description": "Anzahl unabhängiger Wandler im Gehäuse. Anders als beim ADC ist hier kein Multiplexer im Spiel: jeder Kanal hat einen eigenen Wandler und Ausgang."
+    },
+    "converter.sampling_rate": {
+      "description": "Aktualisierungsrate des Ausgangs. Digikey führt sie bei DACs nicht durchgängig - bei langsamen Bausteinen ist stattdessen settling_time die aussagekräftige Größe."
+    },
+    "power.supply_voltage_min": {
+      "description": "Minimale analoge Versorgungsspannung (AVDD). Die digitale Versorgung kann abweichen und wird hier nicht getrennt geführt."
+    },
+    "power.supply_voltage_max": {
+      "description": "Maximale analoge Versorgungsspannung (AVDD)"
+    }
+  },
+  "fields": {}
+}

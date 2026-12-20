@@ -1,0 +1,30 @@
+{
+  "category": "ethernet_phy",
+  "type": "ic",
+  "version": "1.1",
+  "description": "Ethernet-PHY (Physical-Layer-Transceiver), z.B. ADIN1100 (10BASE-T1L Single Pair Ethernet) oder LAN8710A (100BASE-TX). Digikey führt PHYs in derselben Kategorie wie RS485/CAN-Transceiver ('Drivers, Receivers, Transceivers'); hier über Protocol=Ethernet bzw. eine MAC-Schnittstelle (MII/RMII/RGMII …) im Feld Protocol abgetrennt (category_refine), weil ein PHY funktional etwas anderes ist als ein Leitungstreiber.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "comm.data_rate"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "general.channels": {
+      "description": "Anzahl Ports/PHYs im Baustein"
+    }
+  },
+  "fields": {
+    "mac_interface": {
+      "type": "string",
+      "description": "MAC-seitige Schnittstellen als kommagetrennte, normierte Liste (z.B. 'mii, rmii'). Digikey nennt sie im Feld Protocol; fehlt sie dort (10BASE-T1L-PHYs), bleibt das Feld leer. Vokabular in digikey_map.json unter 'token_maps.mac_interface'."
+    }
+  }
+}

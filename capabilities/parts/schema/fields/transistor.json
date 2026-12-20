@@ -1,0 +1,47 @@
+{
+  "drain_source_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Maximale Drain-Source-Spannung V_DSS (Sperrspannung des MOSFET)"
+  },
+  "drain_current": {
+    "type": "number",
+    "unit": "A",
+    "description": "Maximaler Dauer-Drainstrom I_D (bei 25 °C)"
+  },
+  "gate_threshold_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Gate-Schwellspannung V_GS(th) (Max), ab der der Kanal leitet"
+  },
+  "gate_charge": {
+    "type": "number",
+    "unit": "nC",
+    "description": "Gesamt-Gateladung Q_g (Max) - bestimmt den Umschalt-Treiberbedarf"
+  },
+  "input_capacitance": {
+    "type": "number",
+    "unit": "pF",
+    "description": "Eingangskapazität C_iss (Max)"
+  },
+  "gate_source_voltage_max": {
+    "type": "number",
+    "unit": "V",
+    "description": "Maximal zulässige Gate-Source-Spannung V_GS (Betrag, absolute Grenze)"
+  },
+  "gate_source_breakdown": {
+    "type": "number",
+    "unit": "V",
+    "description": "JFET: Gate-Source-Durchbruchspannung V(BR)GSS"
+  },
+  "idss": {
+    "type": "number",
+    "unit": "A",
+    "description": "JFET: Drain-Sättigungsstrom I_DSS bei V_GS = 0 (der Strom des selbstleitenden Kanals)"
+  },
+  "gate_cutoff_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "JFET: Abschnürspannung V_GS(off) (Pinch-off), ab der der Kanal sperrt"
+  }
+}

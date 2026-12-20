@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "partsdb"
+version = "0.1.0"
+description = "Parametrische Bauteil-Datenbank und Such-Engine (BauteilAgent)"
+requires-python = ">=3.10"
+license = {text = "GPL-3.0-only"}
+dependencies = []
+
+[project.optional-dependencies]
+# Anreicherung über die Digikey-API (skills/enrich).
+enrich = ["requests", "truststore"]
+# Interaktive Qt-Suchoberfläche (partsdb_gui, spätere Stufe).
+gui = ["PySide6", "superqt"]
+
+[project.scripts]
+partsdb = "partsdb.cli:main"
+# Startet die Qt-Suchoberfläche (braucht das [gui]-Extra zur Laufzeit).
+partsdb-gui = "partsdb_gui.app:main"
+
+[tool.setuptools]
+# Der headless Kern (partsdb) und die dünne Qt-Sicht (partsdb_gui) sind die
+# installierbaren Pakete. Die GUI zieht ihre Laufzeit-Abhängigkeiten aus dem
+# [gui]-Extra; ohne das Extra ist partsdb weiterhin voll nutzbar.
+# Schema- und DB-Dateien liegen als Geschwister daneben; der Editable-Install
+# (pip install -e .) löst die Pfade auf den Quellordner auf, sodass sie
+# gefunden werden.
+packages = ["partsdb", "partsdb_gui"]

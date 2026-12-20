@@ -1,0 +1,76 @@
+{
+  "operating_force": {
+    "type": "string",
+    "description": "Betätigungskraft eines Tasters, wie im Datenblatt angegeben (z.B. 230gf)"
+  },
+  "ingress_protection": {
+    "type": "string",
+    "description": "Schutzart (IP-Code, z.B. IP67)"
+  },
+  "switch_configuration": {
+    "type": "string",
+    "enum": ["high-side", "low-side"],
+    "description": "High-Side schaltet die Versorgung zur Last (Last liegt an Masse), Low-Side schaltet die Masseverbindung (Last liegt an Versorgung)."
+  },
+  "features": {
+    "type": "string",
+    "description": "Zusatzfunktionen als kommagetrennte, normierte Liste (z.B. 'current_sense, slew_rate_control'). Suche per LIKE. Für einen Load-Switch OHNE Strommessung: features NICHT wie current_sense/current_monitor."
+  },
+  "switch_circuit": {
+    "type": "string",
+    "description": "Schalterkonfiguration eines Analogschalters (z.B. SPST-NO, SPDT, DPDT)"
+  },
+  "mux_config": {
+    "type": "string",
+    "description": "Multiplexer-Verhältnis (z.B. 2:1, 8:1). 1:1 bedeutet reiner Schalter ohne Multiplexen."
+  },
+  "bandwidth": {
+    "type": "number",
+    "unit": "MHz",
+    "description": "-3dB-Bandbreite des durchgeschalteten Pfades"
+  },
+  "channel_capacitance": {
+    "type": "number",
+    "unit": "pF",
+    "description": "Kanalkapazität im geöffneten Zustand"
+  },
+  "off_leakage": {
+    "type": "number",
+    "unit": "uA",
+    "description": "Leckstrom im geöffneten Zustand (IS(off))"
+  },
+  "sensor_function": {
+    "type": "string",
+    "enum": ["unipolar", "omnipolar", "bipolar", "latch"],
+    "description": "Schaltverhalten des Magnetschalters. Unipolar reagiert auf einen Pol, omnipolar auf beide, bipolar/latch benötigt Nord und Süd zum Setzen/Rücksetzen."
+  },
+  "sensor_technology": {
+    "type": "string",
+    "enum": ["hall-effect", "tmr", "gmr", "amr", "reed"],
+    "description": "Messprinzip des Magnetschalters"
+  },
+  "sensing_range_trip": {
+    "type": "number",
+    "unit": "mT",
+    "description": "Magnetische Flussdichte, bei der der Schalter auslöst (Trip-Punkt)"
+  },
+  "output_stage": {
+    "type": "string",
+    "enum": ["push-pull", "open-drain", "open-collector"],
+    "description": "Ausgangsstufe (Push-Pull treibt aktiv beide Pegel, Open-Drain braucht Pull-Up)"
+  },
+  "supply_current": {
+    "type": "number",
+    "unit": "uA",
+    "description": "Versorgungsstrom des Bauteils"
+  },
+  "fet_type": {
+    "type": "string",
+    "enum": ["p-channel", "n-channel"],
+    "description": "Kanaltyp des Pass-FET. P-Kanal braucht keine erhöhte Gate-Spannung (einfacher), N-Kanal hat kleineren Ron bei höherem Strom, benötigt aber eine Ladungspumpe."
+  },
+  "integrated_fet": {
+    "type": "boolean",
+    "description": "true = Pass-FET integriert (fertiger Schalter), false = reiner Controller, der einen externen FET ansteuert"
+  }
+}

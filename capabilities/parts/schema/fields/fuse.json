@@ -1,0 +1,37 @@
+{
+  "fuse_speed": {
+    "type": "string",
+    "enum": ["very_fast", "fast", "medium", "slow"],
+    "description": "Auslösecharakteristik einer Schmelzsicherung: sehr flink (FF), flink (F), mittelträge (M), träge (T)"
+  },
+  "breaking_capacity": {
+    "type": "number",
+    "unit": "A",
+    "description": "Schaltvermögen: größter Kurzschlussstrom, den die Sicherung bei Nennspannung sicher abschaltet"
+  },
+  "melting_i2t": {
+    "type": "number",
+    "unit": "A2s",
+    "description": "Schmelzintegral I²t: Energie bis zum Durchschmelzen. Ex (EN 60079-11): Vergleichsgröße für die I²t-Belastbarkeit nachgeschalteter Klemm-/Schutzdioden"
+  },
+  "hold_current": {
+    "type": "number",
+    "unit": "A",
+    "description": "Haltestrom I_hold einer rückstellbaren (PTC-)Sicherung: bis zu diesem Strom löst sie sicher nicht aus"
+  },
+  "trip_current": {
+    "type": "number",
+    "unit": "A",
+    "description": "Auslösestrom I_trip einer rückstellbaren (PTC-)Sicherung: ab diesem Strom löst sie sicher aus"
+  },
+  "max_current": {
+    "type": "number",
+    "unit": "A",
+    "description": "Größter Fehlerstrom I_max, den eine rückstellbare (PTC-)Sicherung ohne Schaden unterbricht"
+  },
+  "trip_time": {
+    "type": "number",
+    "unit": "s",
+    "description": "Auslösezeit einer rückstellbaren (PTC-)Sicherung bei dem im Datenblatt genannten Prüfstrom"
+  }
+}

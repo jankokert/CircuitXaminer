@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- CircuitXaminer-Markenzeichen: „C“ und „X“ als EINE durchgehende Leiterbahn.
+       Der untere Bogen des C läuft tangential in eine Gerade über, die geradlinig
+       in den Fußpunkt links unten des X führt und dort als aufsteigender X-Arm
+       weitergeht. Im Fußpunkt sitzt die Via (Lagenwechsel). Der zweite X-Arm
+       kreuzt darüber. Farben: Blau plus Grau/Weiß.
+
+       Geometrie (gerechnet, nicht nach Augenmaß):
+         C   Kreis r = 50, Mitte M = (115 − √819 | 116) = (86,38 | 116);
+             oberes Ende (115 | 75), Endwinkel 55,08° über der Waagrechten.
+             Der Bogen endet im tiefsten Punkt (86,38 | 166): dort ist die
+             Tangente waagrecht, die Gerade schließt ohne Knick an.
+         X   Mitte (182 | 116), halbe Höhe 50 (= r, Fuß und Kreis-Unterkante
+             auf gleicher Höhe 166), halbe Breite 33 → Arme unter 56,58°.
+             Enden (149 | 66), (215 | 66), (149 | 166), (215 | 166).
+         Via Mitte genau im Fußpunkt F = (149 | 166) = Knick der Bahn.
+       Alle Bahnen 22 breit. -->
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A78C8"/>
+      <stop offset="1" stop-color="#0B62AB"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Kachel -->
+  <rect x="6" y="6" width="244" height="244" rx="52" fill="#ffffff"/>
+  <rect x="6.5" y="6.5" width="243" height="243" rx="51.5" fill="none"
+        stroke="#DCE3EA" stroke-width="3"/>
+
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="22">
+    <!-- grauer „\“-Arm des X (oben links → unten rechts) -->
+    <path d="M149 66 L215 166" stroke="#5B6672"/>
+    <!-- die durchgehende blaue Bahn: C-Bogen → Gerade → Fuß F → „/“-Arm -->
+    <path d="M115 75 A50 50 0 1 0 86.38 166 L149 166 L215 66" stroke="url(#blue)"/>
+  </g>
+
+  <!-- Via im Fußpunkt F -->
+  <circle cx="149" cy="166" r="15" fill="#0B62AB"/>
+  <circle cx="149" cy="166" r="6" fill="#ffffff"/>
+</svg>

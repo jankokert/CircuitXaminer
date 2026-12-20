@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -1 7 10" data-symbol="led">
+  <!-- Leuchtdiode: Diodenkörper wie diode.svg (Dreieck Anode -> Kathodenbalken) plus
+       zwei parallele Pfeile für das abgestrahlte Licht, vom Körper weg zur Kathodenseite.
+       Kanonisch 8er-Raster: Pin A (Anode) oben (0,0), Pin K (Kathode) unten (0,8).
+       Die Pfeile liegen links der Achse: liegt die Kathode links (übliche Lage
+       Pin 1 = K), zeigen sie nach oben, die Beschriftung steht darunter.
+       Pfeilspitzen gefüllt ohne Kontur, Schaft dünner als die Zuleitung. -->
+  <line class="body" x1="0" y1="0" x2="0" y2="2.29" stroke="#111" stroke-width="0.3"/>
+  <line class="body" x1="0" y1="5.71" x2="0" y2="8" stroke="#111" stroke-width="0.3"/>
+  <polygon class="body" points="-1.53,2.29 1.53,2.29 0,5.71" fill="#111" stroke="#111" stroke-width="0.3"/>
+  <line class="body" x1="-1.53" y1="5.71" x2="1.53" y2="5.71" stroke="#111" stroke-width="0.7"/>
+  <line class="body" x1="-1.44" y1="3.1" x2="-2.142" y2="3.802" stroke="#111" stroke-width="0.2"/>
+  <polygon class="body" points="-2.583,4.243 -1.917,4.018 -2.358,3.577" fill="#111" stroke="none"/>
+  <line class="body" x1="-0.945" y1="4.18" x2="-1.647" y2="4.882" stroke="#111" stroke-width="0.2"/>
+  <polygon class="body" points="-2.088,5.323 -1.422,5.098 -1.863,4.657" fill="#111" stroke="none"/>
+  <g class="pin" data-name="A">
+    <line x1="-0.55" y1="-0.55" x2="0.55" y2="0.55" stroke="#2aa77a" stroke-width="0.15"/>
+    <line x1="-0.55" y1="0.55" x2="0.55" y2="-0.55" stroke="#2aa77a" stroke-width="0.15"/>
+  </g>
+  <g class="pin" data-name="K">
+    <line x1="-0.55" y1="7.45" x2="0.55" y2="8.55" stroke="#2aa77a" stroke-width="0.15"/>
+    <line x1="-0.55" y1="8.55" x2="0.55" y2="7.45" stroke="#2aa77a" stroke-width="0.15"/>
+  </g>
+</svg>

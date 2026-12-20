@@ -1,0 +1,24 @@
+{
+  "category": "fuse",
+  "type": "fuse",
+  "version": "1.0",
+  "description": "Schmelzsicherungen (Digikey 'Fuses'): Board-Mount (SMD/THT) und Kleinsicherungen. Kenngrößen: Nennstrom, Nennspannung, Auslösecharakteristik, Schaltvermögen, Schmelzintegral I²t. Ex (EN 60079-11 §7.3): Folgekreise mit 1,7 · Nennstrom rechnen. Generische Bibliotheks-Sicherungen ohne MPN tragen Nennstrom/Bauform/Serie im Bibliotheksnamen (conventions.json, generic_parts).",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "passive.current_rating",
+    "passive.rated_voltage",
+    "passive.rated_voltage_ac",
+    "fuse.fuse_speed",
+    "fuse.breaking_capacity",
+    "fuse.melting_i2t"
+  ],
+  "overrides": {
+    "passive.current_rating": {"required": true, "description": "Nennstrom I_N der Sicherung"},
+    "passive.rated_voltage": {"description": "Nennspannung (DC) der Sicherung: größte Spannung, gegen die sie sicher abschaltet"},
+    "passive.rated_voltage_ac": {"description": "Nennspannung (AC) der Sicherung"}
+  },
+  "fields": {}
+}

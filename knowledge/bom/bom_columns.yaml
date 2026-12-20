@@ -1,0 +1,121 @@
+# Stückliste (BOM) — Spaltenkatalog und Kennwert-Zuordnung
+# ---------------------------------------------------------------------------
+# Allgemeines Engineering-Wissen, projekt- und kundenübergreifend. Die Auswahl und
+# Reihenfolge der Spalten je Projekt steht in project.cix (Block `bom:`, app-verwaltet,
+# Dialog Datei ▸ Stückliste exportieren …); fehlt sie, gelten die Spalten mit
+# `default: true` in der Reihenfolge dieses Katalogs.
+#
+# Spalte:
+#   header   Kopfzeile (\n = Zeilenumbruch in der Zelle)
+#   source   woher der Wert kommt:
+#              quantity | designator | value | part (Bibliotheksteil) | footprint
+#              | manufacturer | mpn | customer_pn | ex | notes
+#                                                 eingebaute Felder (capabilities/bom/bom.py);
+#                                                 notes = `generic_note` bei generischen Teilen
+#              rating:<Kennwert>                  Kennwert aus `ratings:` (unten), je Gruppe
+#              attr:<Name>                        Bauteil-Attribut aus dem Schaltplan
+#              formula:<Excel-Formel>             {qty} = Zelle der Menge, {<Spalte>} = Zelle
+#                                                 einer anderen Spalte derselben Zeile
+#              price:unit                         Kalkulation: Einzelpreis bei der Zielstückzahl,
+#                                                 eine Spalte je Lieferant; in der Stückliste
+#                                                 eine leere Spalte zum Ausfüllen
+#              price:breaks                       Kalkulation: Kosten des Bauteils je Platine,
+#                                                 eine Spalte je Lieferant und Losgröße
+#              (leer)                             leere Spalte zum Ausfüllen
+#            Eine Formel, die eine Preisspalte nennt ({unit_price}), gibt es in der
+#            Kalkulation ebenfalls je Lieferant.
+#   sum      true = Summenzeile unter der Tabelle
+#   default  true = in der Standardauswahl der Stückliste
+#   calc_default  true = in der Standardauswahl der Kalkulation (Art „Kalkulation“)
+#   calc     true = nur in der Kalkulation wählbar
+#   fixed    true = immer an erster Stelle, nicht abwählbar (Menge)
+#
+# Eigene Spalten (z.B. ein Attribut des Kunden-Schaltplans) stehen nicht hier, sondern
+# direkt in project.cix: `bom: columns:` nimmt neben Katalog-Schlüsseln auch
+# {header, source}. Eine Überlagerung (privates Branding, bom_export.CATALOG_OVERLAY)
+# kann Kopfzeilen und Titel ersetzen und Spalten ergänzen.
+
+# Titel der Sonderzeilen: Zwischenüberschrift vor den unbestückten Teilen, Summenzeile
+titles:
+  dnp: "Nicht bestückt"
+  sum: "Summe"
+
+# Bemerkung bei generischen Teilen (Kennwerte im Bibliotheksnamen, keine MPN): der
+# Bestücker darf jeden Hersteller mit diesen Kennwerten nehmen.
+generic_note: "(keine Herstellerbindung)"
+
+columns:
+  quantity:      {header: "Anzahl", source: quantity, sum: true, default: true, fixed: true}
+  designator:    {header: "Bauteile", source: designator, default: true, calc_default: true}
+  value:         {header: "Wert", source: value, default: true}
+  tolerance:     {header: "Toleranz", source: "rating:tolerance", default: true}
+  material:      {header: "Material", source: "rating:material", default: true}
+  voltage:       {header: "Umax", source: "rating:voltage", default: true}
+  current:       {header: "Imax", source: "rating:current", default: true}
+  power:         {header: "Pmax", source: "rating:power", default: true}
+  ex:            {header: "Ex", source: ex}
+  description:   {header: "Bibliotheksteil", source: part, default: true}
+  notes:         {header: "Hinweis", source: notes, default: true}
+  footprint:     {header: "Gehäuse", source: footprint, default: true}
+  manufacturer:  {header: "Hersteller", source: manufacturer, default: true, calc_default: true}
+  mpn:           {header: "Herstellerteil (MPN)", source: mpn, default: true, calc_default: true}
+  customer_pn:   {header: "Artikelnummer", source: customer_pn, default: true}
+  unit_price:    {header: "Einzelpreis", source: "price:unit", calc_default: true}
+  total_price:   {header: "Gesamtpreis", source: "formula:={unit_price}*{qty}", sum: true, calc_default: true}
+  price_breaks:  {header: "Kosten je Platine", source: "price:breaks", sum: true, calc: true, calc_default: true}
+
+# Kennwerte je Bauteilgruppe (Gruppe = category der Bauteil-DB bzw. der generischen
+# Erkennung). Je Kennwert eine Liste von Feldern; das erste vorhandene gewinnt. `*` gilt
+# für jede Gruppe ohne eigenen Eintrag. Die Einheit kommt aus der Feldbibliothek
+# (capabilities/parts/schema/fields/).
+ratings:
+  voltage:
+    resistor: [rated_voltage]
+    capacitor: [rated_voltage]
+    cmc: [rated_voltage_dc]
+    diode: [reverse_voltage]
+    diode_zener: [zener_voltage]
+    diode_tvs: [standoff_voltage]
+    mosfet: [drain_source_voltage]
+    jfet: [drain_source_voltage]
+    bjt: [collector_emitter_voltage]
+    thyristor: [off_state_voltage]
+    tactile_switch: [rated_voltage]
+    dip_switch: [rated_voltage]
+    connector: [rated_voltage]
+    "*": [supply_voltage_max]
+  current:
+    inductor: [current_rating]
+    ferrite_bead: [current_rating]
+    cmc: [current_rating]
+    diode: [forward_current]
+    mosfet: [drain_current]
+    bjt: [collector_current]
+    thyristor: [on_state_current_rms]
+    tactile_switch: [current_rating]
+    dip_switch: [current_rating]
+    connector: [current_rating]
+    fuse: [max_current, hold_current]
+    ptc_fuse: [hold_current]
+    "*": [output_current_max]
+  power:
+    resistor: [power_rating]
+    diode_zener: [power_max]
+    diode_tvs: [peak_pulse_power]
+    mosfet: [power_max]
+    jfet: [power_max]
+    bjt: [power_max]
+    dcdc_module: [power_max]
+  tolerance:
+    "*": [tolerance, frequency_tolerance]
+  material:
+    capacitor: [dielectric]
+
+# Bedingung, die zum Wert gehört, je Bauteilgruppe: Feld der Bauteil-DB, angehängt als
+# '<Wert>@<Bedingung>'. Ein Ferrit hat 120 Ω nur bei seiner Messfrequenz: '120R@100MHz'.
+value_conditions:
+  ferrite_bead: impedance_freq
+
+# Bauteilarten (L1 `kind`), die nicht in die Stückliste gehören: Netzbrücken sind
+# Layout, keine Bestückung (Testpunkte stehen im L1 nicht unter den Bauteilen).
+exclude_kinds: [NETTIE]

@@ -1,0 +1,28 @@
+{
+  "category": "ferrite_bead",
+  "type": "passive",
+  "version": "1.0",
+  "description": "Ferrite (Chip Ferrit, Ferrit Bead) zur Störunterdrückung. Sie werden über die Impedanz bei einer Testfrequenz spezifiziert, nicht über eine Induktivität - siehe Gruppe 'inductor' für energiespeichernde Bauteile.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "passive.impedance",
+    "passive.impedance_freq",
+    "passive.current_rating",
+    "passive.dc_resistance"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "passive.impedance": {"required": true},
+    "general.channels": {
+      "description": "Anzahl unabhängiger Leitungen im Bauteil. Ferrit-Arrays fassen mehrere Leitungen in einem Gehäuse zusammen (z.B. 4-fach im 1206)."
+    },
+    "passive.current_rating": {
+      "description": "Maximaler Dauerstrom. Oberhalb davon sinkt die Impedanz durch Sättigung des Kerns deutlich ab."
+    }
+  },
+  "fields": {}
+}

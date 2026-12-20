@@ -1,0 +1,414 @@
+# CircuitXaminer – Basis-Factsheet: STM32 Power / Reset / BOOT0
+# ---------------------------------------------------------------------------
+# Familienweites, FUNKTIONS-basiertes Wissen (keine Pin-Nummern!). Gilt für
+# STM32H5-Teile mit SMPS-Option; per-Teil-Datei (extends:) überschreibt Identität,
+# Package und Zielmodus. Der Checker normalisiert Pin-Namen über function_aliases.
+#
+# Kritikalität: FIX = Kern (mehrere ST-Quellen einig) · RANGE = Bereich/wichtig
+#               · FLEXIBEL = recommended/optional (eine Quelle, oder auf ST-Boards
+#               teils unbestückt). Siehe experience_notes „Kern vs. recommended".
+# ---------------------------------------------------------------------------
+family: "STM32H5 (SMPS-fähig)"
+manufacturer: "STMicroelectronics"
+category: "MCU-Power-Management (Basis)"
+factsheet_status: "KI-recherchiert, ungeprüft"
+scope: "SMPS + kompletter Power-Baum (VDD/VDDA/VREF/VDDUSB/VDDIO2/VBAT) + Reset/BOOT0."
+
+# --- Funktions-Aliase: kanonischer Name -> alternative Symbol-/Netznamen -----
+function_aliases:
+  VDDSMPS: ["VDDSD"]                  # SD = Step-Down (Altium/MB1677)
+  VLXSMPS: ["VLXSD"]
+  VSSSMPS: ["VSSSD"]
+  VDDUSB:  ["VDD33_USB_2", "VDDUSB33"]
+  VDDIO2:  ["VDD_MMC_2"]
+  "VREF+": ["VREFP"]
+  "VREF-": ["VREFM"]
+  # VCAP1/2/3 -> VCAP über Präfix-Regel im Checker.
+
+# --- Betriebsmodi (Zielmodus setzt die per-Teil-Datei) ----------------------
+modes:
+  - mode_id: "POWER_ARCHITECTURE"
+    description: >
+      Core-Versorgung (VCORE/VCAP, 1.0..1.35 V) via internem SMPS-Abwärtswandler,
+      internem LDO oder externer Bypass-Speisung. Nur SMPS-Pakete besitzen
+      VDDSMPS/VLXSMPS/VSSSMPS.
+    selection_mechanism: "Externe Beschaltung + Option-Bytes. Das Factsheet prüft die externe Beschaltung."
+    options: ["SMPS", "LDO", "BYPASS"]
+    # target: von der per-Teil-Datei gesetzt
+  - mode_id: "BOOT"
+    description: >
+      Boot-Quelle über den BOOT0-Pegel. Beide Optionen sind INTERN:
+      USER_FLASH = internes Haupt-Flash (Anwendungscode, BOOT0=low);
+      ST_BOOTLOADER = interner ST-System-Bootloader im System-Memory/ROM (BOOT0=high,
+      z.B. für DFU/UART-Flashen). KEIN externes Flash.
+    selection_mechanism: "Strap BOOT0 (Pull-down/Pull-up); genauer Pegel über Option-Bytes."
+    options: ["USER_FLASH", "ST_BOOTLOADER"]
+  - mode_id: "ANALOG_SUPPLY"
+    description: >
+      Nutzung der analogen Peripherie an VDDA/VREF+ — beim STM32H5 sind das NUR ADC, DAC
+      und der Referenzpuffer VREFBUF (keine Komparatoren/OPVs im Chip).
+      NONE = nichts davon genutzt: VDDA darf laut Datenblatt sogar 0 V haben, VREF+ darf
+      an GND; Entkopplung und Ferrit an VDDA/VREF+ entfallen.
+      EXTERNAL_VREF = ADC und/oder DAC mit Referenz von außen (VREF+ aus VDDA oder einer
+      externen Referenz). VREFBUF = interner Referenzpuffer treibt VREF+ (braucht den
+      Ausgangs-C an VREF+ und VDDA ≥ 2,1 V).
+      Nicht erklärt = wie EXTERNAL_VREF geprüft (sicherer Default).
+    selection_mechanism: >
+      FIRMWARE (welche Peripherie aktiviert wird) + Beschaltung von VDDA/VREF+. Die
+      Gegenprobe (mode_forbids) vergleicht NONE mit der .ioc und den Netzen am MCU.
+    options: ["NONE", "EXTERNAL_VREF", "VREFBUF"]
+
+# --- Betriebsmodus-Straps (config_pin_check, v2) ----------------------------
+# BOOT0 hat KEINEN internen Pull -> ein floatender Pin ist ein Fehler (presence).
+mode_straps:
+  - sets_mode: "BOOT"
+    presence: "required"
+    straps: {BOOT0: ["BOOT0"]}
+    encoding:
+      USER_FLASH:    {BOOT0: low}         # internes Haupt-Flash (Anwendungscode)
+      ST_BOOTLOADER: {BOOT0: high}        # interner System-Bootloader (System-Memory/ROM)
+    criticality: "FIX"
+    sources: [{cite: AN5711, at: {table: "21/22/23", page: 0}, note: "BOOT0-Pegel -> Boot-Quelle"}]
+
+# --- Gegenprobe Modus <-> Umsetzung (config_pin_check.check_mode_usage) --------
+# Ein erklärter Modus schließt Funktionen aus. Gesucht wird in der Pin-Konfiguration
+# (.ioc: aktivierte Peripherie + Pin-Signale) und an den Netzen des MCU (Netzname).
+# Andere STM32-Familien (G4, L4 …) ergänzen hier OPAMP*/COMP* — die hängen dort an VDDA.
+mode_forbids:
+  - id: "analog_none"
+    mode: "ANALOG_SUPPLY"
+    when: "NONE"
+    functions: ["ADC*", "DAC*", "VREFBUF*"]
+    label: "ADC, DAC und VREFBUF"
+    criticality: "RANGE"
+    justification: >
+      Bei ANALOG_SUPPLY=NONE entfallen Entkopplung und Filter an VDDA/VREF+, VDDA darf sogar
+      0 V haben (DS14121 S. 132). Eine trotzdem genutzte ADC-/DAC-Funktion misst bzw. gibt
+      dann ungefiltert oder gar nicht aus.
+    sources: [{cite: STM32H573_datasheet, at: {page: 29}}, {cite: STM32H573_datasheet, at: {page: 132}}]
+
+# --- Checkbare Soll-Topologie (kanonische Funktionsnamen) -------------------
+power_topology:
+  applies_in_mode: "SMPS"
+
+  connectivity_rules:
+    - id: "VDDSMPS_EQ_VDD"
+      require_same_net: ["VDDSMPS", "VDD"]
+      criticality: "FIX"
+      justification: "AN5711 S.3: 'VDDSMPS ... must be connected to the same supply as VDD pin.'"
+    - id: "VCAP_TIED"
+      require_single_net: "VCAP"
+      criticality: "RANGE"
+      justification: "AN5711 S.41/44: 'recommended to connect the VCAP pins together.'"
+    - id: "VSSSMPS_GND"
+      require_same_net: ["VSSSMPS", "GND"]
+      criticality: "FIX"
+      justification: "AN5711 Fig.5: VSSSMPS ist der SMPS-Massebezug."
+    - id: "VSSA_GND"
+      require_same_net: ["VSSA", "GND"]
+      criticality: "FIX"
+      justification: "AN5711 Fig.5: VSSA = analoger Massebezug, an GND."
+    # ----- ohne Analogperipherie (ANALOG_SUPPLY = NONE) -----
+    - id: "VDDA_TO_VDD_UNUSED"
+      when_mode: {ANALOG_SUPPLY: "NONE"}
+      require_same_rail: ["VDDA", "VDD"]
+      via_kinds: ["L", "R"]
+      criticality: "FLEXIBEL"
+      justification: >
+        DS14121 S. 29: VDDA „must preferably be connected to VDD when these peripherals
+        are not used" (ADC/DAC/VREFBUF). 0 V wären laut S. 132 zulässig, empfohlen ist VDD.
+      sources: [{cite: STM32H573_datasheet, at: {page: 29}}, {cite: STM32H573_datasheet, at: {page: 132}}]
+    - id: "VREF_CONNECTED_UNUSED"
+      when_mode: {ANALOG_SUPPLY: "NONE"}
+      require_connected: "VREF+"
+      criticality: "FLEXIBEL"
+      justification: >
+        DS14121 S. 29: „VREF+ can be grounded when ADC and DAC are not active" — an GND
+        oder VDDA legen, nicht offen lassen.
+      sources: [{cite: STM32H573_datasheet, at: {page: 29}}]
+
+  required_parts:
+    # ===== SMPS-Eingang (VDDSMPS) =====
+    - id: "vddsmps_bulk_4u7"
+      on_pin: "VDDSMPS"
+      kind: "C"
+      role: "SMPS-Eingangs-Bulk"
+      value_display: "4.7uF"
+      value_si: 4.7e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FIX"
+      justification: "AN5711 Table 23 (C10): 'Required by the internal SMPS regulator'."
+    - id: "vddsmps_bulk_10u"
+      on_pin: "VDDSMPS"
+      kind: "C"
+      role: "SMPS-Eingangs-Bulk (zusätzlich)"
+      value_display: "10uF"
+      value_si: 10.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "AN5711 Fig.5 + MB1677 (C114): 10uF am VDDSMPS/VDD_MCU-Rail. Mind. 4.7uF Pflicht."
+
+    # ===== SMPS-Schaltknoten (VLXSMPS) =====
+    - id: "vlxsmps_ind"
+      on_pin: "VLXSMPS"
+      kind: "L"
+      role: "SMPS-Speicherdrossel (VLXSMPS -> VCAP)"
+      value_display: "2.2uH"
+      value_si: 2.2e-6
+      to_net: "VCAP"
+      per: "net"
+      count_min: 1
+      criticality: "FIX"
+      justification: "AN5711 Table 23 (L1) + Fig.17 + MB1677 (L4): 2.2 µH zwischen VLXSMPS und VCAP."
+    - id: "vlxsmps_cap"
+      on_pin: "VLXSMPS"
+      kind: "C"
+      role: "SMPS-LX-Kondensator"
+      value_display: "100..220pF"
+      value_si: 100.0e-12
+      value_si_max: 220.0e-12
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "AN5711 Fig.5 Note(1): 100pF (BGA) / 220pF (LQFP); MB1677 (C113) 220pF. Bereich 100..220pF."
+
+    # ===== Core (VCAP) =====
+    - id: "vcap_bulk_4u7"
+      on_pin: "VCAP"
+      kind: "C"
+      role: "VCAP-Bulk (Core)"
+      value_display: "4.7uF"
+      value_si: 4.7e-6
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: "AN5711 Table 23 (C8 x2), S.44, MB1677 (C95/C116): 4.7uF auf JEDEM VCAP-Ball (SMPS)."
+    - id: "vcap_hf_100n"
+      on_pin: "VCAP"
+      kind: "C"
+      role: "VCAP-HF-Entkopplung (optional)"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: >
+        AN5711 S.44 empfiehlt zusätzlich 100nF je VCAP; ST-Board MB1677 lässt sie
+        UNBESTÜCKT (DNP). Kern = 4.7uF, 100nF optional.
+      sources:
+        - {cite: AN5711, at: {page: 44}, note: "empfiehlt zusätzlich 100nF je VCAP"}
+        - {cite: MB1677, at: {ref: "C95/C116"}, note: "100nF je VCAP unbestückt (DNP) → optional"}
+
+    # ===== VDD-Versorgung =====
+    - id: "vdd_hf_100n"
+      on_pin: "VDD"
+      kind: "C"
+      role: "VDD-HF-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: "AN5711 Table 23 (C1): 100nF 'For each external power pin'."
+    - id: "vdd_bulk_4u7"
+      on_pin: "VDD"
+      kind: "C"
+      role: "VDD-Bulk (Package)"
+      value_display: "4.7uF"
+      value_si: 4.7e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "AN5711 Table 23 (C2): 4.7uF 'Decoupling capacitor required for the package'."
+    - id: "vdd_bulk_1u"
+      on_pin: "VDD"
+      kind: "C"
+      role: "VDD-Bulk (zusätzlich)"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: "AN5711 Table 23 (C4/C6): 1uF Decoupling; Serie/Wert unkritisch."
+
+    # ===== Analog (VDDA) =====
+    - id: "vdda_hf_100n"
+      unless_mode: {ANALOG_SUPPLY: "NONE"}     # ohne ADC/DAC/VREFBUF entbehrlich
+      on_pin: "VDDA"
+      kind: "C"
+      role: "VDDA-HF-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "AN5711 Fig.5 + MB1677 (C33): 100nF an VDDA. Bei genutzten Analogperipherie wichtig."
+      sources:
+        - {cite: AN5711, at: {figure: 5, page: 12}}
+        - {cite: MB1677, at: {ref: "C33", page: 4}}
+    - id: "vdda_bulk_1u"
+      unless_mode: {ANALOG_SUPPLY: "NONE"}     # ohne ADC/DAC/VREFBUF entbehrlich
+      on_pin: "VDDA"
+      kind: "C"
+      role: "VDDA-Bulk"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: "AN5711 Fig.5 + MB1677 (C55): 1uF an VDDA. Optional/recommended."
+      sources:
+        - {cite: AN5711, at: {figure: 5, page: 12}, note: "optional/recommended"}
+        - {cite: MB1677, at: {ref: "C55", page: 4}}
+
+    # ===== Referenzspannung (VREF+) =====
+    - id: "vref_hf_100n"
+      unless_mode: {ANALOG_SUPPLY: "NONE"}     # ohne ADC/DAC/VREFBUF entbehrlich
+      on_pin: "VREF+"
+      kind: "C"
+      role: "VREF+-HF-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "AN5711 Fig.5 + MB1677 (C35): 100nF an VREF+ bei genutztem ADC/DAC/VREFBUF."
+    - id: "vref_bulk_1u"
+      unless_mode: {ANALOG_SUPPLY: ["NONE", "VREFBUF"]}   # bei VREFBUF gilt die strengere Regel unten
+      on_pin: "VREF+"
+      kind: "C"
+      role: "VREF+-Bulk (VREFBUF)"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: "AN5711 Fig.5: 1uF an VREF+; zusätzlich 1uF wenn interner VREFBUF aktiv. Optional."
+    - id: "vref_bulk_1u_vrefbuf"
+      when_mode: {ANALOG_SUPPLY: "VREFBUF"}
+      on_pin: "VREF+"
+      kind: "C"
+      role: "VREF+-Ausgangs-C (VREFBUF aktiv)"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        AN5711 Fig.5: zusätzlich 1 µF an VREF+, wenn der interne VREFBUF aktiv ist — dann
+        ist VREF+ der Ausgang des Puffers und braucht seinen Last-C.
+      sources: [{cite: AN5711, at: {figure: 5, page: 12}}]
+
+    # ===== USB (VDDUSB) =====
+    - id: "vddusb_hf_100n"
+      on_pin: "VDDUSB"
+      kind: "C"
+      role: "VDDUSB-HF-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "AN5711 Fig.5 + MB1677 (C105): 100nF an VDDUSB. (Bei ungenutztem USB an VDD legen.)"
+    - id: "vddusb_bulk_1u"
+      on_pin: "VDDUSB"
+      kind: "C"
+      role: "VDDUSB-Bulk"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: "AN5711 Fig.5: 1uF an VDDUSB. Optional/recommended."
+
+    # ===== VDDIO2 =====
+    - id: "vddio2_hf_100n"
+      on_pin: "VDDIO2"
+      kind: "C"
+      role: "VDDIO2-HF-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "AN5711 Fig.5: 100nF an VDDIO2 (10 I/Os). (Bei Nichtnutzung an VDD.)"
+    - id: "vddio2_bulk_1u"
+      on_pin: "VDDIO2"
+      kind: "C"
+      role: "VDDIO2-Bulk"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: "AN5711 Fig.5: 1uF an VDDIO2. Optional."
+
+    # ===== Backup (VBAT) =====
+    - id: "vbat_hf_100n"
+      on_pin: "VBAT"
+      kind: "C"
+      role: "VBAT-HF-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "AN5711 Fig.5 + MB1677 (C100): 100nF an VBAT (auch wenn VBAT an VDD)."
+    # --- Konfigurations-Pins (Reset) --------------------------------------------
+    # BOOT0 ist als Betriebsmodus-Strap in `mode_straps:` ausgelagert (config_pin_check).
+    - id: "nrst_c"
+      on_pin: "NRST"
+      requirement: "Interner Pull-up vorhanden; externer Entkopplungskondensator empfohlen."
+      kind: "C"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      criticality: "FLEXIBEL"
+      justification: "AN5711 2.4 / Datenblatt: NRST hat internen Pull-up; externes 100nF gegen Störungen, optional."
+      sources:
+        - {cite: AN5711, at: {chapter: "2.4", page: 16}, note: "interner Pull-up; externes 100nF optional"}
+      per: "net"
+      count_min: 1
+
+# --- Erfahrungs-/Kalibrierungsnotizen ---------------------------------------
+experience_notes:
+  - topic: "Kern vs. recommended - mehrere Quellen abwägen"
+    note: >
+      Schaltungen sind keine Mathematik; viele Werte sind 'recommended', mehrere
+      Designs funktionieren. Regel: FIX nur, wenn mehrere ST-Quellen übereinstimmen;
+      widersprechen sie sich -> RANGE/FLEXIBEL. Zweites reales ST-Board ist Gold
+      zur Kalibrierung (z.B. VCAP-100nF DNP auf MB1677).
+    source: "Designprinzip (User, 2026-08); AN5711 vs. MB1677"
+  - topic: "Funktionsnamen-Aliase"
+    note: >
+      ST nutzt je Symbol/CAD andere Namen (VLXSMPS=VLXSD, VCAP1/2/3=VCAP,
+      VREF+=VREFP). Checker normalisiert über function_aliases. Pin-Nummern bleiben
+      package-Sache und kommen nie ins Wissen.
+    source: "Pulsonix (Board A) vs. Altium (MB1677)"
+
+sources:
+  - type: "application_note"
+    reference: "AN5711 'Getting started with STM32H5 MCU hardware development', Rev 5, Kap. 2 + Fig.5/Fig.17 + Table 21/23"
+  - type: "reference_design"
+    reference: "STM32H573I-DK Schaltbild (MB1677 Rev D-01, S.4). Werte-Kreuzcheck; Alias-Namen VDDSD/VLXSD/VSSSD."
+last_updated: "2026-08-04"

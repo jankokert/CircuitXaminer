@@ -1,0 +1,26 @@
+{
+  "category": "resonator",
+  "type": "passive",
+  "version": "1.0",
+  "description": "Keramikresonatoren (z.B. Murata CERALOCK CSTCR/CSTCE). Meist mit eingebauten Lastkondensatoren: drei Anschlüsse, der mittlere an Masse — externe Lastkondensatoren sind dann überflüssig. Genauigkeit deutlich schlechter als ein Quarz (±0,1 … 0,5 %), dafür schnelles Anschwingen.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "timing.frequency",
+    "timing.frequency_tolerance",
+    "timing.frequency_stability",
+    "timing.load_capacitance"
+  ],
+  "overrides": {
+    "timing.frequency": {"required": true},
+    "timing.load_capacitance": {
+      "description": "Eingebaute Lastkapazität je Anschluss (Digikey 'Capacitance', z.B. 39 pF). Leer = Resonator ohne eingebaute Kondensatoren."
+    },
+    "timing.frequency_tolerance": {
+      "description": "Abgleichtoleranz als Betrag in ppm (Digikey schreibt '±0.5%' — 5000 ppm)"
+    }
+  },
+  "fields": {}
+}

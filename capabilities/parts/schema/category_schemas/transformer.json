@@ -1,0 +1,34 @@
+{
+  "category": "transformer",
+  "type": "passive",
+  "version": "1.0",
+  "description": "Übertrager mit galvanisch getrennten Wicklungen. Schwerpunkt sind die kleinen SMPS-/Signalübertrager für isolierte DC/DC-Wandler (z.B. Würth 760390015 am Push-Pull-Treiber SN6501). Abgrenzung: 'inductor' speichert Energie in einer Wicklung, 'common_mode_choke' dämpft Gleichtakt - der Übertrager überträgt Leistung/Signal über eine Isolationsbarriere und wandelt dabei per Windungsverhältnis. Die Barrieren-Isolationsspannung ist zugleich für die Ex-/Trennungsbetrachtung relevant.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "passive.inductance",
+    "passive.inductance_freq",
+    "isolation.isolation_withstand_voltage"
+  ],
+  "overrides": {
+    "passive.inductance": {
+      "description": "Primärinduktivität (Hersteller-Nennwert bei der Testfrequenz)"
+    }
+  },
+  "fields": {
+    "turns_ratio": {
+      "type": "string",
+      "description": "Windungsverhältnis Primär:Sekundär (z.B. '2:1'). Definierende Kenngröße des Übertragers; Digikey führt sie nicht - sie kommt aus der manuellen Ebene bzw. dem Bauteilnamen."
+    },
+    "chipset": {
+      "type": "string",
+      "description": "Vorgesehener Treiber-IC (Digikey 'Intended Chipset'), z.B. SN6501. Koppelt den Übertrager an den passenden Push-Pull-/Forward-Treiber."
+    },
+    "application": {
+      "type": "string",
+      "description": "Einsatz bzw. Wandlertopologie laut Hersteller (z.B. 'Forward, Push-Pull Converters')."
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "category": "rf_mcu",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Funk-Mikrocontroller: MCU mit integriertem Transceiver (Digikey 'RF Transceiver ICs', Type 'TxRx + MCU'), z.B. STM32WLE5 (LoRa) oder nRF54L15 (BLE/802.15.4). Abgrenzung zu 'microcontroller' (kein Radio) und 'rf_module' (fertiges Modul statt IC). Digikey liefert für diese ICs weder Core noch Taktrate - dafür die HF-Kenngrößen.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.interface",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "compute.flash_size",
+    "compute.ram_size",
+    "compute.io_count",
+    "comm.data_rate",
+    "rf.rf_standard",
+    "rf.rf_protocol",
+    "rf.rf_frequency",
+    "rf.output_power",
+    "rf.sensitivity",
+    "rf.current_rx",
+    "rf.current_tx"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "compute.io_count": {"description": "Anzahl nutzbarer GPIO (Digikey 'GPIO')"}
+  },
+  "fields": {}
+}

@@ -1,0 +1,47 @@
+{
+  "isolation_withstand_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Isolations-Prüfspannung V_ISO (Vrms, meist 1 min), die die Barriere zwischen Ein- und Ausgang aushält. Bei UL 1577 die dielektrische Prüfspannung."
+  },
+  "isolation_working_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Zulässige Dauer-Arbeitsspannung über die Barriere (V_IOWM bzw. V_IORM nach DIN EN IEC 60747-17/VDE 0884-17). Die eigentlich auslegungsrelevante Größe, kleiner als V_ISO."
+  },
+  "isolation_transient_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Maximale transiente Isolationsspannung V_IOTM (Peak) für kurze Impulse."
+  },
+  "isolation_surge_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Stoßspannungsfestigkeit der Barriere V_IOSM (Surge, Peak)."
+  },
+  "creepage": {
+    "type": "number",
+    "unit": "mm",
+    "description": "Kriechstrecke über die Isolationsbarriere (kürzester Weg entlang der Oberfläche)."
+  },
+  "clearance": {
+    "type": "number",
+    "unit": "mm",
+    "description": "Luftstrecke über die Isolationsbarriere (kürzester Weg durch die Luft)."
+  },
+  "cmti": {
+    "type": "number",
+    "unit": "kV/us",
+    "description": "Gleichtakt-Transientenfestigkeit (Common Mode Transient Immunity), Mindestwert."
+  },
+  "barrier_capacitance": {
+    "type": "number",
+    "unit": "pF",
+    "description": "Koppelkapazität über die Isolationsbarriere. Geht als Eingangsgröße in die ΣC-Betrachtung des eigensicheren Kreises nach IEC 60079-11 ein."
+  },
+  "insulation_rating": {
+    "type": "string",
+    "enum": ["basic", "reinforced", "functional"],
+    "description": "Isolationsgüte: functional (nur Funktion), basic (Basisisolierung) oder reinforced (verstärkt, für Schutz gegen elektrischen Schlag)."
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "category": "diode_zener",
+  "type": "diode",
+  "version": "1.0",
+  "description": "Zenerdioden (Z-Dioden) zur Spannungsbegrenzung und -referenz. Betrieben in Sperrrichtung an der Zenerspannung.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.tolerance",
+    "diode.zener_voltage",
+    "diode.zener_impedance",
+    "power.power_max",
+    "diode.reverse_leakage",
+    "diode.reverse_leakage_vr",
+    "diode.vf_points",
+    "diode.vf",
+    "diode.vf_if"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "diode.zener_voltage": {
+      "required": true
+    },
+    "general.tolerance": {
+      "description": "Toleranz der Zenerspannung"
+    },
+    "power.power_max": {
+      "description": "Maximale Verlustleistung des Bauteils"
+    }
+  },
+  "fields": {}
+}

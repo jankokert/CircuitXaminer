@@ -1,0 +1,16 @@
+# Manuelle Overlays für Optoelektronik (LEDs), source=manual, höchster Merge-Rang.
+# Prinzip: Hier steht nur, was Digikey nicht liefert. mpn/manufacturer/category sind
+# Pflicht-Kernfelder.
+#
+# Ablauf: 1) HTN anreichern  python skills/enrich/digikey_enrich.py --mpn <HTN>
+#         2) Overlay drüber   python skills/import/manual_parts_import.py --all
+
+# Broadcom HSMH-H191: Digikey führt weder Gehäuse noch Montageart ('-'). Beides aus der
+# Library: Teil LED_RED_0603_HSMH-H191, Footprint 0603_LED_0h70_2 (Kunden-Artikel
+# 47110001); Schreibweise wie die Schwester HSMH-C191 bei Digikey.
+- mpn: HSMH-H191
+  manufacturer: Broadcom Limited
+  category: led
+  params:
+    package: "0603 (1608 Metric)"
+    mounting_type: SMD

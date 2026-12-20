@@ -1,0 +1,47 @@
+# CircuitXaminer – Herstellerwissen: Analog Devices (ADI-Schema)
+# ---------------------------------------------------------------------------
+# Codes im Bestellschlüssel, die ADI über viele Bauteile gleich verwendet; Factsheets
+# holen sie mit `values_from: adi.<option>` (docs/factsheet-schema.md).
+#
+# Aufbau: <Grundtyp>[W]<grade><package>Z[-<packing>], z.B. AD7124-8BCPZ-RL7,
+# ADIN1100CCPZ-R7. Die Grade-Buchstaben (A, B, C …) bedeuten je Bauteil etwas anderes
+# (Temperaturbereich oder Genauigkeit) und stehen deshalb im Factsheet, nicht hier.
+# Die Stückzahl je Rolle steht ebenfalls im Factsheet (Ordering Guide des Bauteils).
+#
+# Teile aus der früheren Linear Technology (LT…, LTC…) folgen einem eigenen Schema:
+# linear.yaml.
+# ---------------------------------------------------------------------------
+manufacturer: "Analog Devices"
+
+options:
+  package:
+    meaning: "Gehäuse (ADI-Kurzzeichen; die volle Package Option wie CP-32-12 im Ordering Guide)"
+    values:
+      "CP": "LFCSP (Lead Frame Chip Scale Package)"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "CP": {family: "NOLEAD"}
+    sources:
+      - {cite: AD7124-8_datasheet, at: {section: "Ordering Guide", page: 94}}
+      - {cite: ADIN1100_datasheet, at: {section: "Ordering Guide", page: 85}}
+  material:
+    meaning: "Umweltkennung"
+    values:
+      "Z": "RoHS-konform"
+    sources:
+      - {cite: AD7124-8_datasheet, at: {section: "Ordering Guide, Fußnote 1", page: 94}}
+      - {cite: ADIN1100_datasheet, at: {section: "Ordering Guide, Fußnote 1", page: 85}}
+  packing:
+    meaning: "Verpackung (Stückzahl je Bauteil im Ordering Guide)"
+    values:
+      "RL": "Rolle, große Stückzahl (z.B. 5000)"
+      "RL7": "Rolle, kleinere Stückzahl (z.B. 1500)"
+      "R7": "Rolle, kleinere Stückzahl (z.B. 750)"
+    sources:
+      - {cite: AD7124-8_datasheet, at: {section: "Ordering Guide", page: 94}}
+      - {cite: ADIN1100_datasheet, at: {section: "Ordering Guide", page: 85}}
+  qual:
+    meaning: "Qualifikation"
+    values:
+      "W": "für Automotive-Anwendungen qualifiziert"
+    sources:
+      - {cite: AD7124-8_datasheet, at: {section: "Ordering Guide, Fußnote 2", page: 94}}

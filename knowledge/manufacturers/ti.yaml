@@ -1,0 +1,60 @@
+# CircuitXaminer – Herstellerwissen: Texas Instruments
+# ---------------------------------------------------------------------------
+# Codes im Bestellschlüssel, die TI über viele Bauteile gleich verwendet. Factsheets
+# holen sie mit `values_from: ti.<option>` und schränken mit `only:` auf ihre Werte ein
+# (Schema: docs/factsheet-schema.md, Auflösung: capabilities/checks/part_pattern.py).
+#
+# Aufbau einer TI-Teilenummer: <Grundtyp><Bauteiloptionen><package><packing>[G4][-Q1],
+# z.B. TLV803EA29DCKR, TPS54061DRBR, TPS388C06001RTERQ1. Endungen mit Punkt
+# (TPS54061DRBR.A) sind Lieferlose im Package Option Addendum, keine eigene Variante.
+#
+# Nur belegte Werte: die Liste wächst mit den Factsheets, sie ist kein Katalog aller
+# TI-Codes. Der Gehäusecode legt bei TI KEINE Pinzahl fest (DBV = SOT-23 mit 5 oder 6
+# Pins) — die Pinzahl und die Pinbelegung gehören ins Factsheet.
+# ---------------------------------------------------------------------------
+manufacturer: "Texas Instruments"
+
+options:
+  package:
+    meaning: "Gehäuse (TI-Package-Designator)"
+    values:
+      "DBV": "SOT-23 (5 oder 6 Pins)"
+      "DBZ": "SOT-23-3"
+      "DCK": "SC70 (3, 5 oder 6 Pins)"
+      "DPW": "X2SON-5"
+      "DRB": "SON-8 mit Exposed Pad"
+      "RTE": "WQFN-16, 3 × 3 mm mit Exposed Pad"
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "DBV": {family: "SOT23"}
+      "DBZ": {family: "SOT23", pins: 3}
+      "DCK": {family: "SC70"}
+      "DPW": {family: "DFN"}
+      "DRB": {family: "DFN", pins: 8, ep: true}
+      "RTE": {family: "QFN", pins: 16, body: "3x3", ep: true}
+    sources:
+      - {cite: TMUX1119_datasheet, at: {section: "Package Option Addendum", page: 26}}
+      - {cite: TLV803E_datasheet, at: {table: "12-1", page: 26}}
+      - {cite: TPS54061_datasheet, at: {section: "Package Option Addendum", page: 32}}
+      - {cite: TPS388C0_datasheet, at: {figure: "4-1", page: 3}}
+  packing:
+    meaning: "Verpackung"
+    values:
+      "R": "große Rolle (Stückzahl je Gehäuse, z.B. 3000)"
+      "T": "kleine Rolle (z.B. 250)"
+    sources:
+      - {cite: TPS54061_datasheet, at: {section: "Package Option Addendum", page: 32}}
+      - {cite: TLV803E_datasheet, at: {table: "12-1", page: 26}}
+  material:
+    meaning: "Liefer-/Umweltkennung"
+    values:
+      "G4": >-
+        gleiches Bauteil, anderer Lieferweg — im Package Option Addendum mit denselben
+        Daten wie ohne G4 (RoHS, Anschlussmaterial, MSL); beschaltungsneutral
+    sources:
+      - {cite: TPS54061_datasheet, at: {section: "Package Option Addendum", page: 32}}
+  qual:
+    meaning: "Qualifikation"
+    values:
+      "Q1": "Automotive, AEC-Q100 qualifiziert"
+    sources:
+      - {cite: TPS54061_datasheet, at: {section: "Package Option Addendum", page: 33}}

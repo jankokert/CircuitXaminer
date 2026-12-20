@@ -1,0 +1,17 @@
+# Kalkulation — Pauschalpreise für generische Bauteile
+# ---------------------------------------------------------------------------
+# Generische Bauteile (Kennwerte im Bibliotheksnamen, keine MPN, keine
+# Herstellerbindung) kennt kein Lieferant unter einer Bestellnummer. Mit der Option
+# „Pauschalpreis für generische Bauteile“ (Datei ▸ Stückliste exportieren …, Art
+# Kalkulation) rechnet die Kalkulation für sie mit dem Stückpreis ihrer Gruppe; ohne die
+# Option bzw. ohne Eintrag bleiben sie ohne Preis und werden als solche gezählt.
+#
+# Gruppe = category der generischen Erkennung (Library-Konvention, generic_parts).
+# Stückpreis in EUR bei Serienstückzahl, unabhängig von der Losgröße — grobe
+# Erfahrungswerte, bei Bedarf anpassen.
+
+currency: EUR
+prices:
+  resistor: 0.002
+  capacitor: 0.01
+  inductor: 0.05

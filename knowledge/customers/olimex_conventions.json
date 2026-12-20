@@ -1,0 +1,58 @@
+{
+  "name": "Olimex",
+  "description": "Konvention der Olimex-Open-Hardware (github.com/OLIMEX, KiCad mit den OLIMEX_*-Bibliotheken), genutzt vom Beispiel example-projects/esp32-evb. Die RefDes-Kennbuchstaben folgen IEEE 315 / ASME Y14.44 (Verweis 'refdes_standard'); Olimex verwendet zusätzlich sprechende Präfixe aus mehreren Buchstaben, die hier stehen.",
+  "refdes_standard": "ieee315",
+  "_refdes_note": "Sprechende Olimex-Präfixe: BUT/RST = Taster, REL = Relais, FET = MOSFET, LED/CHARGE/PWRLED = LED, TVS = Schutzdiode, CR = Oszillator, RM = Widerstandsnetzwerk (je Gatter zwei Pins), FID = Passermarke, BAT/CAN/CON/EXT/UEXT/LAN/USB/MICRO/PWR = Steckverbinder, GND = Prüfpad. Lötbrücken (PHY_RST1, CAN_T1, 5.0V/3.3V1, BAT/BUT1) erkennt 'part_kind' an der Bibliothek OLIMEX_Jumpers, nicht am Präfix.",
+  "refdes_kind": {
+    "BUT": "SWITCH",
+    "RST": "SWITCH",
+    "REL": "RELAY",
+    "FET": "SEMI",
+    "LED": "SEMI",
+    "CHARGE": "SEMI",
+    "PWRLED": "SEMI",
+    "TVS": "SEMI",
+    "CR": "OSC",
+    "RM": "R",
+    "FID": "MECH",
+    "BAT": "CONN",
+    "CAN": "CONN",
+    "CON": "CONN",
+    "EXT": "CONN",
+    "UEXT": "CONN",
+    "LAN": "CONN",
+    "USB": "CONN",
+    "MICRO": "CONN",
+    "PWR": "CONN",
+    "GND": "TESTPOINT"
+  },
+  "part_kind": [
+    {"part_regex": "^OLIMEX_Jumpers:", "kind": "MECH"},
+    {"part_regex": "^OLIMEX_Diodes:", "kind": "SEMI"}
+  ],
+  "_part_kind_note": "OLIMEX_Diodes = Halbleiter, auch mit RefDes U (Doppeldioden U9/U10). Lötbrücken liegen in der Bibliothek OLIMEX_Jumpers (SJ = zwei Pins, SJ2W = drei Pins); ihr RefDes trägt den Signalnamen (CAN_T1, PHY_RST1, 5.0V/3.3V1) statt eines Kennbuchstabens. MECH wie die Lötbrücken anderer Konventionen.",
+  "part_name_regex": "^(?P<library>[^:]*):(?P<name>[^(]+?)\\s*(?:\\((?P<package>.*)\\))?$",
+  "_part_name_note": "Bauteilname = KiCad-Symbol '<Bibliothek>:<Name>(<Bauform>)', z.B. 'OLIMEX_IC:LAN8710A-EZC(QFN32)' → Bibliothek OLIMEX_IC, Name LAN8710A-EZC, Bauform QFN32. In der Klammer steht bei Olimex meist das Gehäuse, bei manchen Steckern die Hersteller-Teilenummer (MICRO_SD(TFC-WXCP11-08-LF)), bei Lötbrücken der Zustand (SJ2W_Closed(1-2)).",
+  "mpn_sources": [{"from": ["value", "package", "name"]}],
+  "_mpn_sources_note": "Olimex schreibt das bestückte Teil ins Feld Value (U3: Symbol ESP-WROOM-32, Wert ESP32-WROOM-32E-N4), bei manchen Steckern die Teilenummer in die Klammer des Symbolnamens. Deshalb sucht die DigiKey-Anreicherung zuerst den Wert (bei 'X(Y)' beide Teile), dann die Klammerangabe, zuletzt den Symbolnamen.",
+  "dnp_value_regex": "^NA(?:\\((?P<value>.*)\\))?(?:/.*)?$",
+  "_dnp_value_note": "Olimex kennzeichnet unbestückte Bauteile im Feld Value statt mit dem Merkmal DNP: 'NA(10k/R0402)' (Wert in Klammern) oder 'NA/R0603' (nur Bauform).",
+  "device_subtype": [
+    {"part_regex": "P-MOS", "subtype": "pmos"},
+    {"part_regex": "N-MOS", "subtype": "nmos"},
+    {"part_regex": "Q_NPN", "subtype": "npn"},
+    {"part_regex": "Q_PNP", "subtype": "pnp"},
+    {"part_regex": "^OLIMEX_Diodes:LED", "subtype": "led"},
+    {"part_regex": "^OLIMEX_Jumpers:SJ(?:2W|$)", "kind": "MECH", "subtype": "solder_jumper"}
+  ],
+  "pin_number_roles": [
+    {"part_regex": "^OLIMEX_Transistors:[NP]-MOS", "roles": {"1": "gate", "2": "source", "3": "drain"}},
+    {"part_regex": "^OLIMEX_Diodes:BAT54C", "roles": {"1": "anode", "2": "anode", "3": "cathode"}},
+    {"part_regex": "^OLIMEX_Diodes:BAT54A", "roles": {"1": "cathode", "2": "cathode", "3": "anode"}}
+  ],
+  "_pin_number_roles_note": "Das Olimex-Symbol P-MOS+DIOD hat keine Pin-Namen (nur 1/2/3); die Grafik beschriftet G am Pin 1, S am Pin 2, D am Pin 3 — wie N-MOS+DIOD, dessen Pins benannt sind. Doppeldioden: die Pin-Namen A1/A2/CC bzw. C1/C2/CA sind Olimex-eigen; gemeinsame Kathode (BAT54C) bzw. Anode (BAT54A) an Pin 3.",
+  "jumper_closed_regex": "^OLIMEX_Jumpers:SJ.*_Closed\\((?P<a>\\d+)-(?P<b>\\d+)\\)",
+  "_jumper_closed_note": "Olimex nennt den Zustand dreipoliger Lötbrücken im Symbolnamen: SJ2W_Closed(1-2) = Pins 1 und 2 gebrückt. Zweipolige (SJ) sind offen.",
+  "auto_net_regex": "^(?:Net-\\(.*\\)|unconnected-\\(.*\\))$",
+  "_auto_net_note": "KiCad benennt unbenannte Netze nach einem Pin: Net-(Q1-B), Net-(R2-Pad2); einzelne Pins unconnected-(R9-Pad1)."
+}

@@ -1,0 +1,56 @@
+{
+  "category": "led",
+  "type": "diode",
+  "version": "1.0",
+  "description": "Diskrete Anzeige-LEDs (Digikey 'LED Indication - Discrete'): Status- und Debug-LEDs, einfarbig oder mehrfarbig in einem Gehäuse. Abgrenzung: Beleuchtungs-LEDs (Lighting) und Optokoppler ('optocoupler') sind keine Anzeige-LEDs. Die Flussspannung vf gilt beim Prüfstrom vf_if — daraus ergibt sich der Vorwiderstand R = (U_B - vf)/I_F.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "diode.vf",
+    "diode.vf_if"
+  ],
+  "overrides": {
+    "diode.vf": {
+      "description": "Typische Flussspannung der LED beim Prüfstrom vf_if (Digikey 'Voltage - Forward (Vf) (Typ)'). Hängt stark von der Farbe ab: rot/gelb ca. 1,8…2,2 V, grün/blau/weiß ca. 2,8…3,4 V."
+    },
+    "diode.vf_if": {
+      "description": "Prüfstrom, bei dem vf, Lichtstärke und Wellenlänge angegeben sind (Digikey 'Current - Test'); kein Grenzwert."
+    }
+  },
+  "fields": {
+    "color": {
+      "type": "string",
+      "description": "Leuchtfarbe laut Digikey, z.B. 'Green', 'Red', 'Yellow'; bei mehrfarbigen LEDs alle Farben ('Red, Green')."
+    },
+    "configuration": {
+      "type": "string",
+      "description": "Aufbau laut Digikey: 'Standard' (eine LED), 'Bi-Color', 'RGB' usw."
+    },
+    "wavelength_dominant": {
+      "type": "number",
+      "unit": "nm",
+      "description": "Dominante Wellenlänge (vom Auge wahrgenommene Farbe)."
+    },
+    "wavelength_peak": {
+      "type": "number",
+      "unit": "nm",
+      "description": "Wellenlänge des Emissionsmaximums."
+    },
+    "luminous_intensity": {
+      "type": "number",
+      "unit": "mcd",
+      "description": "Lichtstärke beim Prüfstrom vf_if (Digikey 'Millicandela Rating')."
+    },
+    "viewing_angle": {
+      "type": "number",
+      "unit": "deg",
+      "description": "Abstrahlwinkel (voller Winkel bei halber Lichtstärke)."
+    },
+    "lens_transparency": {
+      "type": "string",
+      "description": "Linse laut Digikey: 'Diffused', 'Clear', 'Water Clear' …"
+    }
+  }
+}

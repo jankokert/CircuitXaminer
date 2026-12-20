@@ -1,0 +1,90 @@
+{
+  "resistance": {
+    "type": "number",
+    "unit": "Ohm",
+    "description": "Nennwiderstand"
+  },
+  "capacitance": {
+    "type": "number",
+    "unit": "uF",
+    "description": "Nennkapazität"
+  },
+  "power_rating": {
+    "type": "number",
+    "unit": "W",
+    "description": "Nennverlustleistung (Belastbarkeit)"
+  },
+  "rated_voltage": {
+    "type": "number",
+    "unit": "V",
+    "description": "Nenn-/Arbeitsspannung des Bauteils"
+  },
+  "dielectric": {
+    "type": "string",
+    "description": "Dielektrikum eines Keramikkondensators, z.B. C0G/NP0 (Klasse 1, stabil), X7R/X5R (Klasse 2)"
+  },
+  "inductance": {
+    "type": "number",
+    "unit": "uH",
+    "description": "Nenninduktivität"
+  },
+  "impedance": {
+    "type": "number",
+    "unit": "Ohm",
+    "description": "Nennimpedanz bei der Testfrequenz. Kenngröße von Ferriten - sie werden über die Impedanz spezifiziert, nicht über eine Induktivität."
+  },
+  "impedance_freq": {
+    "type": "number",
+    "unit": "MHz",
+    "description": "Frequenz, bei der die Impedanz angegeben ist (bei Ferriten üblicherweise 100 MHz)"
+  },
+  "current_rating": {
+    "type": "number",
+    "unit": "A",
+    "description": "Zulässiger Dauerstrom"
+  },
+  "saturation_current": {
+    "type": "number",
+    "unit": "A",
+    "description": "Sättigungsstrom (Isat), bei dem die Induktivität um den spezifizierten Betrag einbricht"
+  },
+  "dc_resistance": {
+    "type": "number",
+    "unit": "mOhm",
+    "description": "Ohmscher Widerstand der Wicklung (DCR)"
+  },
+  "self_resonant_freq": {
+    "type": "number",
+    "unit": "MHz",
+    "description": "Eigenresonanzfrequenz - oberhalb davon wirkt das Bauteil kapazitiv"
+  },
+  "shielding": {
+    "type": "string",
+    "enum": ["shielded", "unshielded", "semi-shielded"],
+    "description": "Magnetische Schirmung. Ungeschirmte Typen streuen stärker und brauchen mehr Abstand zu empfindlichen Leitungen."
+  },
+  "inductance_freq": {
+    "type": "number",
+    "unit": "kHz",
+    "description": "Frequenz, bei der die Induktivität gemessen ist"
+  },
+  "rated_voltage_dc": {
+    "type": "number",
+    "unit": "V",
+    "description": "Zulässige Gleichspannung zwischen den Wicklungen"
+  },
+  "rated_voltage_ac": {
+    "type": "number",
+    "unit": "V",
+    "description": "Zulässige Wechselspannung zwischen den Wicklungen"
+  },
+  "filter_type": {
+    "type": "string",
+    "enum": ["signal", "power"],
+    "description": "Einsatzbereich: Signalleitung (kleine Ströme, hohe Impedanz) oder Leistungsleitung (große Ströme)"
+  },
+  "core_material": {
+    "type": "string",
+    "description": "Kernmaterial (z.B. Ferrit, Metal Composite, Eisenpulver)"
+  }
+}

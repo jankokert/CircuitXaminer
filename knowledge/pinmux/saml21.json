@@ -1,0 +1,2535 @@
+{
+ "schema": "pinmux/1",
+ "family": "SAML21",
+ "vendor": "Microchip",
+ "source": {
+  "datasheet": "SAM_L21_Family_DataSheet_DS60001477C.pdf",
+  "table": "7-1",
+  "pages": "28-31",
+  "extracted": "2026-09-21",
+  "extractor": "extract_microchip.py"
+ },
+ "match": {
+  "part_patterns": [
+   "ATSAML21",
+   "SAML21"
+  ]
+ },
+ "peripheral_kinds": {
+  "ADC": "analog_in",
+  "AC": "analog_in",
+  "OPAMP": "analog",
+  "DAC": "analog_out",
+  "REF": "analog_ref",
+  "PTC": "touch",
+  "SERCOM": "serial",
+  "TC": "timer",
+  "TCC": "timer",
+  "EIC": "interrupt",
+  "RSTC": "reset",
+  "GCLK": "clock",
+  "SUPC": "supply",
+  "CCL": "logic",
+  "COM": "display",
+  "SEG": "display",
+  "USB": "serial",
+  "SWCLK": "debug",
+  "SWDIO": "debug",
+  "I2S": "serial"
+ },
+ "bus_signals": {
+  "spi": {
+   "SCK": "SERCOM\\d+/PAD\\[[13]\\]",
+   "MOSI": "SERCOM\\d+/PAD\\[[023]\\]",
+   "MISO": "SERCOM\\d+/PAD\\[[0-3]\\]"
+  }
+ },
+ "bus_pinouts": {
+  "spi": [
+   {
+    "MOSI": [
+     "PAD[0]"
+    ],
+    "SCK": [
+     "PAD[1]"
+    ],
+    "MISO": [
+     "PAD[2]",
+     "PAD[3]"
+    ]
+   },
+   {
+    "MOSI": [
+     "PAD[2]"
+    ],
+    "SCK": [
+     "PAD[3]"
+    ],
+    "MISO": [
+     "PAD[0]",
+     "PAD[1]"
+    ]
+   },
+   {
+    "MOSI": [
+     "PAD[3]"
+    ],
+    "SCK": [
+     "PAD[1]"
+    ],
+    "MISO": [
+     "PAD[0]",
+     "PAD[2]"
+    ]
+   },
+   {
+    "MOSI": [
+     "PAD[0]"
+    ],
+    "SCK": [
+     "PAD[3]"
+    ],
+    "MISO": [
+     "PAD[1]",
+     "PAD[2]"
+    ]
+   }
+  ]
+ },
+ "variants": {
+  "SAML21E": {
+   "pins": {
+    "PA00": "1",
+    "PA01": "2",
+    "PA02": "3",
+    "PA03": "4",
+    "PA04": "5",
+    "PA05": "6",
+    "PA06": "7",
+    "PA07": "8",
+    "PA08": "11",
+    "PA09": "12",
+    "PA10": "13",
+    "PA11": "14",
+    "PA14": "15",
+    "PA15": "16",
+    "PA16": "17",
+    "PA17": "18",
+    "PA18": "19",
+    "PA19": "20",
+    "PA22": "21",
+    "PA23": "22",
+    "PA24": "23",
+    "PA25": "24",
+    "PA27": "25",
+    "PA30": "31",
+    "PA31": "32"
+   },
+   "part_patterns": [
+    "SAML21E"
+   ],
+   "max_pin": 32
+  },
+  "SAML21G": {
+   "pins": {
+    "PA00": "1",
+    "PA01": "2",
+    "PA02": "3",
+    "PA03": "4",
+    "PB08": "7",
+    "PB09": "8",
+    "PA04": "9",
+    "PA05": "10",
+    "PA06": "11",
+    "PA07": "12",
+    "PA08": "13",
+    "PA09": "14",
+    "PA10": "15",
+    "PA11": "16",
+    "PB10": "19",
+    "PB11": "20",
+    "PA12": "21",
+    "PA13": "22",
+    "PA14": "23",
+    "PA15": "24",
+    "PA16": "25",
+    "PA17": "26",
+    "PA18": "27",
+    "PA19": "28",
+    "PA20": "29",
+    "PA21": "30",
+    "PA22": "31",
+    "PA23": "32",
+    "PA24": "33",
+    "PA25": "34",
+    "PB22": "37",
+    "PB23": "38",
+    "PA27": "39",
+    "PA30": "45",
+    "PA31": "46",
+    "PB02": "47",
+    "PB03": "48"
+   },
+   "part_patterns": [
+    "SAML21G"
+   ],
+   "max_pin": 48
+  },
+  "SAML21J": {
+   "pins": {
+    "PA00": "1",
+    "PA01": "2",
+    "PA02": "3",
+    "PA03": "4",
+    "PB04": "5",
+    "PB05": "6",
+    "PB06": "9",
+    "PB07": "10",
+    "PB08": "11",
+    "PB09": "12",
+    "PA04": "13",
+    "PA05": "14",
+    "PA06": "15",
+    "PA07": "16",
+    "PA08": "17",
+    "PA09": "18",
+    "PA10": "19",
+    "PA11": "20",
+    "PB10": "23",
+    "PB11": "24",
+    "PB12": "25",
+    "PB13": "26",
+    "PB14": "27",
+    "PB15": "28",
+    "PA12": "29",
+    "PA13": "30",
+    "PA14": "31",
+    "PA15": "32",
+    "PA16": "35",
+    "PA17": "36",
+    "PA18": "37",
+    "PA19": "38",
+    "PB16": "39",
+    "PB17": "40",
+    "PA20": "41",
+    "PA21": "42",
+    "PA22": "43",
+    "PA23": "44",
+    "PA24": "45",
+    "PA25": "46",
+    "PB22": "49",
+    "PB23": "50",
+    "PA27": "51",
+    "PA30": "57",
+    "PA31": "58",
+    "PB30": "59",
+    "PB31": "60",
+    "PB00": "61",
+    "PB01": "62",
+    "PB02": "63",
+    "PB03": "64"
+   },
+   "part_patterns": [
+    "SAML21J"
+   ],
+   "max_pin": 64
+  }
+ },
+ "pins": {
+  "PA00": {
+   "supply": "VSWOUT",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[0]/EXTWAKE[0]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM1",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC2",
+     "signal": "WO[0]"
+    }
+   ]
+  },
+  "PA01": {
+   "supply": "VSWOUT",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[1]/EXTWAKE[1]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM1",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC2",
+     "signal": "WO[1]"
+    }
+   ]
+  },
+  "PA02": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[2]/EXTWAKE[2]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[0]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "Y[0]"
+    },
+    {
+     "mux": "B",
+     "group": "DAC",
+     "peripheral": "DAC",
+     "signal": "VOUT[0]"
+    },
+    {
+     "mux": "B",
+     "group": "OPAMP",
+     "peripheral": "OPAMP",
+     "signal": "OA_NEG[0]"
+    }
+   ]
+  },
+  "PA03": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[3]/EXTWAKE[3]"
+    },
+    {
+     "mux": "B",
+     "group": "REF",
+     "peripheral": "REF",
+     "signal": "VREFA"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[1]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "Y[1]"
+    }
+   ]
+  },
+  "PA04": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[4]/EXTWAKE[4]"
+    },
+    {
+     "mux": "B",
+     "group": "REF",
+     "peripheral": "REF",
+     "signal": "VREFB"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[4]"
+    },
+    {
+     "mux": "B",
+     "group": "AC",
+     "peripheral": "AC",
+     "signal": "AIN[0]"
+    },
+    {
+     "mux": "B",
+     "group": "OPAMP",
+     "peripheral": "OPAMP",
+     "signal": "OA_OUT[2]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM0",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "IN[0]"
+    }
+   ]
+  },
+  "PA05": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[5]/EXTWAKE[5]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[5]"
+    },
+    {
+     "mux": "B",
+     "group": "AC",
+     "peripheral": "AC",
+     "signal": "AIN[1]"
+    },
+    {
+     "mux": "B",
+     "group": "DAC",
+     "peripheral": "DAC",
+     "signal": "VOUT[1]"
+    },
+    {
+     "mux": "B",
+     "group": "OPAMP",
+     "peripheral": "OPAMP",
+     "signal": "OA_POS[2]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM0",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "IN[1]"
+    }
+   ]
+  },
+  "PA06": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[6]/EXTWAKE[6]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[6]"
+    },
+    {
+     "mux": "B",
+     "group": "AC",
+     "peripheral": "AC",
+     "signal": "AIN[2]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "Y[4]"
+    },
+    {
+     "mux": "B",
+     "group": "OPAMP",
+     "peripheral": "OPAMP",
+     "signal": "OA_POS[0]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM0",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "IN[2]"
+    }
+   ]
+  },
+  "PA07": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[7]/EXTWAKE[7]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[7]"
+    },
+    {
+     "mux": "B",
+     "group": "AC",
+     "peripheral": "AC",
+     "signal": "AIN[3]"
+    },
+    {
+     "mux": "B",
+     "group": "OPAMP",
+     "peripheral": "OPAMP",
+     "signal": "OA_OUT[0]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM0",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "OUT"
+    }
+   ]
+  },
+  "PA08": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "NMI"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[16]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[0] Y[6]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM0",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM2",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[2]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL1",
+     "signal": "IN[0]"
+    }
+   ]
+  },
+  "PA09": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[9]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[17]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[1] Y[7]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM0",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM2",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[3]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL1",
+     "signal": "IN[1]"
+    }
+   ]
+  },
+  "PA10": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[10]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[18]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[2] Y[8]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM0",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM2",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[2]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[4]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL1",
+     "signal": "IN[2]"
+    }
+   ]
+  },
+  "PA11": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[11]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[19]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[3] Y[9]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM0",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM2",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[3]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[5]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL1",
+     "signal": "OUT"
+    }
+   ]
+  },
+  "PA12": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[12]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM2",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC2",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[6]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "AC",
+     "signal": "CMP[0]"
+    }
+   ]
+  },
+  "PA13": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[13]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM2",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC2",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[7]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "AC",
+     "signal": "CMP[1]"
+    }
+   ]
+  },
+  "PA14": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[14]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM2",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC4",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[4]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[0]"
+    }
+   ]
+  },
+  "PA15": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[15]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM2",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC4",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[5]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[1]"
+    }
+   ]
+  },
+  "PA16": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[0]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[4]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM1",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM3",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC2",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[6]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[2]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "IN[0]"
+    }
+   ]
+  },
+  "PA17": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[1]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[5]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM1",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM3",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC2",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[7]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[3]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "IN[1]"
+    }
+   ]
+  },
+  "PA18": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[2]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[6]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM1",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM3",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC4",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[2]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "AC",
+     "signal": "CMP[0]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "IN[2]"
+    }
+   ]
+  },
+  "PA19": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[3]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[7]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM1",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM3",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC4",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[3]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "AC",
+     "signal": "CMP[1]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "OUT"
+    }
+   ]
+  },
+  "PA20": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[4]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[8]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM3",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC3",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[6]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[4]"
+    }
+   ]
+  },
+  "PA21": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[5]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[9]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM3",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC3",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[7]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[5]"
+    }
+   ]
+  },
+  "PA22": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[6]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[10]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM3",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC0",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[4]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[6]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL2",
+     "signal": "IN[0]"
+    }
+   ]
+  },
+  "PA23": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[7]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[11]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM3",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC0",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[5]"
+    },
+    {
+     "mux": "G",
+     "group": "COM",
+     "peripheral": "USB",
+     "signal": "SOF 1kHz"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[7]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL2",
+     "signal": "IN[1]"
+    }
+   ]
+  },
+  "PA24": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[12]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM3",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC1",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[2]"
+    },
+    {
+     "mux": "G",
+     "group": "COM",
+     "peripheral": "USB",
+     "signal": "DM"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL2",
+     "signal": "IN[2]"
+    }
+   ]
+  },
+  "PA25": {
+   "supply": "VDDIO",
+   "supply_notes": [
+    "6"
+   ],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[13]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM3",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC1",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[3]"
+    },
+    {
+     "mux": "G",
+     "group": "COM",
+     "peripheral": "USB",
+     "signal": "DP"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL2",
+     "signal": "OUT"
+    }
+   ]
+  },
+  "PA27": {
+   "supply": "VDDIN",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[15]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[0]"
+    }
+   ]
+  },
+  "PA30": {
+   "supply": "VDDIN",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[10]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM1",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "G",
+     "group": "COM",
+     "peripheral": "COM",
+     "signal": "CORTEX_ M0P/SWCLK"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[0]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL1",
+     "signal": "IN[0]"
+    }
+   ]
+  },
+  "PA31": {
+   "supply": "VDDIN",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[11]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM1",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "G",
+     "group": "COM",
+     "peripheral": "SWDIO",
+     "signal": "(4)"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL1",
+     "signal": "OUT"
+    }
+   ]
+  },
+  "PB00": {
+   "supply": "VSWOUT",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[0]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[8]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC3",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "IN[1]"
+    }
+   ]
+  },
+  "PB01": {
+   "supply": "VSWOUT",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[1]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[9]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC3",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "IN[2]"
+    }
+   ]
+  },
+  "PB02": {
+   "supply": "VSWOUT",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[2]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[10]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC2",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "OUT"
+    }
+   ]
+  },
+  "PB03": {
+   "supply": "VSWOUT",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[3]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[11]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC2",
+     "signal": "WO[1]"
+    }
+   ]
+  },
+  "PB04": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[4]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[12]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "Y[10]"
+    }
+   ]
+  },
+  "PB05": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[5]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[13]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "Y[11]"
+    },
+    {
+     "mux": "B",
+     "group": "OPAMP",
+     "peripheral": "OPAMP",
+     "signal": "OA_NEG[1]"
+    }
+   ]
+  },
+  "PB06": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[6]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[14]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "Y[12]"
+    },
+    {
+     "mux": "B",
+     "group": "OPAMP",
+     "peripheral": "OPAMP",
+     "signal": "OA_NEG[2]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL2",
+     "signal": "IN[0]"
+    }
+   ]
+  },
+  "PB07": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[7]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[15]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "Y[13]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL2",
+     "signal": "IN[1]"
+    }
+   ]
+  },
+  "PB08": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[8]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[2]"
+    },
+    {
+     "mux": "B",
+     "group": "OPAMP",
+     "peripheral": "OPAMP",
+     "signal": "OA_OUT[1]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC0",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL2",
+     "signal": "IN[2]"
+    }
+   ]
+  },
+  "PB09": {
+   "supply": "VDDANA",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[9]"
+    },
+    {
+     "mux": "B",
+     "group": "ADC",
+     "peripheral": "ADC",
+     "signal": "AIN[3]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "Y[15]"
+    },
+    {
+     "mux": "B",
+     "group": "OPAMP",
+     "peripheral": "OPAMP",
+     "signal": "OA_POS[1]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC0",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL2",
+     "signal": "OUT"
+    }
+   ]
+  },
+  "PB10": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[10]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "Y[2]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC1",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[4]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[4]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL1",
+     "signal": "IN[2]"
+    }
+   ]
+  },
+  "PB11": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[11]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "Y[3]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC1",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[5]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[5]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL1",
+     "signal": "OUT"
+    }
+   ]
+  },
+  "PB12": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[12]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[12] Y[5]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[0"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC0",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[6]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[6]"
+    }
+   ]
+  },
+  "PB13": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[13]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[13] Y[14]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC0",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[7]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[7]"
+    }
+   ]
+  },
+  "PB14": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[14]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[14]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC1",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[0]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL3",
+     "signal": "IN[0]"
+    }
+   ]
+  },
+  "PB15": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[15]"
+    },
+    {
+     "mux": "B",
+     "group": "PTC",
+     "peripheral": "PTC",
+     "signal": "X[15]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM4",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC1",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[1]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL3",
+     "signal": "IN[1]"
+    }
+   ]
+  },
+  "PB16": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[0]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC2",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[4]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[2]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL3",
+     "signal": "IN[2]"
+    }
+   ]
+  },
+  "PB17": {
+   "supply": "VDDIO",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[1]"
+    },
+    {
+     "mux": "C",
+     "group": "SERCOM",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC2",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[5]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[3]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL3",
+     "signal": "OUT"
+    }
+   ]
+  },
+  "PB22": {
+   "supply": "VDDIN",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[6]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[2]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC3",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[0]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "IN[0]"
+    }
+   ]
+  },
+  "PB23": {
+   "supply": "VDDIN",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[7]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[3]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TC3",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "H",
+     "group": "AC/GCLK/SUPC",
+     "peripheral": "GCLK",
+     "signal": "GCLK_IO[1]"
+    },
+    {
+     "mux": "I",
+     "group": "CCL",
+     "peripheral": "CCL0",
+     "signal": "OUT"
+    }
+   ]
+  },
+  "PB30": {
+   "supply": "VDDIN",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[14]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[0]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[0]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[2]"
+    }
+   ]
+  },
+  "PB31": {
+   "supply": "VDDIN",
+   "supply_notes": [],
+   "functions": [
+    {
+     "mux": "A",
+     "group": "EIC/RSTC",
+     "peripheral": "EIC",
+     "signal": "EXTINT[15]"
+    },
+    {
+     "mux": "D",
+     "group": "SERCOM-ALT",
+     "peripheral": "SERCOM5",
+     "signal": "PAD[1]"
+    },
+    {
+     "mux": "E",
+     "group": "TC/TCC",
+     "peripheral": "TCC0",
+     "signal": "WO[1]"
+    },
+    {
+     "mux": "F",
+     "group": "TCC",
+     "peripheral": "TCC1",
+     "signal": "WO[3]"
+    }
+   ]
+  }
+ },
+ "fixed_functions": [
+  {
+   "table": "7-2",
+   "title": "Oscillator Pinout",
+   "group": "XOSC",
+   "signal": "XIN",
+   "port": "PA14",
+   "supply": "VDDIO",
+   "kind": "clock"
+  },
+  {
+   "table": "7-2",
+   "title": "Oscillator Pinout",
+   "group": "XOSC",
+   "signal": "XOUT",
+   "port": "PA15",
+   "supply": "VDDIO",
+   "kind": "clock"
+  },
+  {
+   "table": "7-2",
+   "title": "Oscillator Pinout",
+   "group": "XOSC32K",
+   "signal": "XIN32",
+   "port": "PA00",
+   "supply": "VSWOUT",
+   "kind": "clock"
+  },
+  {
+   "table": "7-2",
+   "title": "Oscillator Pinout",
+   "group": "XOSC32K",
+   "signal": "XOUT32",
+   "port": "PA01",
+   "supply": "VSWOUT",
+   "kind": "clock"
+  },
+  {
+   "table": "7-4",
+   "title": "Serial Wire Debug Interface Pinout",
+   "group": "SWCLK",
+   "signal": "SWCLK",
+   "port": "PA30",
+   "supply": "VDDIN",
+   "kind": "debug"
+  },
+  {
+   "table": "7-4",
+   "title": "Serial Wire Debug Interface Pinout",
+   "group": "SWDIO",
+   "signal": "SWDIO",
+   "port": "PA31",
+   "supply": "VDDIN",
+   "kind": "debug"
+  },
+  {
+   "table": "7-5",
+   "title": "SUPC Output Function",
+   "group": "PSOK",
+   "signal": "PSOK",
+   "port": "PB00",
+   "supply": "",
+   "kind": ""
+  },
+  {
+   "table": "7-5",
+   "title": "SUPC Output Function",
+   "group": "OUT[0]",
+   "signal": "OUT[0]",
+   "port": "PB01",
+   "supply": "",
+   "kind": ""
+  },
+  {
+   "table": "7-5",
+   "title": "SUPC Output Function",
+   "group": "OUT[1]",
+   "signal": "OUT[1]",
+   "port": "PB02",
+   "supply": "",
+   "kind": ""
+  },
+  {
+   "table": "7-5",
+   "title": "SUPC Output Function",
+   "group": "VBAT",
+   "signal": "VBAT",
+   "port": "PB03",
+   "supply": "",
+   "kind": ""
+  }
+ ],
+ "notes": {
+  "1": "All analog pin functions are on peripheral function B. Peripheral function B must be selected to disable the digital control of the pin.",
+  "2": "Only some pins can be used in SERCOM I2C mode. See also 7.2.4  SERCOM I2C Pins.",
+  "3": "TC2 and TC3 are not supported on SAM L21G. Refer to 2.  Configuration Summary for details.",
+  "4": "This function is only activated in the presence of a debugger.",
+  "5": "When an analog peripheral is enabled, the analog output of the peripheral will interfere with the alternative functions of this pin. This is also true even when the peripheral is used for internal purposes.",
+  "6": "On SAM L21E, VDDIO is electrically connected to the VDDANA domain and supplied through VDDANA.",
+  "7": "Clusters of multiple GPIO pins are sharing the same supply pin. See 7.2.5  GPIO Clusters."
+ }
+}

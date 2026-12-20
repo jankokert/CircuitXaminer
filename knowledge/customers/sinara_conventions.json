@@ -1,0 +1,31 @@
+{
+  "name": "Sinara",
+  "description": "Part-/Pin-Konventionen der Sinara-Open-Hardware (github.com/sinara-hw, Altium mit der CERN-Datenbank-Library). Die RefDes-Kennbuchstaben folgen IEEE 315 / ASME Y14.44 (Verweis 'refdes_standard'); hier steht nur, was davon abweicht oder Library-spezifisch ist. Wird per project.cix (Feld 'conventions') referenziert.",
+  "refdes_standard": "ieee315",
+  "_refdes_note": "Abweichungen der CERN-Library von IEEE 315: Q = Quarz (nicht Transistor), T = Transistor (nicht Transformator), LD = LED, B = einzelnes Lötpad (Mess-/Prüfpunkt), W = Wire-Wrap-Kontaktleiste (Steckverbinder), ST/ENC/FAN/FIX/SCREW/FTG = Mechanik (Frontplatte, Gehäuse, Lüfter, Befestigung, Passermarke), NT = Net Tie.",
+  "refdes_kind": {
+    "Q": "OSC",
+    "T": "SEMI",
+    "LD": "SEMI",
+    "B": "TESTPOINT",
+    "W": "CONN",
+    "NT": "NETTIE",
+    "ST": "MECH",
+    "ENC": "MECH",
+    "FAN": "MECH",
+    "FIX": "MECH",
+    "SCREW": "MECH",
+    "FTG": "MECH"
+  },
+  "mpn_attr": "Manufacturer Part Number",
+  "_mpn_attr_note": "Parameter der CERN-Datenbank-Library mit der Hersteller-Bestellnummer (z.B. ADP150AUJZ-3.3-R7). 'Part Number' ist dagegen die Library-ID (= DesignItemId, im L1 'part').",
+  "net_tie_part_regex": "NET[ _-]?TIE",
+  "device_subtype": [
+    {"part_regex": "P[-_ ]?MOS|PMOS|PFET|P[-_ ]?CH|BSS84|SI4425", "subtype": "pmos"},
+    {"part_regex": "N[-_ ]?MOS|NMOS|NFET|N[-_ ]?CH|BSS138", "subtype": "nmos"},
+    {"part_regex": "\\bPNP\\b|BC85[6-9]", "subtype": "pnp"},
+    {"part_regex": "\\bNPN\\b|BC84[6-9]", "subtype": "npn"}
+  ],
+  "auto_net_regex": "^Net[A-Za-z]+\\d+_\\w+$",
+  "_auto_net_note": "Altium benennt unbenannte Netze nach dem ersten Pin: NetR51_1, NetIC8_12."
+}

@@ -1,0 +1,30 @@
+{
+  "category": "diode",
+  "type": "diode",
+  "version": "1.0",
+  "description": "Einzeldioden: Schottky-, Gleichrichter- und Schaltdioden. Digikey führt sie in einer Kategorie ('Single Diodes'); die Technologie unterscheidet das Feld 'technology' (schottky/standard), die Geschwindigkeit 'recovery'. Eine Schottky-Diode mit geringer Flussspannung findet man mit technology=schottky und niedrigem vf. Zener und TVS/ESD sind eigene Gruppen.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "diode.technology",
+    "diode.recovery",
+    "diode.reverse_voltage",
+    "diode.forward_current",
+    "diode.vf_points",
+    "diode.vf",
+    "diode.vf_if",
+    "diode.reverse_leakage",
+    "diode.reverse_leakage_vr",
+    "diode.capacitance",
+    "diode.capacitance_vr",
+    "diode.capacitance_freq",
+    "diode.reverse_recovery_time"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "diode.reverse_voltage": {"required": true}
+  },
+  "fields": {}
+}

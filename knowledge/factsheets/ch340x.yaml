@@ -1,0 +1,50 @@
+# CircuitXaminer – Factsheet: CH340X (USB-UART-Wandler, MSOP-10)
+# ---------------------------------------------------------------------------
+# USB-Full-Speed zu UART mit internem Takt (kein Quarz). V3 ist der Ausgang des internen
+# 3,3-V-Reglers: bei 5-V-Versorgung braucht er 0,1 µF nach GND, bei 3,3-V-Versorgung
+# wird er mit VCC verbunden. Pinkompatibel zum CH340E bis auf Pin 4/6 (TNOW/DTR#).
+# ---------------------------------------------------------------------------
+part_number: "CH340X"
+manufacturer: "WCH (Nanjing Qinheng)"
+category: "USB-UART-Wandler"
+short_description: >
+  USB-zu-UART-Wandler mit internem Takt und internem 3,3-V-Regler (V3), Versorgung 3,3 V
+  oder 5 V, Modem-Signale RTS#, CTS#, DTR#.
+factsheet_status: "KI-recherchiert, ungeprüft"
+sources:
+  - {note: "CH340 Datenblatt, WCH, Kap. 3 „Pin Definitions“ (MSOP10: CH340E/CH340X)"}
+last_updated: "2026-12-05"
+
+modes: []
+
+power_topology:
+  applies_in_mode: "ALL"
+  required_parts:
+    - id: "v3_cap"
+      on_pin: "V3"
+      kind: "C"
+      role: "V3-Entkopplung (interner Regler)"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 1.3, up: 3}
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        V3 ist der Ausgang des internen 3,3-V-Reglers. Bei 5-V-Versorgung an VCC braucht er
+        einen Kondensator von 0,1 µF nach GND; bei 3,3 V wird V3 mit VCC verbunden.
+      sources: [{note: "CH340 Datenblatt, Pin Definitions: V3"}]
+    - id: "vcc_cap"
+      on_pin: "VCC"
+      kind: "C"
+      role: "VCC-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      tol: {down: 1.3, up: 470}
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Entkopplung der Versorgung mit mindestens 0,1 µF nach GND."
+      sources: [{note: "CH340 Datenblatt, Pin Definitions: VCC"}]

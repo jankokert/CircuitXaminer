@@ -1,0 +1,73 @@
+{
+  "category": "supervisor",
+  "type": "ic",
+  "version": "1.2",
+  "description": "Spannungsüberwachung und Reset-ICs: Power-On-Reset, Brown-Out-Detection, Multi-Voltage-Supervisor, Watchdog und einfache Voltage Monitors. Die überwachte Spannung ist häufig direkt Vdd, es gibt aber auch Typen mit getrenntem Sense-/Vmon-Eingang (Feld sense_input). Abgrenzung: einfache Komparatoren gehören NICHT hierher (Digikey führt sie als eigene Kategorie) - ein Supervisor hat eine interne oder einstellbare Referenzschwelle und eine definierte Reset-Logik.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.channels",
+    "general.protection_features",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "power.quiescent_current_typ",
+    "switch.output_stage"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "general.channels": {
+      "description": "Anzahl gleichzeitig überwachter Spannungen (Digikey 'Number of Voltages Monitored'). 1 bei einfachen Reset-ICs, mehr bei Multi-Voltage-Supervisoren."
+    },
+    "switch.output_stage": {
+      "description": "Ausgangsstufe des Reset-/Fehlerausgangs (Push-Pull treibt aktiv, Open-Drain/Open-Collector braucht Pull-Up)."
+    }
+  },
+  "fields": {
+    "supervisor_type": {
+      "type": "string",
+      "enum": ["reset", "brownout", "multi-voltage", "voltage-monitor", "watchdog", "window-watchdog", "sequencer"],
+      "description": "Grundfunktion: reset (Power-On-Reset), brownout, multi-voltage (mehrere Schienen), voltage-monitor (reine Überwachung), watchdog bzw. window-watchdog, sequencer."
+    },
+    "threshold_voltage": {
+      "type": "number",
+      "unit": "V",
+      "description": "Feste Reset-/Überwachungsschwelle, unterhalb derer ausgelöst wird. Nur bei threshold_type=fixed belegt."
+    },
+    "threshold_type": {
+      "type": "string",
+      "enum": ["fixed", "adjustable"],
+      "description": "Schwelle werkseitig fest (fixed) oder extern per Teiler/Pin einstellbar (adjustable/selectable). Bei adjustable bleibt threshold_voltage leer."
+    },
+    "fb_ref_voltage": {
+      "type": "number",
+      "unit": "V",
+      "description": "Interne Referenz-/Komparatorschwelle des Sense-/MON-Eingangs, gegen die der externe Teiler vergleicht (nur bei threshold_type=adjustable relevant). Gleiches Feld wie bei Reglern - der Spannungsteiler-Checker (capabilities/checks/voltage_divider_check.py) rechnet damit die überwachte Schiene zurück. Datenblattwert, in keiner API sauber vorhanden."
+    },
+    "reset_polarity": {
+      "type": "string",
+      "enum": ["active-low", "active-high"],
+      "description": "Pegel des Reset-Ausgangs im aktiven Zustand"
+    },
+    "reset_timeout": {
+      "type": "number",
+      "unit": "ms",
+      "description": "Dauer, die der Reset nach Erreichen der Schwelle noch gehalten wird"
+    },
+    "watchdog": {
+      "type": "string",
+      "enum": ["internal", "external", "windowed"],
+      "description": "Art des integrierten Watchdog-Timers, falls vorhanden: internal (feste Zeit), external (per Kondensator/Widerstand einstellbar) oder windowed (Fensterüberwachung). Feld fehlt, wenn kein Watchdog integriert ist."
+    },
+    "manual_reset": {
+      "type": "boolean",
+      "description": "Eigener MR-Eingang zum manuellen Auslösen eines Resets vorhanden"
+    },
+    "sense_input": {
+      "type": "string",
+      "enum": ["vdd", "separate"],
+      "description": "Ob die überwachte Spannung die Versorgung selbst ist (vdd) oder über einen getrennten Sense-/Vmon-Eingang zugeführt wird (separate). Digikey liefert das nicht - manuell zu pflegen."
+    }
+  }
+}

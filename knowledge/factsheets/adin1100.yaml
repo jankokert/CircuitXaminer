@@ -1,0 +1,966 @@
+# CircuitXaminer – Factsheet: ADIN1100 (10BASE-T1L Ethernet-PHY)
+# ---------------------------------------------------------------------------
+# Eigenständiger Factsheet (kein extends) – anderer Hersteller/Bauteiltyp als
+# STM32, aber gleiches Schema: function_aliases + power_topology.
+# Beweist die Bauteil-Unabhängigkeit von Basis-Factsheet-Struktur + Checker.
+# Werte direkt aus der Pin-Tabelle (Datenblatt Table 8, S.10-12) – ADI nennt die
+# Entkopplung explizit im Pin-Text ("Connect X capacitor to GND close to pin").
+# ---------------------------------------------------------------------------
+part_number: "ADIN1100<temp><package><material>[-<packing>]"
+part_options:                      # Ordering Guide S. 85
+  temp:
+    meaning: "Temperaturbereich"
+    values:
+      "B": "−40 … 85 °C"
+      "C": "−40 … 105 °C"
+    sources: [{cite: ADIN1100_datasheet, at: {section: "Ordering Guide", page: 85}}]
+  package:
+    values_from: adi.package       # knowledge/manufacturers/adi.yaml
+    values: {"CP": "LFCSP-40, Package Option CP-40-29"}
+    specs:                       # Gehäuse-Kennwerte je Code (package_check)
+      "CP": {pins: 40, body: "6x6", ep: true}
+  material:
+    values_from: adi.material
+  packing:
+    values_from: adi.packing
+    values: {"R7": "Rolle, 750 Stück (ohne Endung: Tray, 490 Stück)"}
+    sources: [{cite: ADIN1100_datasheet, at: {section: "Ordering Guide", page: 85}}]
+manufacturer: "Analog Devices"
+category: "10BASE-T1L Single-Pair-Ethernet-PHY"
+package: "LFCSP-40 (WQFN, Exposed Pad)"
+datasheet: ADIN1100_datasheet            # Zitierschlüssel in knowledge/documents.yaml (Revision dort)
+short_description: >
+  Single-Port 10BASE-T1L Ethernet-PHY (IEEE 802.3cg), MII/RMII/RGMII-MAC-
+  Interface, vier Versorgungsdomänen (AVDD_H/AVDD_L/DVDD_1P1/VDDIO) mit internem
+  1.1V-LDO (DLDO_1P1). Dieser Factsheet deckt Versorgung/Entkopplung, Reset und
+  die wichtigsten Management-/Strap-Pins ab.
+factsheet_status: "KI-recherchiert, ungeprüft"
+scope: "Power/Entkopplung + LDO (CEXT/DLDO) + Reset + INT/MDIO-Pullups + Straps + MDI-Hybrid mit Koppel-C (Fig. 13–15)."
+
+# --- Aliase (Netz-/Symbolnamen -> kanonisch) --------------------------------
+function_aliases:
+  "EP": ["ExP", "EPAD", "EP(GND)"]     # Exposed Pad (Pulsonix-Symbol: 'ExP')
+  "XTAL_I": ["XTAL_I/CLK_IN", "CLK_IN"]  # Pin 8: Quarz-Eingang ODER Takteingang
+
+# --- Betriebsmodi (per Hardware-Strap oder MDIO gewählt) --------------------
+modes:
+  - mode_id: "MAC_INTERFACE"
+    description: "MAC-Schnittstelle MII / RMII / RGMII (Default RMII bei floatenden Strap-Pins)."
+    selection_mechanism: "Strap-Pins MACIF_SEL0/1 (RX_CLK.../RX_ER) oder MDIO."
+    options: ["MII", "RMII", "RGMII"]
+  - mode_id: "TX_LEVEL"
+    description: "Sendepegel 1.0 Vpp (Spur, AVDD_H>=1.8V, eigensicher) oder 2.4 Vpp (Trunk, AVDD_H=3.3V)."
+    selection_mechanism: "Strap TX2P4_EN (RXD_0): high via 4.7k = nur 1Vpp; low (interner PD) = 1Vpp+2.4Vpp."
+    options: ["1V0PP", "2V4PP"]
+  - mode_id: "CLOCK_INPUT"
+    description: >
+      Taktquelle an XTAL_I/CLK_IN. CRYSTAL = 25-MHz-Quarz zwischen XTAL_I und XTAL_O.
+      EXT_CLK_VS_… = einseitiger 25-MHz-Takt (MII/RGMII), DC-gekoppelt über den
+      Teiler R1 (Quelle -> XTAL_I) / R2 (XTAL_I -> GND); VS = Spitze-Spitze-Pegel der
+      Quelle, die Zeile wählt die Werte aus Table 31. XTAL_O bleibt dann offen.
+      RMII_CLK_VS_… = einseitiger 50-MHz-Takt (RMII), AC-gekoppelt über den
+      kapazitiven Teiler C1 (Quelle -> XTAL_I) / C2 (XTAL_I -> GND) für VCLK_IN = 1 Vpp
+      (Table 32); bei VS ≤ 1,0 Vpp DC-gekoppelt, C1 durch 50 Ω ersetzt, ohne C2.
+    selection_mechanism: "Externe Beschaltung von XTAL_I/CLK_IN und XTAL_O."
+    options: ["CRYSTAL", "EXT_CLK_VS_1V0", "EXT_CLK_VS_1V2", "EXT_CLK_VS_1V8_TO_3V3",
+              "RMII_CLK_VS_1V0", "RMII_CLK_VS_1V2", "RMII_CLK_VS_1V8", "RMII_CLK_VS_2V2",
+              "RMII_CLK_VS_2V5", "RMII_CLK_VS_2V8_TO_3V3"]
+    sources:
+      - {cite: ADIN1100_datasheet, at: {chapter: "External 25 MHz Clock Input for MII and RGMII Modes", page: 40}}
+      - {cite: ADIN1100_datasheet, at: {table: 31, page: 41}}
+      - {cite: ADIN1100_datasheet, at: {chapter: "External 50 MHz Clock Input for RMII Mode", page: 41}}
+      - {cite: ADIN1100_datasheet, at: {table: 32, page: 41}}
+  - mode_id: "SUPPLY_CONFIG"
+    description: "Einzel- oder Mehrfachversorgung (AVDD_H/AVDD_L/VDDIO gemeinsam oder getrennt)."
+    selection_mechanism: "Externe Beschaltung."
+    options: ["SINGLE_SUPPLY", "DUAL_SUPPLY"]
+  - mode_id: "DVDD_1P1_SOURCE"
+    description: "Quelle der 1.1V-Core-Versorgung: interner LDO (DVDD_1P1 an DLDO_1P1) oder externe 1.1V-Schiene."
+    selection_mechanism: "Externe Beschaltung des DVDD_1P1-Pins."
+    options: ["INTERNAL_LDO", "EXTERNAL_1V1"]
+  - mode_id: "SW_POWERDOWN"
+    description: "Software-Power-Down nach Reset (unmanaged: MUSS deaktiviert sein, sonst bleibt der PHY aus)."
+    selection_mechanism: "Strap SWPD_EN (RX_DV)."
+    options: ["POWERDOWN_AFTER_RESET", "ACTIVE_AFTER_RESET"]
+  - mode_id: "LEADER_FOLLOWER"
+    description: "Vorzugsrolle Leader/Follower (Autoneg-Default)."
+    selection_mechanism: "Strap MS_SEL (RXD_1)."
+    options: ["FOLLOWER", "LEADER"]
+  - mode_id: "MEDIA_CONVERTER"
+    description: "Media-Converter-Betrieb (nur RMII)."
+    selection_mechanism: "Strap MEDIA_CNV (TXD_3)."
+    options: ["NORMAL_PHY", "MEDIA_CONVERTER"]
+  - mode_id: "MDI_COUPLING"
+    description: >
+      Ankopplung der Leitung an den Hybrid (Datenblatt S. 19/20). CAPACITIVE = Fig. 13
+      (Koppel-C + Gleichtaktdrossel), GALVANIC_ISOLATION = Fig. 14 (Koppel-C +
+      Übertrager), POWER_COUPLING = Fig. 15 (Koppel-C + Gleichtaktdrossel + Power-
+      Induktivität L_P, Versorgung über die Leitung, z.B. APL). Hybrid R1–R6 und
+      Koppel-C C1/C2 sind in allen drei Varianten gleich.
+    selection_mechanism: "Externe Beschaltung am MDI."
+    options: ["CAPACITIVE", "GALVANIC_ISOLATION", "POWER_COUPLING"]
+  - mode_id: "MDI_BLOCKING_CAPS"
+    description: >
+      Wie viele Kondensatoren je Koppel-C (C1/C2) in Serie liegen. Das Datenblatt
+      zeigt je einen; Ex-Designs führen sie mehrfach aus (DC-Blocking, IEC 60079-11
+      §7.5.3). Der Sollwert 220 nF gilt dann für die Serienkapazität der Kette.
+    selection_mechanism: "Externe Beschaltung am MDI (Design-Entscheidung, meist Ex)."
+    options: ["SINGLE", "DOUBLE", "TRIPLE"]
+
+  # --- Status-LEDs (led_output_check) --------------------------------------
+  # Beschaltung je LED-Pin (allgemeiner Typ led_wiring) und die gedachte Funktion
+  # (Register LEDx_FUNCTION in LED_CNTRL, Werte 0…25 aus Table 113; 26…28 sind
+  # Taktausgänge, keine LED-Funktion).
+  - mode_id: "LED_0"
+    mode_type: "led_wiring"
+  - mode_id: "LED_0_FUNCTION"
+    description: "Was LED_0 anzeigt (LED0_FUNCTION). Ab Werk LINKUP_TXRX_ACTIVITY: an bei Link, blinkt bei Aktivität."
+    selection_mechanism: "Register LED_CNTRL[4:0] LED0_FUNCTION (MDIO, Firmware)."
+    options: [
+      "LINKUP_TXRX_ACTIVITY",
+      "LINKUP_TX_ACTIVITY",
+      "LINKUP_RX_ACTIVITY",
+      "LINKUP_ONLY",
+      "TXRX_ACTIVITY",
+      "TX_ACTIVITY",
+      "RX_ACTIVITY",
+      "LINKUP_RX_ER",
+      "LINKUP_RX_TX_ER",
+      "RX_ER",
+      "RX_TX_ER",
+      "TX_SOP",
+      "RX_SOP",
+      "ON",
+      "OFF",
+      "BLINK",
+      "TX_LEVEL_2P4",
+      "TX_LEVEL_1P0",
+      "LEADER",
+      "FOLLOWER",
+      "INCOMPATIBLE_LINK_CFG",
+      "AN_LINK_GOOD",
+      "AN_COMPLETE",
+      "TS_TIMER",
+      "LOC_RCVR_STATUS",
+      "REM_RCVR_STATUS",
+    ]
+  - mode_id: "LED_1"
+    mode_type: "led_wiring"
+  - mode_id: "LED_1_FUNCTION"
+    description: "Was LED_1 anzeigt (LED1_FUNCTION). Ab Werk TXRX_ACTIVITY, der Pin ist aber per Pin-Mux abgeschaltet."
+    selection_mechanism: "Register LED_CNTRL[12:8] LED1_FUNCTION (MDIO, Firmware)."
+    options: [
+      "LINKUP_TXRX_ACTIVITY",
+      "LINKUP_TX_ACTIVITY",
+      "LINKUP_RX_ACTIVITY",
+      "LINKUP_ONLY",
+      "TXRX_ACTIVITY",
+      "TX_ACTIVITY",
+      "RX_ACTIVITY",
+      "LINKUP_RX_ER",
+      "LINKUP_RX_TX_ER",
+      "RX_ER",
+      "RX_TX_ER",
+      "TX_SOP",
+      "RX_SOP",
+      "ON",
+      "OFF",
+      "BLINK",
+      "TX_LEVEL_2P4",
+      "TX_LEVEL_1P0",
+      "LEADER",
+      "FOLLOWER",
+      "INCOMPATIBLE_LINK_CFG",
+      "AN_LINK_GOOD",
+      "AN_COMPLETE",
+      "TS_TIMER",
+      "LOC_RCVR_STATUS",
+      "REM_RCVR_STATUS",
+    ]
+  - mode_id: "LINK_ST_LED"
+    mode_type: "led_wiring"
+    description: >
+      Beschaltung des Link-Status-Ausgangs LINK_ST (Pin 4, active high, ohne Blinken).
+      Derselbe Pin ist beim Reset der Strap PHYAD_2 (Modus PHY_ADDRESS).
+  - mode_id: "PHY_ADDRESS"
+    description: "MDIO-Adresse des PHY (0…7), beim Reset aus PHYAD_0…2 gelesen. Ab Werk 0 (interne Pull-downs)."
+    selection_mechanism: "Straps RXD_2/PHYAD_0, RXD_3/PHYAD_1, LINK_ST/PHYAD_2."
+    options: ["ADDR_0", "ADDR_1", "ADDR_2", "ADDR_3", "ADDR_4", "ADDR_5", "ADDR_6", "ADDR_7"]
+
+# --- Betriebsmodus-Straps (config_pin_check, v2) ----------------------------
+# Alle HW-Config-Pins haben interne Pull-downs (Float -> low). „High" = 4,7 kOhm
+# Pull-up nach VDDIO. Die Strap-Pins sind Doppelfunktions-Pins (im Betrieb MII/RMII-
+# Signale, beim Reset als Strap gelesen). Kodierung aus Datenblatt Rev. C, S. 24-27.
+strap_hints:                            # Soll-Beschaltung im Meldungstext (config_pin_check)
+  high: "High (4,7k nach VDDIO)"
+  low: "Low (nach GND bzw. interner PD)"
+mode_straps:
+  - sets_mode: "MAC_INTERFACE"
+    link: "ETH"                         # Ende-Konsistenz mit dem MCU-Interface (IOC)
+    default: "RMII"                     # MACIF_SEL0/1 = 0/0 (interne PDs)
+    float_level: "low"
+    straps:
+      SEL0: ["RX_CLK", "RXC"]           # MACIF_SEL0
+      SEL1: ["RX_ER"]                   # MACIF_SEL1
+    encoding:
+      RMII:  {SEL0: low,  SEL1: low}
+      RGMII: {SEL0: high, SEL1: low}
+      MII:   {SEL0: high, SEL1: high}
+    criticality: "FIX"
+    sources: [{cite: ADIN1100_datasheet, at: {table: 21, page: 26}}]
+  - sets_mode: "TX_LEVEL"
+    default: "2V4PP"                    # TX2P4_EN = 0 (unterstützt 1,0 & 2,4 Vpp)
+    float_level: "low"
+    straps: {EN: ["RXD_0"]}            # TX2P4_EN
+    encoding:
+      2V4PP: {EN: low}
+      1V0PP: {EN: high}
+    criticality: "RANGE"
+    sources: [{cite: ADIN1100_datasheet, at: {table: 19, page: 26}}]
+  - sets_mode: "SW_POWERDOWN"
+    default: "POWERDOWN_AFTER_RESET"    # SWPD_EN = 0 (Default; unmanaged -> muss High)
+    float_level: "low"
+    straps: {EN: ["RX_DV", "RX_CTL"]}  # SWPD_EN
+    encoding:
+      POWERDOWN_AFTER_RESET: {EN: low}
+      ACTIVE_AFTER_RESET:    {EN: high}
+    criticality: "RANGE"
+    sources: [{cite: ADIN1100_datasheet, at: {table: 17, page: 25}}]
+  - sets_mode: "LEADER_FOLLOWER"
+    default: "FOLLOWER"
+    float_level: "low"
+    straps: {SEL: ["RXD_1"]}          # MS_SEL
+    encoding:
+      FOLLOWER: {SEL: low}
+      LEADER:   {SEL: high}
+    criticality: "FLEXIBEL"
+    sources: [{cite: ADIN1100_datasheet, at: {table: 18, page: 25}}]
+  - sets_mode: "MEDIA_CONVERTER"
+    default: "NORMAL_PHY"
+    float_level: "low"
+    straps: {SEL: ["TXD_3"]}          # MEDIA_CNV
+    encoding:
+      NORMAL_PHY:      {SEL: low}
+      MEDIA_CONVERTER: {SEL: high}
+    criticality: "FLEXIBEL"
+    sources: [{cite: ADIN1100_datasheet, at: {table: 16, page: 25}}]
+
+  - sets_mode: "PHY_ADDRESS"
+    default: "ADDR_0"                   # alle drei mit internem Pull-down
+    float_level: "low"
+    straps:
+      AD0: ["RXD_2", "RXD_2/PHYAD_0"]
+      AD1: ["RXD_3", "RXD_3/PHYAD_1"]
+      AD2: ["LINK_ST", "LINK_ST/PHYAD_2"]  # auch Link-Status-Ausgang (LED)
+    encoding:
+      ADDR_0: {AD0: low, AD1: low, AD2: low}
+      ADDR_1: {AD0: high, AD1: low, AD2: low}
+      ADDR_2: {AD0: low, AD1: high, AD2: low}
+      ADDR_3: {AD0: high, AD1: high, AD2: low}
+      ADDR_4: {AD0: low, AD1: low, AD2: high}
+      ADDR_5: {AD0: high, AD1: low, AD2: high}
+      ADDR_6: {AD0: low, AD1: high, AD2: high}
+      ADDR_7: {AD0: high, AD1: high, AD2: high}
+    criticality: "FIX"                  # falsche Adresse: MDIO findet den PHY nicht
+    sources: [{cite: ADIN1100_datasheet, at: {chapter: "PHY Address Configuration", page: 25}}]
+
+# --- Status-LEDs (led_output_check) -----------------------------------------
+# Datenblatt Rev. C, Table 13 (S. 22), Status LEDs (S. 21), LED Circuit Examples (S. 39),
+# LED_CNTRL Table 113 (Reset 0x8480). Höchstens 8 mA je Pin bei VDDIO = 3,3 V, darüber
+# Transistor (Fig. 27). Pull 4,7 kOhm: active high nach GND, active low nach VDDIO.
+led_outputs:
+  - id: "LED_0"
+    pins: ["LED_0"]                     # Pin 3, interner Pull-up
+    wiring_mode: "LED_0"
+    function_mode: "LED_0_FUNCTION"
+    default_function: "LINKUP_TXRX_ACTIVITY"
+    default_enabled: true
+    function_register: "LED0_FUNCTION (LED_CNTRL[4:0])"
+    polarity: "autosense"               # Polarität beim Reset aus der Beschaltung
+    max_current_ma: 8
+    sources: [{cite: ADIN1100_datasheet, at: {table: 13, page: 22}}]
+  - id: "LED_1"
+    pins: ["LED_1"]                     # Pin 6, interner Pull-down
+    wiring_mode: "LED_1"
+    function_mode: "LED_1_FUNCTION"
+    default_function: "TXRX_ACTIVITY"
+    default_enabled: false
+    enable_hint: "Pin-Mux DIGIO_LED1_PINMUX = 000 setzen (ab Werk 111 = aus)"
+    function_register: "LED1_FUNCTION (LED_CNTRL[12:8])"
+    polarity: "autosense"
+    max_current_ma: 8
+    sources: [{cite: ADIN1100_datasheet, at: {table: 13, page: 22}}]
+  - id: "LINK_ST"
+    pins: ["LINK_ST", "LINK_ST/PHYAD_2"]  # Pin 4, schwacher interner Pull-down
+    wiring_mode: "LINK_ST_LED"
+    fixed_function: "Link-Status (an, solange ein Link besteht)"
+    default_enabled: true
+    polarity: "active_high"
+    polarity_hint: "DGIO_LINK_ST_POLARITY setzen (ab Werk active high)"
+    shared_strap: "PHY_ADDRESS"         # Beschaltung bestimmt beim Reset PHYAD_2
+    sources: [{cite: ADIN1100_datasheet, at: {chapter: "Link Status", page: 23}}]
+
+# --- Checkbare Soll-Beschaltung ---------------------------------------------
+power_topology:
+  applies_in_mode: "ALL"
+
+  connectivity_rules:
+    - id: "XTAL_O_OPEN_EXT_CLK"
+      when_mode:
+        CLOCK_INPUT: ["EXT_CLK_VS_1V0", "EXT_CLK_VS_1V2", "EXT_CLK_VS_1V8_TO_3V3", "RMII_CLK_VS_1V0", "RMII_CLK_VS_1V2", "RMII_CLK_VS_1V8", "RMII_CLK_VS_2V2", "RMII_CLK_VS_2V5", "RMII_CLK_VS_2V8_TO_3V3"]
+      require_unconnected: "XTAL_O"
+      criticality: "FIX"
+      justification: >
+        Einseitiger Takt an XTAL_I/CLK_IN: 'the XTAL_O pin must be left open circuit'.
+      sources:
+        - {cite: ADIN1100_datasheet, at: {table: 8, ref: "Pin 9 (XTAL_O)", page: 10}}
+        - {cite: ADIN1100_datasheet, at: {chapter: "External 25 MHz Clock Input for MII and RGMII Modes", page: 40}}
+    - id: "XTAL_O_CRYSTAL"
+      when_mode: {CLOCK_INPUT: "CRYSTAL"}
+      require_connected: "XTAL_O"
+      criticality: "FIX"
+      justification: "Quarzbetrieb: der Quarz liegt zwischen XTAL_I und XTAL_O (Figure 28)."
+      sources:
+        - {cite: ADIN1100_datasheet, at: {figure: 28, page: 40}}
+    - id: "EP_GND"
+      require_same_net: ["EP", "GND"]
+      criticality: "FIX"
+      justification: "Datenblatt Table 8 (Pin 41): 'This GND paddle must be connected to ground.'"
+    - id: "DVDD11_DOMAIN"
+      require_different_net: ["DVDD_1P1", "AVDD_H"]
+      criticality: "FIX"
+      justification: >
+        DVDD_1P1 ist die 1.1V-Core-Schiene, AVDD_H ist 1.8..3.3V. Sie dürfen NIE
+        dasselbe Netz sein (Überspannung am Core). Gilt unabhängig vom Modus.
+    - id: "DVDD11_INTERNAL_LDO"
+      when_mode: {DVDD_1P1_SOURCE: "INTERNAL_LDO"}
+      require_same_net: ["DVDD_1P1", "DLDO_1P1"]
+      criticality: "FIX"
+      justification: >
+        Datenblatt Table 8 (24) + Figure 24: bei internem LDO 'connect this pin
+        directly to the DLDO_1P1 pin' (1.1V). Nur aktiv, wenn Design-Intent
+        DVDD_1P1_SOURCE=INTERNAL_LDO deklariert.
+      sources:
+        - {cite: ADIN1100_datasheet, at: {table: 8, ref: "Pin 24 (DVDD_1P1)", page: 12}}
+        - {cite: ADIN1100_datasheet, at: {figure: 24, page: 38}, note: "Single-Supply-Referenzdesign"}
+
+  required_parts:
+    # ===== Analog-Front-End (AVDD_H, Pins 16/17) =====
+    - id: "avddh_100n"
+      on_pin: "AVDD_H"
+      kind: "C"
+      role: "AVDD_H-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Table 8 (16,17): '0.1 µF ... to GND as close as possible to this pin.'"
+    - id: "avddh_10n"
+      on_pin: "AVDD_H"
+      kind: "C"
+      role: "AVDD_H-HF-Entkopplung"
+      value_display: "10nF"
+      value_si: 10.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: "Table 8 (16,17): zusätzlich '0.01 µF' zu GND."
+
+    # ===== Analog-LDO-Versorgung (AVDD_L, Pin 22) =====
+    - id: "avddl_100n"
+      on_pin: "AVDD_L"
+      kind: "C"
+      role: "AVDD_L-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Table 8 (22): '0.1 µF ... to GND as close as possible.'"
+    - id: "avddl_10n"
+      on_pin: "AVDD_L"
+      kind: "C"
+      role: "AVDD_L-HF-Entkopplung"
+      value_display: "10nF"
+      value_si: 10.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: "Table 8 (22): zusätzlich '0.01 µF'."
+
+    # ===== Digital-IO (VDDIO, Pin 35) =====
+    - id: "vddio_100n"
+      on_pin: "VDDIO"
+      kind: "C"
+      role: "VDDIO-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Table 8 (35): '0.1 µF ... to GND as close as possible.'"
+    - id: "vddio_10n"
+      on_pin: "VDDIO"
+      kind: "C"
+      role: "VDDIO-HF-Entkopplung"
+      value_display: "10nF"
+      value_si: 10.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FLEXIBEL"
+      justification: "Table 8 (35): zusätzlich '0.01 µF'."
+
+    # ===== Digitaler 1.1V-Core (DVDD_1P1, Pin 24) =====
+    - id: "dvdd11_100n"
+      on_pin: "DVDD_1P1"
+      kind: "C"
+      role: "DVDD_1P1-Entkopplung"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "RANGE"
+      justification: "Table 8 (24): '0.1 µF to ground as close as possible.' (extern 1.1V ODER an DLDO_1P1)."
+      sources:
+        - {cite: ADIN1100_datasheet, at: {table: 8, ref: "Pin 24 (DVDD_1P1)", page: 12}}
+
+    # ===== Interner LDO + Referenz-Entkopplung (FIX: Werte LDO-kritisch) =====
+    - id: "dldo11_680n"
+      on_pin: "DLDO_1P1"
+      kind: "C"
+      role: "Interner-1.1V-LDO-Ausgangs-Cap"
+      value_display: "0.68uF"
+      value_si: 0.68e-6              # Nominal/Literaturwert (Datenblatt)
+      tol: {down: 1.3, up: 3}        # Bypass/LDO-Ausgang: weniger NICHT (Stabilität),
+                                     # mehr nur mäßig -> ~0.52..2.0µF; 1µF (Harmonisierung)
+                                     # ok, ab ~5µF kann der LDO instabil werden.
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: "Table 8 (23): 'Connect a 0.68 µF capacitor to ground as close as possible.' LDO-Stabilität; mehr C unkritisch, weniger nicht."
+      sources:
+        - {cite: ADIN1100_datasheet, at: {table: 8, ref: "Pin 23 (DLDO_1P1)", page: 12}}
+    - id: "cext2_100n"
+      on_pin: "CEXT_2"
+      kind: "C"
+      role: "LDO-Entkopplung CEXT_2"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: "Table 8 (19): '0.1 µF ... to ground.' Kein externer Verbraucher an diesem Pin!"
+    - id: "cext3_1u"
+      on_pin: "CEXT_3"
+      kind: "C"
+      role: "LDO-Entkopplung CEXT_3"
+      value_display: "1uF"
+      value_si: 1.0e-6
+      to_net: "GND"
+      per: "pin"
+      count_min: 1
+      criticality: "FIX"
+      justification: "Table 8 (20): '1 µF ... to ground.' Kein externer Verbraucher an diesem Pin!"
+    # --- Konfigurations-/Management-Pins ----------------------------------------
+    - id: "mdio_r"
+      on_pin: "MDIO"
+      requirement: "Open-Drain -> Pull-up nach VDDIO erforderlich."
+      kind: "R"
+      value_display: "1.5k"
+      value_si: 1500.0
+      value_si_min: 1000.0
+      value_si_max: 4700.0
+      to_net: "VDDIO"
+      criticality: "RANGE"
+      justification: "Table 8 (26): 'open-drain and requires a 1.5 kΩ pull-up resistor to VDDIO.'"
+      per: "net"
+      count_min: 1
+    - id: "int_r"
+      on_pin: "INT"
+      requirement: "Open-Drain, aktiv-low -> Pull-up nach VDDIO erforderlich."
+      kind: "R"
+      value_display: "1.5k"
+      value_si: 1500.0
+      value_si_min: 1000.0
+      value_si_max: 4700.0
+      to_net: "VDDIO"
+      criticality: "RANGE"
+      justification: "Table 8 (25): 'requires a 1.5 kΩ pull-up resistor to VDDIO.'"
+      per: "net"
+      count_min: 1
+    - id: "reset_c"
+      on_pin: "RESET"
+      requirement: "Aktiv-low Reset; interner Pull-up vorhanden, extern optional."
+      kind: "C"
+      value_display: "100nF"
+      value_si: 100.0e-9
+      to_net: "GND"
+      criticality: "FLEXIBEL"
+      justification: "Table 8 (5): 'Active Low Input ... can be left floating if a hardware reset is not required' (interner PU)."
+      per: "net"
+      count_min: 1
+
+# --- Schnittstellen-Passiva (interface_check, KEIN Power) -------------------
+# MDI-Hybrid (Datenblatt Fig. 13–15; in allen drei Kopplungsarten identisch, siehe
+# Modus MDI_COUPLING). Der Hybrid
+# ist eine BALANCIERTE Widerstandsbrücke, die das lokal gesendete Signal von den
+# RX-Eingängen subtrahiert -> Vollduplex über EIN Aderpaar. Sollwerte S.19:
+#   R1,R2 = 49.9Ω (Terminierung),  R3,R4 = 4.99kΩ,  R5,R6 = 10kΩ
+#   und explizit:  R5 = R6 = 2 × R3 = 2 × R4  (Brückenbilanz).
+# Knoten P/N (Line+/Line-) sind KEINE IC-Pins -> topologisch aufgelöst: das Netz,
+# das von RXN/RXP über GENAU EIN Serien-R (=R3/R4) erreichbar ist und nicht zu
+# einem anderen MDI-Pin oder GND führt.
+interfaces:
+  - id: "MDI_HYBRID"
+    description: "10BASE-T1L MDI-Hybridbrücke + Koppel-C (Fig. 13–15)."
+    nodes:
+      LINE_P: {anchor_pin: "RXN", kind: "R", exclude_pins: ["TXN", "RXN", "RXP", "TXP"]}
+      LINE_N: {anchor_pin: "RXP", kind: "R", exclude_pins: ["TXN", "RXN", "RXP", "TXP"]}
+    elements:
+      # --- Cross-Bridge R5/R6: direkt zwischen zwei IC-Pins, robust prüfbar ---
+      - id: "R5"
+        role: "Hybrid-Cross TXN<->RXP"
+        kind: "R"
+        between: [{pin: "TXN"}, {pin: "RXP"}]
+        value_display: "10k"
+        value_si: 10000.0
+        value_si_min: 9000.0        # E96-Alternativen 10.0k/10.2k ±1% zulassen …
+        value_si_max: 11000.0       # … aber 1.2k klar als FEHLER fangen
+        criticality: "FIX"
+        justification: "Fig. 15: R5 = 10 kΩ. Hybrid-Balance zwingend, sonst kein Echo-Cancel."
+        sources:
+          - {cite: ADIN1100_datasheet, at: {figure: 15, page: 20}}
+      - id: "R6"
+        role: "Hybrid-Cross RXN<->TXP"
+        kind: "R"
+        between: [{pin: "RXN"}, {pin: "TXP"}]
+        value_display: "10k"
+        value_si: 10000.0
+        value_si_min: 9000.0
+        value_si_max: 11000.0
+        criticality: "FIX"
+        justification: "Fig. 15: R6 = 10 kΩ (= 2 × R4). Hybrid-Balance."
+        sources:
+          - {cite: ADIN1100_datasheet, at: {figure: 15, page: 20}}
+      # --- Bias R3/R4: RXN/RXP -> Line-Knoten P/N ---------------------------
+      - id: "R3"
+        role: "RXN -> Line+ (P)"
+        kind: "R"
+        between: [{pin: "RXN"}, {node: "LINE_P"}]
+        value_display: "4.99k"
+        value_si: 4990.0
+        tol: {down: 1.1, up: 1.1}
+        criticality: "RANGE"
+        justification: "Fig. 15: R3 = 4.99 kΩ."
+        sources:
+          - {cite: ADIN1100_datasheet, at: {figure: 15, page: 20}}
+      - id: "R4"
+        role: "RXP -> Line- (N)"
+        kind: "R"
+        between: [{pin: "RXP"}, {node: "LINE_N"}]
+        value_display: "4.99k"
+        value_si: 4990.0
+        tol: {down: 1.1, up: 1.1}
+        criticality: "RANGE"
+        justification: "Fig. 15: R4 = 4.99 kΩ."
+        sources:
+          - {cite: ADIN1100_datasheet, at: {figure: 15, page: 20}}
+      # --- Terminierung R1/R2: TXN/TXP -> Line-Knoten (ggf. Serien-Split) ----
+      - id: "R1"
+        role: "Terminierung TXN -> Line+"
+        kind: "R"
+        series: true                # darf als Serien-Split realisiert sein (Ex-Härtung)
+        between: [{pin: "TXN"}, {node: "LINE_P"}]
+        value_display: "49.9R"
+        value_si: 49.9
+        tol: {down: 1.1, up: 1.1}   # ±10%: gesplittete ~48.7Ω ok, grobe Abweichung nicht
+        criticality: "RANGE"
+        justification: "Fig. 15: R1 = 49.9 Ω Terminierung (Summe bei Serien-Split)."
+        sources:
+          - {cite: ADIN1100_datasheet, at: {figure: 15, page: 20}}
+      - id: "R2"
+        role: "Terminierung TXP -> Line-"
+        kind: "R"
+        series: true
+        between: [{pin: "TXP"}, {node: "LINE_N"}]
+        value_display: "49.9R"
+        value_si: 49.9
+        tol: {down: 1.1, up: 1.1}
+        criticality: "RANGE"
+        justification: "Fig. 15: R2 = 49.9 Ω Terminierung (Summe bei Serien-Split)."
+        sources:
+          - {cite: ADIN1100_datasheet, at: {figure: 15, page: 20}}
+      # --- Koppel-C C1/C2: Line-Knoten -> Leitung (alle drei Kopplungsarten) ---
+      # Offene Kette ab dem Line-Knoten: läuft über C-Glieder, bis sie auf etwas
+      # anderes trifft (Drossel/Übertrager/Schutz). Wert = SERIENkapazität der Kette
+      # (1/C = Σ 1/Cᵢ) — bei Ex-Mehrfachausführung also z.B. 3 × 680 nF = 227 nF.
+      - id: "C1"
+        role: "Koppel-C Line+ (C1)"
+        kind: "C"
+        series: true
+        from: {node: "LINE_P"}
+        value_display: "220nF"
+        value_si: 220.0e-9
+        value_si_min: 200.0e-9      # 680n/3 = 227n ok, auch mit −10 % Bauteiltoleranz (204n)
+        value_si_max: 500.0e-9      # 0,47 µF laut Datenblatt bei Übertrager mit nur 350 µH
+        criticality: "FIX"
+        justification: >
+          S. 19: 'C1, C2: 0.22 µF, 60 V rating. If transformer with low inductance is
+          350 µH, then C1 and C2 may need to increase to 0.47 µF' (Droop nach IEEE 802.3).
+          Bei mehreren C in Serie zählt die Serienkapazität.
+        sources:
+          - {cite: ADIN1100_datasheet, at: {page: 19, figure: 13}}
+          - {cite: ADIN1100_datasheet, at: {page: 19, figure: 14}}
+          - {cite: ADIN1100_datasheet, at: {page: 20, figure: 15}}
+        series_count: &blocking_count
+          by_mode: "MDI_BLOCKING_CAPS"
+          map: {SINGLE: 1, DOUBLE: 2, TRIPLE: 3}
+          criticality: "FIX"
+          justification: >
+            Deklarierte Ex-Mehrfachausführung der Koppel-C (DC-Blocking, IEC 60079-11:2023
+            §7.5.3). Fehlt ein Glied, ist die deklarierte Redundanz nicht erfüllt.
+        rated_voltage_min: 60.0
+        rated_voltage_criticality: "RANGE"      # WARNUNG, wenn die KETTE darunter liegt (keine Ex-Frage)
+        rated_voltage_justification: >
+          S. 19: 'C1, C2: 0.22 µF, 60 V rating.' Maßstab ist die ganze Kette: in Serie addieren
+          sich die Spannungsfestigkeiten (bei ungleichen C kapazitiv aufgeteilt).
+      - id: "C2"
+        role: "Koppel-C Line- (C2)"
+        kind: "C"
+        series: true
+        from: {node: "LINE_N"}
+        value_display: "220nF"
+        value_si: 220.0e-9
+        value_si_min: 200.0e-9
+        value_si_max: 500.0e-9
+        criticality: "FIX"
+        justification: >
+          S. 19: 'C1, C2: 0.22 µF, 60 V rating. If transformer with low inductance is
+          350 µH, then C1 and C2 may need to increase to 0.47 µF' (Droop nach IEEE 802.3).
+          Bei mehreren C in Serie zählt die Serienkapazität.
+        sources:
+          - {cite: ADIN1100_datasheet, at: {page: 19, figure: 13}}
+          - {cite: ADIN1100_datasheet, at: {page: 19, figure: 14}}
+          - {cite: ADIN1100_datasheet, at: {page: 20, figure: 15}}
+        series_count: *blocking_count
+        rated_voltage_min: 60.0
+        rated_voltage_criticality: "RANGE"
+        rated_voltage_justification: >
+          S. 19: 'C1, C2: 0.22 µF, 60 V rating.' Maßstab ist die ganze Kette: in Serie addieren
+          sich die Spannungsfestigkeiten (bei ungleichen C kapazitiv aufgeteilt).
+    relations:
+      - id: "sym_bridge"
+        equal: ["R5", "R6"]
+        tol: 0.05
+        criticality: "RANGE"
+        justification: "Fig. 15: R5 = R6 (symmetrische Brücke)."
+      - id: "sym_bias"
+        equal: ["R3", "R4"]
+        tol: 0.05
+        criticality: "FLEXIBEL"
+        justification: "Fig. 15: R3 = R4."
+      - id: "r5_2x_r3"
+        ratio: ["R5", "R3"]
+        factor: 2.0
+        tol: 0.15
+        criticality: "FIX"
+        justification: "Fig. 15: R5 = 2 × R3 — Kern der Hybrid-Balance."
+        sources:
+          - {cite: ADIN1100_datasheet, at: {figure: 15, page: 20}}
+      - id: "r6_2x_r4"
+        ratio: ["R6", "R4"]
+        factor: 2.0
+        tol: 0.15
+        criticality: "FIX"
+        justification: "Fig. 15: R6 = 2 × R4 — Kern der Hybrid-Balance."
+        sources:
+          - {cite: ADIN1100_datasheet, at: {figure: 15, page: 20}}
+
+  - id: "CLK_IN"
+    description: "Einseitiger 25-MHz-Takt an XTAL_I/CLK_IN über Teiler R1/R2 (Figure 29, Table 31)."
+    when_mode: {CLOCK_INPUT: ["EXT_CLK_VS_1V0", "EXT_CLK_VS_1V2", "EXT_CLK_VS_1V8_TO_3V3"]}
+    nodes:
+      # Quellseite = fernes Netz des Serien-R an XTAL_I (nicht der R2 nach GND).
+      CLK_SRC: {anchor_pin: "XTAL_I", kind: "R", exclude_pins: ["XTAL_O"]}
+    elements:
+      - id: "R1_VS_1V0"
+        role: "Takt-Serien-R (Quelle -> XTAL_I), VS ≤ 1,0 Vpp"
+        kind: "R"
+        between: [{pin: "XTAL_I"}, {node: "CLK_SRC"}]
+        when_mode: {CLOCK_INPUT: "EXT_CLK_VS_1V0"}
+        value_display: "50"
+        value_si: 50.0
+        value_si_min: 47.5
+        value_si_max: 52.5
+        criticality: "RANGE"
+        justification: &clk_just >
+          Einseitiger 25-MHz-Takt, DC-gekoppelt: R1 (Quelle -> XTAL_I) und R2 (XTAL_I ->
+          GND) teilen den Quellpegel VS auf VCLK_IN = VS · R2/(R1+R2). Zulässig sind
+          0,8…2,5 Vpp an XTAL_I (Abs.-Max. 2,75 V), empfohlen 1,0 Vpp. Für VS ≥ 1,8 Vpp
+          gibt Table 31 R1 = R2 = 2 kΩ vor (3,3-V-CMOS -> 1,65 Vpp), für 1,2 Vpp
+          500 Ω / 2,5 kΩ, für ≤ 1,0 Vpp nur R1 = 50 Ω.
+        sources: &clk_src
+          - {cite: ADIN1100_datasheet, at: {chapter: "External 25 MHz Clock Input for MII and RGMII Modes", page: 40}}
+          - {cite: ADIN1100_datasheet, at: {table: 31, page: 41}}
+          - {cite: ADIN1100_datasheet, at: {table: 1, ref: "Clock Input Voltage Range", page: 5}}
+      - id: "R1_VS_1V2"
+        role: "Takt-Teiler R1 (Quelle -> XTAL_I), EXT_CLK_VS_1V2"
+        kind: "R"
+        between: [{pin: "XTAL_I"}, {node: "CLK_SRC"}]
+        when_mode: {CLOCK_INPUT: "EXT_CLK_VS_1V2"}
+        value_display: "500"
+        value_si: 500.0
+        value_si_min: 475.0
+        value_si_max: 525.0
+        criticality: "RANGE"
+        justification: *clk_just
+        sources: *clk_src
+      - id: "R2_VS_1V2"
+        role: "Takt-Teiler R2 (XTAL_I -> GND), EXT_CLK_VS_1V2"
+        kind: "R"
+        between: [{pin: "XTAL_I"}, {gnd: true}]
+        when_mode: {CLOCK_INPUT: "EXT_CLK_VS_1V2"}
+        value_display: "2.5k"
+        value_si: 2500.0
+        value_si_min: 2375.0
+        value_si_max: 2625.0
+        criticality: "RANGE"
+        justification: *clk_just
+        sources: *clk_src
+      - id: "R1_VS_1V8_TO_3V3"
+        role: "Takt-Teiler R1 (Quelle -> XTAL_I), EXT_CLK_VS_1V8_TO_3V3"
+        kind: "R"
+        between: [{pin: "XTAL_I"}, {node: "CLK_SRC"}]
+        when_mode: {CLOCK_INPUT: "EXT_CLK_VS_1V8_TO_3V3"}
+        value_display: "2k"
+        value_si: 2000.0
+        value_si_min: 1900.0
+        value_si_max: 2100.0
+        criticality: "RANGE"
+        justification: *clk_just
+        sources: *clk_src
+      - id: "R2_VS_1V8_TO_3V3"
+        role: "Takt-Teiler R2 (XTAL_I -> GND), EXT_CLK_VS_1V8_TO_3V3"
+        kind: "R"
+        between: [{pin: "XTAL_I"}, {gnd: true}]
+        when_mode: {CLOCK_INPUT: "EXT_CLK_VS_1V8_TO_3V3"}
+        value_display: "2k"
+        value_si: 2000.0
+        value_si_min: 1900.0
+        value_si_max: 2100.0
+        criticality: "RANGE"
+        justification: *clk_just
+        sources: *clk_src
+  - id: "CLK_IN_RMII_AC"
+    description: "Einseitiger 50-MHz-Takt (RMII) an XTAL_I/CLK_IN über kapazitiven Teiler C1/C2 (Figure 30, Table 32)."
+    when_mode:
+      CLOCK_INPUT: ["RMII_CLK_VS_1V2", "RMII_CLK_VS_1V8", "RMII_CLK_VS_2V2", "RMII_CLK_VS_2V5", "RMII_CLK_VS_2V8_TO_3V3"]
+    nodes:
+      # Quellseite = fernes Netz des Koppel-C an XTAL_I (nicht C2 nach GND).
+      CLK_SRC_C: {anchor_pin: "XTAL_I", kind: "C", exclude_pins: ["XTAL_O"]}
+    elements:
+      - id: "C1_VS_1V2"
+        role: "Takt-Koppel-C1 (Quelle -> XTAL_I), VS = 1,2 Vpp"
+        kind: "C"
+        between: [{pin: "XTAL_I"}, {node: "CLK_SRC_C"}]
+        when_mode: {CLOCK_INPUT: "RMII_CLK_VS_1V2"}
+        value_display: "68p"
+        value_si: 6.8e-11
+        value_si_min: 5.44e-11
+        value_si_max: 8.16e-11
+        criticality: "RANGE"
+        justification: &rmii_just >
+          RMII braucht einen einseitigen 50-MHz-Takt an XTAL_I/CLK_IN (XTAL_O offen).
+          Für VS > 1,0 Vpp AC-Kopplung über den kapazitiven Teiler C1 (Quelle -> XTAL_I)
+          und C2 = 10 pF (XTAL_I -> GND), beide nahe am Pin: VCLK_IN = 1 Vpp mit
+          C1 = VCLK_IN·(C2 + CSTRAY2 + CPIN)/(VS − VCLK_IN), CPIN = 3 pF, C1 ≤ 70 pF.
+          Table 32 gibt C1 je VS. Fenster ±20 %: die Kondensatortoleranz ist laut
+          Datenblatt einzurechnen.
+        sources: &rmii_src
+          - {cite: ADIN1100_datasheet, at: {chapter: "External 50 MHz Clock Input for RMII Mode", page: 41}}
+          - {cite: ADIN1100_datasheet, at: {table: 32, page: 41}}
+          - {cite: ADIN1100_datasheet, at: {figure: 30, page: 41}}
+      - id: "C2_VS_1V2"
+        role: "Takt-Teiler-C2 (XTAL_I -> GND), VS = 1,2 Vpp"
+        kind: "C"
+        between: [{pin: "XTAL_I"}, {gnd: true}]
+        when_mode: {CLOCK_INPUT: "RMII_CLK_VS_1V2"}
+        value_display: "10p"
+        value_si: 1.0e-11
+        value_si_min: 8.0e-12
+        value_si_max: 1.2e-11
+        criticality: "RANGE"
+        justification: *rmii_just
+        sources: *rmii_src
+      - id: "C1_VS_1V8"
+        role: "Takt-Koppel-C1 (Quelle -> XTAL_I), VS = 1,8 Vpp"
+        kind: "C"
+        between: [{pin: "XTAL_I"}, {node: "CLK_SRC_C"}]
+        when_mode: {CLOCK_INPUT: "RMII_CLK_VS_1V8"}
+        value_display: "18p"
+        value_si: 1.8e-11
+        value_si_min: 1.44e-11
+        value_si_max: 2.16e-11
+        criticality: "RANGE"
+        justification: *rmii_just
+        sources: *rmii_src
+      - id: "C2_VS_1V8"
+        role: "Takt-Teiler-C2 (XTAL_I -> GND), VS = 1,8 Vpp"
+        kind: "C"
+        between: [{pin: "XTAL_I"}, {gnd: true}]
+        when_mode: {CLOCK_INPUT: "RMII_CLK_VS_1V8"}
+        value_display: "10p"
+        value_si: 1.0e-11
+        value_si_min: 8.0e-12
+        value_si_max: 1.2e-11
+        criticality: "RANGE"
+        justification: *rmii_just
+        sources: *rmii_src
+      - id: "C1_VS_2V2"
+        role: "Takt-Koppel-C1 (Quelle -> XTAL_I), VS = 2,2 Vpp"
+        kind: "C"
+        between: [{pin: "XTAL_I"}, {node: "CLK_SRC_C"}]
+        when_mode: {CLOCK_INPUT: "RMII_CLK_VS_2V2"}
+        value_display: "12p"
+        value_si: 1.2e-11
+        value_si_min: 9.6e-12
+        value_si_max: 1.44e-11
+        criticality: "RANGE"
+        justification: *rmii_just
+        sources: *rmii_src
+      - id: "C2_VS_2V2"
+        role: "Takt-Teiler-C2 (XTAL_I -> GND), VS = 2,2 Vpp"
+        kind: "C"
+        between: [{pin: "XTAL_I"}, {gnd: true}]
+        when_mode: {CLOCK_INPUT: "RMII_CLK_VS_2V2"}
+        value_display: "10p"
+        value_si: 1.0e-11
+        value_si_min: 8.0e-12
+        value_si_max: 1.2e-11
+        criticality: "RANGE"
+        justification: *rmii_just
+        sources: *rmii_src
+      - id: "C1_VS_2V5"
+        role: "Takt-Koppel-C1 (Quelle -> XTAL_I), VS = 2,5 Vpp"
+        kind: "C"
+        between: [{pin: "XTAL_I"}, {node: "CLK_SRC_C"}]
+        when_mode: {CLOCK_INPUT: "RMII_CLK_VS_2V5"}
+        value_display: "10p"
+        value_si: 1.0e-11
+        value_si_min: 8.0e-12
+        value_si_max: 1.2e-11
+        criticality: "RANGE"
+        justification: *rmii_just
+        sources: *rmii_src
+      - id: "C2_VS_2V5"
+        role: "Takt-Teiler-C2 (XTAL_I -> GND), VS = 2,5 Vpp"
+        kind: "C"
+        between: [{pin: "XTAL_I"}, {gnd: true}]
+        when_mode: {CLOCK_INPUT: "RMII_CLK_VS_2V5"}
+        value_display: "10p"
+        value_si: 1.0e-11
+        value_si_min: 8.0e-12
+        value_si_max: 1.2e-11
+        criticality: "RANGE"
+        justification: *rmii_just
+        sources: *rmii_src
+      - id: "C1_VS_2V8_TO_3V3"
+        role: "Takt-Koppel-C1 (Quelle -> XTAL_I), VS = 2,8…3,3 Vpp"
+        kind: "C"
+        between: [{pin: "XTAL_I"}, {node: "CLK_SRC_C"}]
+        when_mode: {CLOCK_INPUT: "RMII_CLK_VS_2V8_TO_3V3"}
+        value_display: "8.2p"
+        value_si: 8.2e-12
+        value_si_min: 6.56e-12
+        value_si_max: 9.84e-12
+        criticality: "RANGE"
+        justification: *rmii_just
+        sources: *rmii_src
+      - id: "C2_VS_2V8_TO_3V3"
+        role: "Takt-Teiler-C2 (XTAL_I -> GND), VS = 2,8…3,3 Vpp"
+        kind: "C"
+        between: [{pin: "XTAL_I"}, {gnd: true}]
+        when_mode: {CLOCK_INPUT: "RMII_CLK_VS_2V8_TO_3V3"}
+        value_display: "10p"
+        value_si: 1.0e-11
+        value_si_min: 8.0e-12
+        value_si_max: 1.2e-11
+        criticality: "RANGE"
+        justification: *rmii_just
+        sources: *rmii_src
+  - id: "CLK_IN_RMII_DC"
+    description: "RMII-Takt mit VS ≤ 1,0 Vpp: DC-gekoppelt, C1 durch 50 Ω ersetzt, kein C2 (Figure 30)."
+    when_mode: {CLOCK_INPUT: "RMII_CLK_VS_1V0"}
+    nodes:
+      CLK_SRC_R: {anchor_pin: "XTAL_I", kind: "R", exclude_pins: ["XTAL_O"]}
+    elements:
+      - id: "R1_VS_1V0"
+        role: "Takt-Serien-R statt C1 (Quelle -> XTAL_I), VS ≤ 1,0 Vpp"
+        kind: "R"
+        between: [{pin: "XTAL_I"}, {node: "CLK_SRC_R"}]
+        value_display: "50"
+        value_si: 50.0
+        value_si_min: 47.5
+        value_si_max: 52.5
+        criticality: "RANGE"
+        justification: *rmii_just
+        sources: *rmii_src
+
+# --- Gegenprobe Modus <-> Modus (config_pin_check) --------------------------
+# Taktquelle und MAC-Schnittstelle hängen zusammen: RMII braucht 50 MHz von außen,
+# MII/RGMII 25 MHz (Quarz oder einseitiger Takt).
+mode_requires:
+  - id: "CLK_RMII_NEEDS_RMII"
+    if: {CLOCK_INPUT: ["RMII_CLK_VS_1V0", "RMII_CLK_VS_1V2", "RMII_CLK_VS_1V8", "RMII_CLK_VS_2V2", "RMII_CLK_VS_2V5", "RMII_CLK_VS_2V8_TO_3V3"]}
+    then: {MAC_INTERFACE: "RMII"}
+    criticality: "FIX"
+    justification: >
+      Die RMII_CLK_VS_…-Beschaltung liefert einen 50-MHz-Takt; den erwartet der PHY nur
+      im RMII-Modus. In MII/RGMII braucht er 25 MHz.
+    sources:
+      - {cite: ADIN1100_datasheet, at: {table: 1, ref: "Clock Input Frequency", page: 5}}
+      - {cite: ADIN1100_datasheet, at: {chapter: "External 50 MHz Clock Input for RMII Mode", page: 41}}
+  - id: "CLK_25M_NEEDS_MII_RGMII"
+    if: {CLOCK_INPUT: ["EXT_CLK_VS_1V0", "EXT_CLK_VS_1V2", "EXT_CLK_VS_1V8_TO_3V3", "CRYSTAL"]}
+    then: {MAC_INTERFACE: ["MII", "RGMII"]}
+    criticality: "FIX"
+    justification: >
+      Quarz und einseitiger 25-MHz-Takt sind die Taktquellen für MII/RGMII. RMII
+      braucht einen externen 50-MHz-Takt an XTAL_I/CLK_IN ('RMII mode requires an
+      external 50 MHz clock').
+    sources:
+      - {cite: ADIN1100_datasheet, at: {chapter: "RMII Interface Mode", page: 15}}
+      - {cite: ADIN1100_datasheet, at: {chapter: "External 25 MHz Clock Input for MII and RGMII Modes", page: 40}}
+
+# --- Erfahrungs-/Kontextnotizen ---------------------------------------------
+experience_notes:
+  - topic: "Versorgungsdomänen / Single-Supply"
+    note: >
+      Vier Domänen (AVDD_H, AVDD_L, DVDD_1P1, VDDIO). Single-Supply: AVDD_H=AVDD_L=
+      VDDIO an einer Schiene, DVDD_1P1 aus internem LDO (DLDO_1P1). AVDD_H 3.3V ->
+      1Vpp und 2.4Vpp; AVDD_H 1.8V -> nur 1Vpp (eigensicher).
+    source: "Datenblatt S.14 'Power Supply Domains' + S.38"
+  - topic: "DVDD_1P1 = 1.1V, nicht an 3.3V legen"
+    note: >
+      DVDD_1P1 ist der 1.1V-Core-Eingang. Bei internem LDO an DLDO_1P1 (1.1V)
+      anschließen, NICHT an die 3.3V-Digitalschiene. Prüfen, ob DVDD_1P1 im Design
+      wirklich auf 1.1V liegt.
+    source: "Datenblatt Table 8 (23/24)"
+  - topic: "DNC-Pins offen lassen"
+    note: "Pins 10, 11, 18, 21 = DNC (Do Not Connect), müssen offen bleiben."
+    source: "Datenblatt Table 8"
+
+sources:
+  - type: "datasheet"
+    reference: "ADIN1100 Data Sheet, Analog Devices, Rev. C (Table 8 Pin-Funktionen, S.14 Power Domains, S.38 System Level Power Management)."
+last_updated: "2026-09-29"

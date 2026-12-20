@@ -1,0 +1,22 @@
+# Manuelle Overlays für Taktgeber (Quarze/Resonatoren), source=manual, höchster Merge-Rang.
+# Prinzip: Hier steht nur, was Digikey nicht oder nicht als Worst-Case liefert:
+#   - shunt_capacitance (C0) und motional_capacitance (C1) führt Digikey fast nie;
+#   - esr: Digikey nennt oft den TYPISCHEN Wert, die Prüfung (gm_crit) braucht das
+#     garantierte MAXIMUM aus dem Datenblatt.
+# mpn/manufacturer/category sind Pflicht-Kernfelder. Fundstellen je Parameter stehen in
+# knowledge/documents.yaml (Eintrag mit passender mpn, Abschnitt `params`).
+#
+# Ablauf: 1) HTN anreichern  python skills/enrich/digikey_enrich.py --mpn <HTN>
+#         2) Overlay drüber   python skills/import/manual_parts_import.py --all
+
+# Z5 (Board A, LSE an STM32H573): Abracon ABS06-107-32.768kHz-T, Datenblatt REVISED 07-20-20.
+# Eigene Variante mit C_L 4 pF — nicht das allgemeine ABS06-Datenblatt (C_L 12,5/9/7/6/4P pF).
+- mpn: ABS06-107-32.768KHZ-T
+  manufacturer: Abracon LLC
+  category: crystal
+  datasheet_url: https://abracon.com/Resonators/ABS06-107-32.768kHz-T.pdf
+  params:
+    load_capacitance: 4.0          # S. 2 Standard Specifications (3,90/4,00/4,10 pF)
+    esr: 80000.0                   # S. 2: max. 80 kΩ (Digikey: 60 kΩ = typisch)
+    shunt_capacitance: 1.7         # S. 2: < 1,50 typ., 1,70 max. -> Worst-Case für gm_crit
+    motional_capacitance: 5.51     # S. 3 SPICE-Modell (typisch)

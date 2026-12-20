@@ -1,0 +1,35 @@
+{
+  "resolution": {
+    "type": "number",
+    "unit": "bit",
+    "description": "Auflösung in Bit"
+  },
+  "sampling_rate": {
+    "type": "number",
+    "unit": "SPS",
+    "description": "Abtast- bzw. Wandelrate in Samples pro Sekunde"
+  },
+  "architecture": {
+    "type": "string",
+    "enum": ["sar", "sigma-delta", "pipelined", "flash", "dual-slope", "r-2r", "string", "segmented"],
+    "description": "Wandlerprinzip. SAR = schnell und stromsparend bei mittlerer Auflösung, Sigma-Delta = hohe Auflösung bei niedriger Rate."
+  },
+  "reference_source": {
+    "type": "string",
+    "description": "Herkunft der Referenzspannung als normierte Liste ('internal', 'external' oder beides). Nicht zu verwechseln mit reference_type bei Spannungsreferenzen, das die Bauform Shunt/Serie meint."
+  },
+  "input_type": {
+    "type": "string",
+    "description": "Eingangsbeschaltung als kommagetrennte, normierte Liste (z.B. 'differential, single_ended')"
+  },
+  "output_signal": {
+    "type": "string",
+    "enum": ["voltage", "current"],
+    "description": "Physikalische Größe am Ausgang. Bewusst nicht 'output_type' genannt: das Feld gibt es bereits bei Reglern mit der Bedeutung fest/einstellbar."
+  },
+  "settling_time": {
+    "type": "number",
+    "unit": "us",
+    "description": "Einschwingzeit bis der Ausgang den Endwert innerhalb der spezifizierten Genauigkeit erreicht"
+  }
+}

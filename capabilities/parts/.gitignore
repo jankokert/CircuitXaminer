@@ -1,0 +1,20 @@
+# Zugangsdaten - NIEMALS einchecken
+secrets.local.json
+.env
+
+# Datenbank (wird per Import neu aufgebaut)
+db/*.db
+db/*.sqbpro
+
+# Python
+__pycache__/
+*.pyc
+
+# Rohdaten / Zwischendateien
+inbox/*
+!inbox/.gitkeep
+processed/*
+!processed/.gitkeep
+
+backups/
+db/*.json

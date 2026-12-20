@@ -1,0 +1,32 @@
+{
+  "category": "oscillator",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Aktive Taktgeber (Quarz- oder MEMS-Oszillator mit eigener Verstärkerstufe und Versorgung). Der Ausgang treibt den Takteingang der MCU direkt (Bypass); sein Pegel folgt der Versorgung des Oszillators und muss zur Versorgung der MCU passen. Abgrenzung: 'crystal' ist passiv und braucht den Oszillator der MCU.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "timing.frequency",
+    "timing.frequency_stability",
+    "timing.output_type",
+    "timing.resonator_base"
+  ],
+  "overrides": {
+    "timing.frequency": {
+      "description": "Ausgangsfrequenz (bei programmierbaren Oszillatoren leer; der Bereich steht dann im Digikey-Text)"
+    },
+    "timing.frequency_stability": {
+      "description": "Gesamtgenauigkeit laut Hersteller (Abgleich + Temperatur + Alterung) als Betrag"
+    }
+  },
+  "fields": {
+    "function": {
+      "type": "string",
+      "description": "Steuerfunktion des Zusatzpins laut Digikey, z.B. 'Enable/Disable' oder 'Standby (Power Down)'"
+    }
+  }
+}

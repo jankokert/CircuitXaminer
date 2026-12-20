@@ -1,0 +1,24 @@
+{
+  "category": "dip_switch",
+  "type": "electromechanical",
+  "version": "1.0",
+  "description": "DIP-Schalter (Digikey 'DIP Switches'): mehrere Schiebeschalter in einem Gehäuse. Kenngrößen: Kontaktart, Anzahl der Schalter, Schaltleistung, Raster.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "switch.switch_circuit",
+    "electromech.positions",
+    "passive.current_rating",
+    "passive.rated_voltage"
+  ],
+  "overrides": {
+    "general.package": {"description": "Raster des DIP-Schalters (Digikey 'Pitch')"},
+    "switch.switch_circuit": {"description": "Kontaktart je Schalter (z.B. SPST)"},
+    "electromech.positions": {"description": "Anzahl der Schalter"},
+    "passive.current_rating": {"description": "Größter Schaltstrom der Kontakte"},
+    "passive.rated_voltage": {"description": "Spannung, für die der Schaltstrom gilt"}
+  },
+  "fields": {}
+}

@@ -1,0 +1,27 @@
+{
+  "category": "bjt",
+  "type": "transistor",
+  "version": "1.0",
+  "description": "Bipolartransistoren (NPN/PNP). Deckt drei Digikey-Kategorien ab: einzelne BJT ('Single Bipolar Transistors'), Digital-/Pre-Biased-Transistoren mit integrierten Basiswiderständen ('Single, Pre-Biased Bipolar Transistors', dann R1/R2 gesetzt) und BJT-Arrays ('Bipolar Transistor Arrays', transistor_type z.B. '2 NPN (Dual)'). Kenngrößen je Transistor identisch, deshalb eine Gruppe.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "power.power_max",
+    "bjt.transistor_type",
+    "bjt.collector_current",
+    "bjt.collector_emitter_voltage",
+    "bjt.vce_sat",
+    "bjt.hfe_min",
+    "bjt.transition_frequency",
+    "bjt.r1",
+    "bjt.r2"
+  ],
+  "overrides": {
+    "general.package": {"required": true},
+    "bjt.transistor_type": {"required": true},
+    "power.power_max": {"description": "Maximale Verlustleistung P_tot (Max)"}
+  },
+  "fields": {}
+}

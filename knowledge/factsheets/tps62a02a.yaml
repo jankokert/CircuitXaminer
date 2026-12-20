@@ -1,0 +1,48 @@
+# CircuitXaminer – Factsheet: TPS62A01/TPS62A02 (synchroner Abwärtsregler 1 A/2 A)
+# ---------------------------------------------------------------------------
+# Abwärtsregler mit FB-Teiler (V_FB = 0,6 V, steht in der Bauteil-DB als fb_ref_voltage
+# und rechnet im voltage_divider_check die Ausgangsspannung). EN ist ein Logikeingang;
+# PG ein Open-Drain-Ausgang, der offen bleiben darf.
+# ---------------------------------------------------------------------------
+part_number: "TPS62A0<current>[A]<package>[<packing>]"
+part_options:
+  current:
+    meaning: "Ausgangsstrom"
+    values: {"1": "1 A", "2": "2 A"}
+  package:
+    meaning: "Gehäuse"
+    values: {"DRL": "SOT-563, 6 Pins"}
+    specs: {"DRL": {family: SOT23, pins: 6}}
+  packing:
+    meaning: "Verpackung"
+    values: {"R": "große Rolle", "T": "kleine Rolle"}
+manufacturer: "Texas Instruments"
+category: "DC/DC-Abwärtswandler (synchron, 1 A/2 A)"
+short_description: >
+  Synchroner Step-Down für 2,5 … 5,5 V Eingang, einstellbare Ausgangsspannung über einen
+  Teiler an FB (V_FB = 0,6 V), Power-Good-Ausgang.
+factsheet_status: "KI-recherchiert, ungeprüft"
+sources:
+  - {note: "TPS62A01/TPS62A02 Datenblatt, Texas Instruments, Kap. „Application and Implementation“"}
+last_updated: "2026-12-05"
+
+modes: []
+
+power_topology:
+  applies_in_mode: "ALL"
+  required_parts:
+    - id: "vin_cap"
+      on_pin: "VIN"
+      kind: "C"
+      role: "Eingangskondensator"
+      value_display: "10uF"
+      value_si: 10.0e-6
+      tol: {down: 2.2, up: 5}
+      to_net: "GND"
+      per: "net"
+      count_min: 1
+      criticality: "RANGE"
+      justification: >
+        Der Eingangskondensator liefert den gepulsten Eingangsstrom des Wandlers; das
+        Datenblatt empfiehlt eine Keramik von 10 µF nahe an VIN und GND.
+      sources: [{note: "TPS62A0x Datenblatt, „Input Capacitor Selection“"}]

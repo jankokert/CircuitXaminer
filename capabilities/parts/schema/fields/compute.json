@@ -1,0 +1,30 @@
+{
+  "core": {
+    "type": "string",
+    "description": "Prozessorkern, z.B. 'ARM Cortex-M33'"
+  },
+  "core_bits": {
+    "type": "number",
+    "unit": "bit",
+    "description": "Verarbeitungsbreite des Kerns (8, 16, 32 oder 64 Bit)"
+  },
+  "clock_speed": {
+    "type": "number",
+    "unit": "MHz",
+    "description": "Maximale Kern-Taktfrequenz"
+  },
+  "flash_size": {
+    "type": "number",
+    "unit": "KB",
+    "description": "Programmspeicher (Flash/NVM) in KB (1 MB = 1024 KB)"
+  },
+  "ram_size": {
+    "type": "number",
+    "unit": "KB",
+    "description": "Arbeitsspeicher (RAM) in KB"
+  },
+  "io_count": {
+    "type": "number",
+    "description": "Anzahl nutzbarer I/O-Pins (GPIO)"
+  }
+}

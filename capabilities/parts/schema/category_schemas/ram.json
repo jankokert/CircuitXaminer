@@ -1,0 +1,38 @@
+{
+  "category": "ram",
+  "type": "ic",
+  "version": "1.0",
+  "description": "Flüchtige Speicher-ICs: SRAM, PSRAM, DRAM/SDRAM (Digikey 'Memory'). Speicherfelder aus schema/fields/memory.json; Abgrenzung zu flash/eeprom/fram per category_refine.",
+  "inherit": [
+    "general.package",
+    "general.mounting_type",
+    "general.operating_temp_min",
+    "general.operating_temp_max",
+    "general.interface",
+    "power.supply_voltage_min",
+    "power.supply_voltage_max",
+    "compute.clock_speed",
+    "memory.memory_type",
+    "memory.memory_format",
+    "memory.memory_technology",
+    "memory.memory_size",
+    "memory.memory_organization",
+    "memory.write_cycle_time",
+    "memory.access_time"
+  ],
+  "overrides": {
+    "general.package": {
+      "required": true
+    },
+    "general.interface": {
+      "description": "Speicherschnittstelle als normierte Liste (i2c, spi, microwire, parallel, emmc, 1-wire). Quad-/Dual-SPI und QPI zählen als spi; die Feinheit steht im Digikey-Text, nicht hier."
+    },
+    "compute.clock_speed": {
+      "description": "Maximale Taktfrequenz der Speicherschnittstelle (SPI-/I2C-Takt bzw. DRAM-Takt), nicht die eines Prozessorkerns."
+    },
+    "memory.memory_type": {
+      "required": true
+    }
+  },
+  "fields": {}
+}
